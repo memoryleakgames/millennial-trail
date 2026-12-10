@@ -367,6 +367,7 @@
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
+    if (scene.radio && MT.radio) MT.radio.draw(cx, H, Math.max(0, (view.ax - view.x) / view.s), { drawImg: drawImg, label: label });
     if (scene.trip) tripBar(scene.trip);
   };
   // A hand-painted wooden sign on two posts, planted on the verge behind the road, like the landmarks.

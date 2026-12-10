@@ -42,7 +42,7 @@ SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460}
 for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
     n = name_of(f)
     if n.startswith(("x_", "b1", "b2", "old")): continue
-    if n.startswith(("street-", "stop-", "end-")) or n in ("map", "title"):
+    if n.startswith(("street-", "stop-", "end-", "mini-")) or n in ("map", "title"):
         scene(f, n)
     elif n.startswith("room-"):
         scene(f, n[5:] if False else n.replace("room-", "room-", 1))
@@ -64,10 +64,13 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
             frac = grey.mean(axis=1); rr = np.where(frac > 0.5)[0]
             if len(rr): extra = dict(roadTop=round(rr.min() / strip.height, 3), roadBot=round((rr.max() + 1) / strip.height, 3))
         save(strip, n, 80, **extra)
-    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "cab-", "mark-")) or n == "wheel":
+    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "cab-", "mark-", "topcar-", "toplong-", "food-")) or n in ("wheel", "toptruck", "stereo"):
         im = crop_alpha(Image.open(f).convert("RGBA"))
         kind = n.split("-")[0]
         if kind in SPRITE_H: h = SPRITE_H[kind]; w = round(im.width * h / im.height)
+        elif kind in ("toplong", "toptruck"): w = 560; h = round(im.height * w / im.width)
+        elif kind == "topcar": w = 420; h = round(im.height * w / im.width)
+        elif kind == "stereo": w = 800; h = round(im.height * w / im.width)
         elif kind in ("car", "cab"): w = 900; h = round(im.height * w / im.width)
         elif n == "wheel": w = h = 160
         else:

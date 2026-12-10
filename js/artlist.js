@@ -174,6 +174,36 @@ MT.ART = {
 "src": "art/end-roommates.webp",
 "w": 1920
 },
+"food-cocktails": {
+"h": 419,
+"src": "art/food-cocktails.webp",
+"w": 420
+},
+"food-dessert": {
+"h": 386,
+"src": "art/food-dessert.webp",
+"w": 420
+},
+"food-fries": {
+"h": 308,
+"src": "art/food-fries.webp",
+"w": 420
+},
+"food-pasta": {
+"h": 419,
+"src": "art/food-pasta.webp",
+"w": 420
+},
+"food-salad": {
+"h": 419,
+"src": "art/food-salad.webp",
+"w": 420
+},
+"food-steak": {
+"h": 344,
+"src": "art/food-steak.webp",
+"w": 420
+},
 "item-airfryer": {
 "h": 420,
 "src": "art/item-airfryer.webp",
@@ -339,6 +369,26 @@ MT.ART = {
 "src": "art/mark-south-3.webp",
 "w": 255
 },
+"mini-lot": {
+"h": 1080,
+"src": "art/mini-lot.webp",
+"w": 1920
+},
+"mini-table": {
+"h": 1080,
+"src": "art/mini-table.webp",
+"w": 1920
+},
+"mini-truckbox": {
+"h": 1080,
+"src": "art/mini-truckbox.webp",
+"w": 1920
+},
+"mini-yard": {
+"h": 1080,
+"src": "art/mini-yard.webp",
+"w": 1920
+},
 "pet-cat": {
 "h": 360,
 "src": "art/pet-cat.webp",
@@ -378,6 +428,21 @@ MT.ART = {
 "h": 640,
 "src": "art/pup-boss.webp",
 "w": 245
+},
+"pup-buyer1": {
+"h": 640,
+"src": "art/pup-buyer1.webp",
+"w": 261
+},
+"pup-buyer2": {
+"h": 640,
+"src": "art/pup-buyer2.webp",
+"w": 277
+},
+"pup-buyer3": {
+"h": 640,
+"src": "art/pup-buyer3.webp",
+"w": 280
 },
 "pup-f1": {
 "h": 640,
@@ -620,6 +685,11 @@ MT.ART = {
 "src": "art/room-work-office.webp",
 "w": 1920
 },
+"stereo": {
+"h": 251,
+"src": "art/stereo.webp",
+"w": 800
+},
 "stop-avocado": {
 "h": 1080,
 "src": "art/stop-avocado.webp",
@@ -709,6 +779,41 @@ MT.ART = {
 "h": 1080,
 "src": "art/title.webp",
 "w": 1920
+},
+"topcar-1": {
+"h": 211,
+"src": "art/topcar-1.webp",
+"w": 420
+},
+"topcar-2": {
+"h": 215,
+"src": "art/topcar-2.webp",
+"w": 420
+},
+"topcar-3": {
+"h": 187,
+"src": "art/topcar-3.webp",
+"w": 420
+},
+"topcar-4": {
+"h": 180,
+"src": "art/topcar-4.webp",
+"w": 420
+},
+"toplong-1": {
+"h": 227,
+"src": "art/toplong-1.webp",
+"w": 560
+},
+"toplong-2": {
+"h": 248,
+"src": "art/toplong-2.webp",
+"w": 560
+},
+"toptruck": {
+"h": 221,
+"src": "art/toptruck.webp",
+"w": 560
 },
 "wheel": {
 "h": 160,

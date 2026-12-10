@@ -578,7 +578,10 @@
       }
       if (!left.length) return go(0);
       panel({ title: "What about the rest?", text: left.map(function (id) { return MT.STUFF[id].name; }).join(", ") + ".",
-        items: [{ label: "Yard sale", sub: "Strangers haggle over your past.", chips: [["+" + money(sell), "good"], ["−3 sanity", "bad"]], onPick: function () { r.sanity = clamp(r.sanity - 3, 0, 100); go(sell); } },
+        items: [{ label: "Yard sale", sub: "Strangers haggle over your past. Worth about " + money(sell) + " if you hold firm.", chips: [["haggle", "good"]], onPick: function () {
+                  var c = mctx(); c.opts = { left: left };
+                  MT.mini.start("yard", c, function (res) { r.sanity = clamp(r.sanity + ((res.fx && res.fx.sanity) || 0), 0, 100); hud(); panel({ text: res.text, actions: [{ label: "Hit the road", go: true, def: true, onClick: function () { go(res.earned || 0); } }] }); });
+                } },
                 { label: "Leave it on the curb", sub: "Someone will want it. Someone always does.", chips: [["free", ""], ["+2 sanity", "good"]], onPick: function () { r.sanity = clamp(r.sanity + 2, 0, 100); go(0); } }] });
     }
   }
@@ -591,7 +594,7 @@
     var lg = t.legs[t.leg], R = MT.ROUTES[t.route];
     var lights = t.legs.length > 3 ? ["morning", "day", "golden", "dusk"] : ["morning", "day", "golden"];
     var stopLegs = []; t.legs.forEach(function (l, k) { if (l.stops.length && k < t.legs.length - 1) stopLegs.push(k); });
-    var sc = MT.stage.set({ type: "road", biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: lights[t.leg % lights.length], focus: 0.42,
+    var sc = MT.stage.set({ type: "road", radio: true, biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: lights[t.leg % lights.length], focus: 0.42,
       variant: t.leg + (t.to.length % 3), driver: r.you.look,
       trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: t.leg, frac: 0, stops: stopLegs } });
     MT.stage.preload(["road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
@@ -599,7 +602,7 @@
     paceUI();
     function paceUI() {
       var P = MT.PACE;
-      panel({ row: true, title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace.",
+      panel({ row: true, title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace. The radio works, mostly: tap the stereo (or Q and E).",
         items: Object.keys(P).map(function (k) {
           var p = P[k];
           return { label: p.name + (t.pace === k ? " (now)" : ""), on: t.pace === k, chips: [[k === "push" ? "fast, hard on everyone" : k === "chill" ? "slow, nice" : "steady", k === "push" ? "bad" : k === "chill" ? "good" : ""]],
@@ -750,6 +753,7 @@
   $("c").addEventListener("pointerdown", function (e) {
     MT.sfx.unlock();
     if (MT.mini.active()) { MT.mini.pointer("down", e); return; }
+    if (MT.stage.scene.radio && MT.radio && MT.radio.pointer("down", MT.stage.toScene(e.clientX, e.clientY))) return;
     var id = MT.stage.hit(e.clientX, e.clientY);
     if (id == null) return;
     var s = MT.stage.scene.type;
@@ -757,8 +761,8 @@
     if (s === "map" && clickCity) clickCity(id);
     if (s === "room" && pickActor) pickActor(id);
   });
-  $("c").addEventListener("pointermove", function (e) { if (MT.mini.active()) MT.mini.pointer("move", e); });
-  addEventListener("pointerup", function (e) { if (MT.mini.active()) MT.mini.pointer("up", e); });
+  $("c").addEventListener("pointermove", function (e) { if (MT.mini.active()) MT.mini.pointer("move", e); else if (MT.radio) MT.radio.pointer("move", MT.stage.toScene(e.clientX, e.clientY)); });
+  addEventListener("pointerup", function (e) { if (MT.mini.active()) MT.mini.pointer("up", e); else if (MT.radio) MT.radio.pointer("up", MT.stage.toScene(e.clientX, e.clientY)); });
 
   // ---------- Loop ----------
   var last = performance.now();
@@ -781,10 +785,16 @@
       }
       driving.tick(dt);
     }
+    if (MT.radio) MT.radio.frame(dt, !!(driving && !driving.paused && !openSheets() && MT.stage.scene.type === "road"), input);
     MT.stage.frame(dt);
   }
 
   MT.stage.init($("c"));
+  if (MT.radio) MT.radio.attach({
+    run: function () { return data.run; },
+    leg: function () { var r = data.run; return r && r.trip ? r.age + "-" + r.trip.to + "-" + r.trip.leg : ""; },
+    song: function () { var r = data.run; if (!r) return; r.sanity = clamp(r.sanity + 3, 0, 100); hud(); MT.sfx.good(); toast("Your song! +3 sanity"); }
+  });
   MT.stage.preloadAll(["title", "wheel", "room-home-hometown", "pup-you1", "pup-you2"].concat(Object.keys(MT.ART || {}).filter(function (k) { return /^(pet|plant|car|cab|street-hometown|map)/.test(k); })));
   MT.debug = { step: step, mctx: mctx, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
   showTitle();

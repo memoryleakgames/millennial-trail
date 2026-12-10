@@ -1,6 +1,6 @@
 /* Millennial Trail: the four v1 mini-games. Untimed, skippable, and a bad result only costs a little.
- *  park:  slide the parked cars so the rental truck can back into the driveway (a sliding-block puzzle)
- *  couch: get the couch up the stairwell; each bump is a dent off the deposit
+ *  park:  drive the rental truck into the driveway, seen from above (back it in for a bonus)
+ *  couch: two movers carry the couch through the apartment to its spot; each bump is a dent
  *  bill:  split the bill; one friend only had a side salad
  *  load:  the load shifts; things lean slowly and you strap down two
  *  yard:  yard sale; buyers haggle over what didn't fit
@@ -43,257 +43,186 @@
   function money(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
   function round5(n) { return n < 10 ? Math.max(1, Math.round(n)) : Math.round(n / 5) * 5; }
 
-  // ---------- Park the truck: a 6x6 sliding-block lot, seen from above ----------
-  // Each truck day the lot gets a bit harder (lot 1, 2, 3+). Drag a car along its lane, or pick one and use the arrows.
-  var PARK = {
-    start: function () {
-      var lvl = ctx.run.flags.parks = (ctx.run.flags.parks || 0) + 1;
-      var g = gen(lvl);
-      cur = { kind: "park", blocks: g.blocks, best: g.best, moves: 0, sel: 0, drag: null, hist: [], first: g.blocks.map(copy), lvl: lvl, done: false };
-      cur.blocks.forEach(function (b, n) { b.ax = b.x; b.ay = b.y; b.look = n === 0 ? "toptruck" : b.len === 3 ? "toplong-" + (1 + n % 2) : "topcar-" + (1 + n % 4); });
-      this.panel();
-    },
-    panel: function () {
-      var c = cur;
-      ctx.panel({ title: "Park the truck · lot " + Math.min(3, c.lvl), text: "Slide the parked cars out of the way so the rental truck can back into the driveway on the right. Drag a car along its lane, or pick one and use the arrow keys.",
-        actions: [{ label: "Undo", disabled: !c.hist.length, onClick: function () { PARK.undo(); } },
-          { label: "Start over", onClick: function () { PARK.reset(); } },
-          { label: "Next car", onClick: function () { c.sel = (c.sel + 1) % c.blocks.length; } },
-          skipBtn("Get a neighbor to do it", { fx: { money: -40 }, text: "A neighbor named Lou parked it in one move. He accepted $40 and your eternal respect." })] });
-      ctx.input.menu(null);
-    },
-    snap: function () { return cur.blocks.map(function (b) { return [b.x, b.y]; }); },
-    undo: function () { var c = cur, h = c.hist.pop(); if (!h || c.done) return; c.blocks.forEach(function (b, i) { b.x = h[i][0]; b.y = h[i][1]; }); c.moves = Math.max(0, c.moves - 1); ctx.sfx.tick(); this.panel(); },
-    reset: function () { var c = cur; if (c.done) return; c.blocks.forEach(function (b, i) { b.x = c.first[i].x; b.y = c.first[i].y; }); c.hist = []; c.moves = 0; ctx.sfx.box(); this.panel(); },
-    nudge: function (dx, dy) {
-      var c = cur, b = c.blocks[c.sel];
-      if (c.done || b.h && dy || !b.h && dx) return;
-      if (free(c.blocks, b, dx, dy)) { c.hist.push(this.snap()); b.x += dx; b.y += dy; c.moves++; ctx.sfx.tick(); this.check(); this.panel(); }
-      else { ctx.sfx.thump(); b.bump = 0.25; }
-    },
-    check: function () {
-      var c = cur, tr = c.blocks[0];
-      if (tr.x + tr.len >= 6) { c.done = true; ctx.sfx.good(); }
-    },
-    finish: function () {
-      var c = cur, good = c.moves <= c.best + 4, n = c.moves;
-      end({ fx: good ? { sanity: 6 } : { sanity: 2 }, text: good ? "Backed in like a pro, in " + n + " moves (par " + c.best + "). The whole street saw." : "Parked, eventually, in " + n + " moves. Nobody saw. Probably." });
-    },
-    update: function (input, dt) {
-      var c = cur;
-      c.blocks.forEach(function (b) { b.ax = ease(b.ax, b.x, dt * 16); b.ay = ease(b.ay, b.y, dt * 16); if (b.bump) b.bump = Math.max(0, b.bump - dt); });
-      if (c.done) { var tr = c.blocks[0]; tr.x += dt * 3; if (tr.x > 8.5) this.finish(); return; }
-      if (input.pressed("confirm")) c.sel = (c.sel + 1) % c.blocks.length;
-      var m = input.pressed.bind(input);
-      if (m("left")) this.nudge(-1, 0); if (m("right")) this.nudge(1, 0); if (m("up")) this.nudge(0, -1); if (m("down")) this.nudge(0, 1);
-    },
-    // The lot photo is flipped so its driveway lines up with the truck's row; the grid sits against the right edge.
-    geo: function () { return { s: 125, x: 786, y: 140 }; },
-    draw: function (cx, W, Hh, tt) {
-      var g = this.geo(), c = cur;
-      cover(cx, "mini-lot", W, Hh, true);
-      cx.strokeStyle = "rgba(255,255,255,.5)"; cx.lineWidth = 4; cx.setLineDash([18, 14]);
-      cx.strokeRect(g.x, g.y, g.s * 6, g.s * 6); cx.setLineDash([]);
-      cx.strokeStyle = "rgba(255,255,255,.14)"; cx.lineWidth = 2;
-      for (var i = 1; i < 6; i++) { cx.beginPath(); cx.moveTo(g.x + i * g.s, g.y); cx.lineTo(g.x + i * g.s, g.y + 6 * g.s); cx.stroke(); cx.beginPath(); cx.moveTo(g.x, g.y + i * g.s); cx.lineTo(g.x + 6 * g.s, g.y + i * g.s); cx.stroke(); }
-      cx.fillStyle = "rgba(255,200,69,.25)"; cx.fillRect(g.x + 6 * g.s, g.y + 2 * g.s + 6, 200, g.s - 12);
-      H.tag("Driveway", g.x + 6 * g.s + 110, g.y + 2 * g.s - 30, 30, "#FFC845");
-      H.tag("Moves " + c.moves, 420, 230, 40, "#FAF7F0");
-      H.tag("Par " + c.best, 420, 320, 34, "#CFF1D5");
-      c.blocks.forEach(function (b, n) {
-        var len = b.len, shake = b.bump && !MT.reducedMotion() ? Math.sin(tt * 90) * 6 : 0;
-        var x = g.x + b.ax * g.s + shake, y = g.y + b.ay * g.s, w = (b.h ? len : 1) * g.s, h = (b.h ? 1 : len) * g.s;
-        cx.fillStyle = "rgba(0,0,0,.3)"; cx.fillRect(x + 14, y + 16, w - 16, h - 16);
-        var a = art(b.look), L = len * g.s - 14, T = Math.min(g.s - 14, L * a.h / a.w);
-        sprite(cx, b.look, x + w / 2, y + h / 2, L, T, b.h ? 0 : Math.PI / 2);
-        if (n === c.sel && !c.done) H.selBox({ x: x + 2, y: y + 2, w: w - 4, h: h - 4 });
-      });
-    },
-    pointer: function (type, p) {
-      var g = this.geo(), c = cur;
-      if (c.done) return;
-      var gx = Math.floor((p.x - g.x) / g.s), gy = Math.floor((p.y - g.y) / g.s);
-      if (type === "down") {
-        c.blocks.forEach(function (b, n) { if (gx >= b.x && gy >= b.y && gx < b.x + (b.h ? b.len : 1) && gy < b.y + (b.h ? 1 : b.len)) { c.sel = n; c.drag = { x: p.x, y: p.y }; } });
-      } else if (type === "move" && c.drag) {
-        var b = c.blocks[c.sel], d = b.h ? p.x - c.drag.x : p.y - c.drag.y;
-        if (Math.abs(d) > g.s * 0.55) {
-          var s = d > 0 ? 1 : -1;
-          if (b.h) { this.nudge(s, 0); c.drag.x += s * g.s; } else { this.nudge(0, s); c.drag.y += s * g.s; }
-        }
-      } else if (type === "up") c.drag = null;
-    }
-  };
-  function copy(b) { return Object.assign({}, b); }
-  function occ(blocks, skip) {
-    var g = {};
-    blocks.forEach(function (b) { if (b === skip) return; for (var i = 0; i < b.len; i++) g[(b.x + (b.h ? i : 0)) + "," + (b.y + (b.h ? 0 : i))] = 1; });
-    return g;
+  // ---------- Driving, seen from above: shared by "park the truck" and "the couch" ----------
+  // One stick (arrows/WASD, a controller's left stick, or a floating joystick under your thumb on a phone):
+  // up and down go forward and back, left and right steer. Cars steer like cars; the couch pivots on the spot.
+  // Bumping anything costs a dent. Nothing is timed.
+  function obb(x, y, ang, L, Wd) {
+    var c = Math.cos(ang), s = Math.sin(ang), hx = L / 2, hy = Wd / 2;
+    return [[x + c * hx - s * hy, y + s * hx + c * hy], [x - c * hx - s * hy, y - s * hx + c * hy], [x - c * hx + s * hy, y - s * hx - c * hy], [x + c * hx + s * hy, y + s * hx - c * hy]];
   }
-  function free(blocks, b, dx, dy) {
-    var g = occ(blocks, b), nx = b.x + dx, ny = b.y + dy;
-    for (var i = 0; i < b.len; i++) {
-      var x = nx + (b.h ? i : 0), y = ny + (b.h ? 0 : i);
-      if (x < 0 || y < 0 || x > 5 || y > 5 || g[x + "," + y]) return false;
+  function rectPts(r) { return [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]; }
+  function overlap(A, B) {   // separating axis test for two convex quads
+    var polys = [A, B];
+    for (var p = 0; p < 2; p++) for (var i = 0; i < 4; i++) {
+      var a = polys[p][i], b = polys[p][(i + 1) % 4], nx = b[1] - a[1], ny = a[0] - b[0];
+      var minA = 1e9, maxA = -1e9, minB = 1e9, maxB = -1e9;
+      A.forEach(function (q) { var d = q[0] * nx + q[1] * ny; minA = Math.min(minA, d); maxA = Math.max(maxA, d); });
+      B.forEach(function (q) { var d = q[0] * nx + q[1] * ny; minB = Math.min(minB, d); maxB = Math.max(maxB, d); });
+      if (maxA < minB || maxB < minA) return false;
     }
     return true;
   }
-  function key(bs) { return bs.map(function (b) { return b.x + "" + b.y; }).join(""); }
-  function solve(bs) {
-    var start = bs.map(copy), seen = {}, q = [[start, 0]];
-    seen[key(start)] = 1;
-    while (q.length) {
-      var it = q.shift(), s = it[0];
-      if (s[0].x + s[0].len >= 6) return it[1];
-      if (it[1] > 30 || q.length > 40000) break;
-      for (var n = 0; n < s.length; n++) {
-        [-1, 1].forEach(function (d) {
-          var b = s[n], dx = b.h ? d : 0, dy = b.h ? 0 : d;
-          if (!free(s, b, dx, dy)) return;
-          var ns = s.map(copy); ns[n].x += dx; ns[n].y += dy;
-          var k = key(ns); if (seen[k]) return; seen[k] = 1; q.push([ns, it[1] + 1]);
+  function angDiff(a, b) { var d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); }
+
+  function makeDrive(def) {
+    return {
+      start: function (again) {
+        var lvl = again || (def.level ? def.level() : 1), L = def.layout(lvl);
+        cur = { kind: def.kind, lvl: lvl, L: L, x: L.start[0], y: L.start[1], ang: L.start[2], v: 0, steer: 0, turn: 0,
+          bumps: 0, cool: 0, shake: 0, hold: 0, done: false, joy: null, pop: null, spin: 0, marks: [] };
+        this.panel();
+      },
+      panel: function () {
+        var c = cur;
+        ctx.panel({ title: def.title(c), text: def.text(c),
+          actions: [{ label: "Start over", onClick: function () { GAMES[c.kind].start(c.lvl); } }, skipBtn(def.skip[0], def.skip[1])] });
+        ctx.input.menu(null);
+      },
+      body: function (x, y, ang) { return obb(x, y, ang, def.size[0] * 0.92, def.size[1] * 0.86); },
+      hits: function (x, y, ang) {
+        var me = this.body(x, y, ang), L = cur.L;
+        return L.walls.some(function (r) { return overlap(me, rectPts(r)); }) ||
+          L.cars.some(function (o) { return overlap(me, obb(o.x, o.y, o.ang, o.l * 0.94, o.w * 0.86)); });
+      },
+      update: function (input, dt) {
+        var c = cur; if (!c || !dt) return;
+        dt = Math.min(dt, 0.05);
+        c.cool = Math.max(0, c.cool - dt); c.shake = Math.max(0, c.shake - dt);
+        if (c.pop) { c.pop.t -= dt; if (c.pop.t <= 0) c.pop = null; }
+        if (c.done) { c.hold += dt; if (c.hold > 1.1 && !c.ended) { c.ended = true; def.finish(c); } return; }
+        var m = input.move ? input.move() : { x: 0, y: 0 }, jx = m.x, jy = m.y;
+        if (c.joy && c.joy.on) { jx = c.joy.dx; jy = c.joy.dy; }
+        jx = Math.max(-1, Math.min(1, jx)); jy = Math.max(-1, Math.min(1, jy));
+        var gas = -jy, ox = c.x, oy = c.y, oa = c.ang;
+        if (def.model === "car") {
+          var top = gas >= 0 ? def.speed : def.speed * 0.6;
+          c.v += (gas * top - c.v) * Math.min(1, dt * (gas ? 2.2 : 3.5));
+          c.steer += (jx * 0.62 - c.steer) * Math.min(1, dt * 8);
+          c.ang += c.v / (def.size[0] * 0.62) * Math.tan(c.steer) * dt;
+        } else {
+          c.v += (gas * def.speed - c.v) * Math.min(1, dt * 6);
+          c.turn = jx * def.turnRate * (Math.abs(c.v) > def.speed * 0.4 ? 0.55 : 1);
+          c.ang += c.turn * dt;
+          if (Math.abs(c.turn) > 0.3 && Math.abs(c.v) < def.speed * 0.3) { c.spin += dt; if (c.spin > 0.45 && !c.pop) { c.pop = { text: "PIVOT!", t: 0.8 }; c.spin = -0.6; } } else c.spin = 0;
+        }
+        c.x += Math.cos(c.ang) * c.v * dt; c.y += Math.sin(c.ang) * c.v * dt;
+        if (this.hits(c.x, c.y, c.ang)) {
+          c.x = ox; c.y = oy; c.ang = oa;
+          if (Math.abs(c.v) > def.speed * 0.15 && !c.cool) {
+            c.bumps++; c.cool = 0.6; c.shake = 0.25; ctx.sfx.thump(); this.panel();
+            var hx = c.x + Math.cos(c.ang) * Math.sign(c.v) * def.size[0] * 0.5, hy = c.y + Math.sin(c.ang) * Math.sign(c.v) * def.size[0] * 0.5;
+            c.marks.push({ x: hx, y: hy, r: 10 + ctx.rnd() * 8 }); c.pop = { text: def.bumpWord, t: 0.7 };
+          }
+          c.v = -c.v * 0.25;
+        }
+        var T = c.L.target, inside = c.x > T.x - T.w / 2 && c.x < T.x + T.w / 2 && c.y > T.y - T.h / 2 && c.y < T.y + T.h / 2;
+        var lined = T.angs.some(function (a) { return angDiff(c.ang, a) < 0.3; });
+        if (inside && lined && Math.abs(c.v) < def.speed * 0.12) { c.hold += dt; if (c.hold > 0.5) { c.done = true; c.hold = 0; ctx.sfx.good(); c.pop = { text: def.doneWord(c), t: 1.6 }; } }
+        else c.hold = 0;
+      },
+      draw: function (cx, W, Hh, tt) {
+        var c = cur, L = c.L, sx = c.shake && !MT.reducedMotion() ? Math.sin(tt * 90) * 6 : 0;
+        cx.save(); cx.translate(sx, 0);
+        cover(cx, def.bg, W, Hh, def.flipBg);
+        c.marks.forEach(function (m) { cx.fillStyle = "rgba(30,20,10,.45)"; cx.beginPath(); cx.ellipse(m.x, m.y, m.r, m.r * 0.6, 0.5, 0, 7); cx.fill(); });
+        // the spot to aim for: a dashed outline of where you should end up
+        var T = L.target;
+        cx.save(); cx.translate(T.x, T.y); cx.rotate(T.angs[0]);
+        cx.fillStyle = c.done ? "rgba(34,170,58,.28)" : "rgba(255,200,69,.22)"; cx.fillRect(-def.size[0] / 2 - 10, -def.size[1] / 2 - 10, def.size[0] + 20, def.size[1] + 20);
+        cx.setLineDash([16, 12]); cx.lineWidth = 5; cx.strokeStyle = c.done ? "#22AA3A" : "#FFC845";
+        cx.strokeRect(-def.size[0] / 2 - 10, -def.size[1] / 2 - 10, def.size[0] + 20, def.size[1] + 20); cx.setLineDash([]); cx.restore();
+        H.tag(T.label, T.x, T.y - T.h / 2 - 34, 30, "#FFC845");
+        L.cars.forEach(function (o) {
+          cx.fillStyle = "rgba(0,0,0,.28)"; cx.save(); cx.translate(o.x + 10, o.y + 12); cx.rotate(o.ang); cx.fillRect(-o.l / 2, -o.w / 2, o.l, o.w); cx.restore();
+          sprite(cx, o.key, o.x, o.y, o.l, o.w, o.ang);
         });
+        cx.fillStyle = "rgba(0,0,0,.3)"; cx.save(); cx.translate(c.x + 12, c.y + 14); cx.rotate(c.ang); cx.fillRect(-def.size[0] / 2, -def.size[1] / 2, def.size[0], def.size[1]); cx.restore();
+        sprite(cx, def.key, c.x, c.y, def.size[0], def.size[1], c.ang);
+        if (c.pop) H.tag(c.pop.text, c.x, c.y - 110, 40, c.pop.text === def.bumpWord ? "#FF6B57" : "#FFC845");
+        cx.restore();
+        H.tag(def.bumpLabel + ": " + c.bumps, def.hud[0], def.hud[1], 34, c.bumps ? "#FF6B57" : "#CFF1D5");
+        if (c.joy && c.joy.on) {   // the floating thumbstick
+          cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 6; cx.beginPath(); cx.arc(c.joy.x, c.joy.y, 110, 0, 7); cx.stroke();
+          cx.fillStyle = "rgba(255,255,255,.85)"; cx.beginPath(); cx.arc(c.joy.x + c.joy.dx * 110, c.joy.y + c.joy.dy * 110, 46, 0, 7); cx.fill();
+          cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke();
+        }
+      },
+      pointer: function (type, p) {
+        var c = cur; if (!c || c.done) return;
+        if (type === "down") c.joy = { on: true, x: p.x, y: p.y, dx: 0, dy: 0 };
+        else if (type === "move" && c.joy && c.joy.on) {
+          var dx = (p.x - c.joy.x) / 110, dy = (p.y - c.joy.y) / 110, d = Math.hypot(dx, dy);
+          if (d > 1) { dx /= d; dy /= d; }
+          c.joy.dx = Math.abs(dx) < 0.12 ? 0 : dx; c.joy.dy = Math.abs(dy) < 0.12 ? 0 : dy;
+        } else if (type === "up" && c.joy) c.joy.on = false;
       }
-    }
-    return -1;
-  }
-  function gen(lvl) {
-    var range = lvl <= 1 ? [4, 8] : lvl === 2 ? [7, 11] : [9, 16], best0 = null;
-    for (var tries = 0; tries < 120; tries++) {
-      var bs = [{ x: 0, y: 2, len: 2, h: true }];
-      for (var k = 0; k < 40 && bs.length < 6 + Math.min(4, lvl); k++) {
-        var h = ctx.rnd() < 0.5, len = ctx.rnd() < 0.7 ? 2 : 3;
-        var b = { x: Math.floor(ctx.rnd() * (h ? 7 - len : 6)), y: Math.floor(ctx.rnd() * (h ? 6 : 7 - len)), len: len, h: h };
-        if (h && b.y === 2) continue;
-        if (free(bs, b, 0, 0)) bs.push(b);
-      }
-      var best = solve(bs);
-      if (best >= range[0] && best <= range[1]) return { blocks: bs, best: best };
-      if (best >= 3 && (!best0 || Math.abs(best - range[0]) < Math.abs(best0.best - range[0]))) best0 = { blocks: bs, best: best };
-    }
-    if (best0) return best0;
-    var fb = [{ x: 0, y: 2, len: 2, h: true }, { x: 3, y: 1, len: 3, h: false }, { x: 4, y: 3, len: 2, h: true }, { x: 2, y: 0, len: 3, h: true }];
-    return { blocks: fb, best: solve(fb) };
+    };
   }
 
-  // ---------- The stairwell couch: a cutaway of the building, side on ----------
-  var STAIRS = [
-    "########",
-    "#GG....#",
-    "#####..#",
-    "#####..#",
-    "#......#",
-    "#..#####",
-    "#..#####",
-    "#CC....#",
-    "########"
-  ];
-  var COUCH = {
-    start: function () {
-      cur = { kind: "couch", x: 1, y: 7, v: false, dents: 0, shake: 0, ax: 1, ay: 7, ang: 0, marks: [], pop: null, won: false };
-      this.panel();
+  // Park the truck: the lot (the photo is flipped so its driveway is on the right, halfway up).
+  // Lot 1 is a straight run; lot 2 puts a row of cars in the way; lot 3 also squeezes the driveway's mouth.
+  var LOT = { x0: 232, x1: 1536, y0: 54, y1: 907, dwy0: 330, dwy1: 512, dwx1: 1800 };
+  var PARK = makeDrive({
+    kind: "park", bg: "mini-lot", flipBg: true, key: "toptruck", size: [300, 136], model: "car", speed: 300,
+    bumpWord: "CRUNCH", bumpLabel: "Bumps", hud: [420, 140],
+    level: function () { return ctx.run.flags.parks = (ctx.run.flags.parks || 0) + 1; },
+    title: function (c) { return "Park the truck · lot " + Math.min(3, c.lvl); },
+    text: function (c) { return "Get the rental truck into the driveway on the right. Back it in to impress the neighbors. Drive with the arrows or WASD, a controller's stick, or put a thumb down anywhere on the lot and drag. Bumps: " + c.bumps + "."; },
+    skip: ["Get a neighbor to do it", { fx: { money: -40 }, text: "A neighbor named Lou parked it in one go. He accepted $40 and your eternal respect." }],
+    doneWord: function (c) { return angDiff(c.ang, Math.PI) < 0.3 ? "BACKED IN!" : "PARKED!"; },
+    finish: function (c) {
+      var back = angDiff(c.ang, Math.PI) < 0.3, n = c.bumps;
+      end({ fx: { money: -20 * n, sanity: n === 0 ? (back ? 7 : 5) : n <= 2 ? 3 : 1 },
+        text: (back ? "Backed in like a pro" : "Nose-first, but parked") + (n ? ", with " + n + " bump" + (n > 1 ? "s" : "") + ". The rental place will charge $" + 20 * n + "." : ", not a scratch.") + (back && !n ? " The whole street saw." : "") });
     },
-    panel: function () {
-      ctx.panel({ title: "The stairwell couch", text: "Get the couch up to your new door. It only fits up the stairs on its end, so pivot it on a landing. Every bump is a dent off your deposit. Tap where you want it to go (tap the couch to pivot), or use the arrows. Dents: " + cur.dents + ".",
-        actions: arrows(function (dx, dy) { COUCH.move(dx, dy); }).concat([{ label: "Pivot!", go: true, onClick: function () { COUCH.turn(); } },
-          skipBtn("Leave it on the curb", { fx: { lose: "couch", sanity: -3 }, text: "The couch lives on the curb now. Someone took it within the hour. It's happier there." })]) });
-      ctx.input.menu(null);
-    },
-    cells: function (x, y, v) { return v ? [[x, y], [x, y + 1]] : [[x, y], [x + 1, y]]; },
-    open: function (p) { return !!(STAIRS[p[1]] && STAIRS[p[1]][p[0]] && STAIRS[p[1]][p[0]] !== "#"); },
-    ok: function (x, y, v) { return this.cells(x, y, v).every(this.open); },
-    bump: function (dx, dy) {
-      var c = cur, s = this.geo().s, cxp = (c.x + (c.v ? 0.5 : 1)) * s, cyp = (c.y + (c.v ? 1 : 0.5)) * s;
-      c.marks.push({ x: cxp + dx * (c.v ? 0.5 : 1) * s, y: cyp + dy * (c.v ? 1 : 0.5) * s, r: 10 + ctx.rnd() * 8 });
-      c.dents++; c.shake = 0.3; ctx.sfx.thump(); this.panel();
-    },
-    move: function (dx, dy) {
-      var c = cur; if (c.won) return;
-      if (this.ok(c.x + dx, c.y + dy, c.v)) { c.x += dx; c.y += dy; ctx.sfx.tick(); this.check(); } else this.bump(dx, dy);
-    },
-    turn: function () {
-      var c = cur, self = this; if (c.won) return;
-      var sq = [[c.x, c.y], [c.x + 1, c.y], [c.x, c.y + 1], [c.x + 1, c.y + 1]];
-      var clear = sq.every(self.open);
-      if (!clear && c.v) { sq = [[c.x - 1, c.y], [c.x, c.y], [c.x - 1, c.y + 1], [c.x, c.y + 1]]; clear = sq.every(self.open); if (clear) c.x -= 1; }
-      if (!clear && !c.v) { sq = [[c.x, c.y - 1], [c.x + 1, c.y - 1], [c.x, c.y], [c.x + 1, c.y]]; clear = sq.every(self.open); if (clear) c.y -= 1; }
-      if (clear) { c.v = !c.v; c.pop = { text: "PIVOT!", t: 0.9 }; ctx.sfx.pick(); this.check(); } else this.bump(0, -1);
-    },
-    check: function () {
-      var c = cur;
-      if (!c.v && c.y === 1 && c.x === 1) {
-        c.won = true; var d = c.dents; ctx.sfx.good(); c.pop = { text: d ? "Made it!" : "Not a scratch!", t: 1.2 };
-        setTimeout(function () { end({ fx: { money: -15 * d, sanity: d <= 2 ? 6 : 1 }, text: d ? "The couch made it. So did " + d + " dents. That's $" + 15 * d + " off the deposit." : "Not a scratch. The landlord will never know how good you are." }); }, 900);
+    layout: function (lvl) {
+      var cars = [], keys = ["topcar-1", "topcar-2", "topcar-3", "topcar-4", "toplong-1", "toplong-2"], k = 0;
+      function park(x, y, ang, long) { var key = long ? "toplong-" + (1 + k % 2) : keys[k % 4]; k++; cars.push({ x: x, y: y, ang: ang, key: key, l: long ? 250 : 200, w: long ? 108 : 100 }); }
+      // stalls along the top and bottom edges, nose in, with a few empty ones
+      for (var i = 0; i < 9; i++) {
+        var sx = 330 + i * 130;
+        if (ctx.rnd() > 0.25) park(sx, LOT.y0 + 110, Math.PI / 2, false);
+        if (ctx.rnd() > 0.25 && sx < 1420) park(sx, LOT.y1 - 110, -Math.PI / 2, false);
       }
-    },
-    update: function (input, dt) {
-      var c = cur;
-      c.ax = ease(c.ax, c.x, dt * 14); c.ay = ease(c.ay, c.y, dt * 14); c.ang = ease(c.ang, c.v ? Math.PI / 2 : 0, dt * 12);
-      c.shake = Math.max(0, c.shake - dt); if (c.pop) { c.pop.t -= dt; if (c.pop.t <= 0) c.pop = null; }
-      var m = input.pressed.bind(input);
-      if (m("left")) this.move(-1, 0); if (m("right")) this.move(1, 0); if (m("up")) this.move(0, -1); if (m("down")) this.move(0, 1);
-      if (m("confirm") || m("turn")) this.turn();
-    },
-    geo: function () { var s = 112; return { s: s, x: 1920 / 2 - 4 * s, y: 1080 / 2 - 4.5 * s }; },
-    draw: function (cx, W, Hh) {
-      var g = this.geo(), s = g.s, ox = g.x, oy = g.y, c = cur, k;
-      if (c.shake > 0 && !MT.reducedMotion()) ox += Math.sin(c.shake * 120) * 8;
-      // night sky and the buildings across the street, for depth
-      cx.fillStyle = "#3E4A5C"; cx.fillRect(0, 0, W, Hh);
-      for (k = 0; k < 7; k++) { cx.fillStyle = k % 2 ? "#4B3A33" : "#55443B"; cx.fillRect(k * 300 - 40, 140 + (k % 3) * 60, 260, Hh); }
-      cx.fillStyle = "rgba(255,214,120,.5)"; for (k = 0; k < 14; k++) cx.fillRect(60 + k * 140, 220 + (k * 97 % 300), 34, 44);
-      // the building: a brick shell, plaster inside
-      cx.fillStyle = "#8A4E3A"; cx.fillRect(ox - 24, oy - 24, 8 * s + 48, 9 * s + 48);
-      STAIRS.forEach(function (row, y) {
-        for (var x = 0; x < row.length; x++) {
-          var X = ox + x * s, Y = oy + y * s;
-          if (row[x] === "#") {
-            cx.fillStyle = "#A8664C"; cx.fillRect(X, Y, s, s);
-            cx.strokeStyle = "rgba(60,30,20,.35)"; cx.lineWidth = 2;
-            for (var r = 0; r < 4; r++) {
-              cx.beginPath(); cx.moveTo(X, Y + r * s / 4); cx.lineTo(X + s, Y + r * s / 4); cx.stroke();
-              for (var q = (r % 2) * s / 4; q < s; q += s / 2) { cx.beginPath(); cx.moveTo(X + q, Y + r * s / 4); cx.lineTo(X + q, Y + (r + 1) * s / 4); cx.stroke(); }
-            }
-          } else {
-            cx.fillStyle = "#E9DCC0"; cx.fillRect(X, Y, s, s);
-            cx.fillStyle = "rgba(120,90,60,.15)"; cx.fillRect(X, Y + s * 0.62, s, 4);   // a rail along the wall
-          }
-        }
-      });
-      // landings (wood floors) and the two flights of stairs
-      [1, 4, 7].forEach(function (row) { cx.fillStyle = "#7A4E2C"; cx.fillRect(ox + s, oy + (row + 1) * s - 12, 6 * s, 12); });
-      function flight(c0, r0) {
-        var X = ox + c0 * s, Y = oy + r0 * s, w = 2 * s, h = 2 * s, n = 9, sw = w / n, sh = h / n;
-        cx.fillStyle = "#8C5A34"; cx.beginPath(); cx.moveTo(X, Y + h);
-        for (var i = 0; i < n; i++) { cx.lineTo(X + i * sw, Y + h - (i + 1) * sh); cx.lineTo(X + (i + 1) * sw, Y + h - (i + 1) * sh); }
-        cx.lineTo(X + w, Y + h); cx.closePath(); cx.fill();
-        cx.strokeStyle = "#5A3A1E"; cx.lineWidth = 3; cx.stroke();
-        cx.strokeStyle = "#3A2A1A"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(X + 10, Y + h - 70); cx.lineTo(X + w - 10, Y - 50); cx.stroke();   // handrail
-      }
-      flight(5, 2); flight(1, 5);
-      function door(x, y, label, col) {
-        cx.fillStyle = col; cx.fillRect(x, y, s * 0.62, s * 0.95); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(x, y, s * 0.62, s * 0.95);
-        cx.fillStyle = "#E8C84A"; cx.beginPath(); cx.arc(x + s * 0.5, y + s * 0.5, 6, 0, 7); cx.fill(); H.tag(label, x + s * 0.31, y - 26, 26, "#FFC845");
-      }
-      door(ox + s * 0.3, oy + s * 1.04, "Your door", "#3E7A6A");
-      door(ox + s * 0.3, oy + s * 7.04, "Street", "#6A4A3A");
-      c.marks.forEach(function (m) { cx.fillStyle = "rgba(40,20,10,.55)"; cx.beginPath(); cx.ellipse(ox + m.x, oy + m.y, m.r, m.r * 0.6, 0.4, 0, 7); cx.fill(); });
-      // the couch: lying down on landings, on its end on the stairs
-      var cw = 2 * s - 14, a = art("item-couch"), ch = Math.min(s - 14, cw * a.h / a.w), f = c.ang / (Math.PI / 2);
-      var px = ox + (c.ax + 1) * s - f * s * 0.5, py = oy + (c.ay + 0.5) * s + f * s * 0.5;
-      cx.save(); cx.translate(px + 8, py + 10); cx.rotate(c.ang); cx.fillStyle = "rgba(0,0,0,.25)"; cx.fillRect(-cw / 2, -ch / 2, cw, ch); cx.restore();
-      sprite(cx, "item-couch", px, py, cw, ch, c.ang);
-      if (c.pop) H.tag(c.pop.text, px, py - s * 0.9, 40, "#FFC845");
-      H.tag("Dents: " + c.dents, ox + 8 * s + 170, oy + 60, 34, c.dents ? "#FF6B57" : "#CFF1D5");
-    },
-    pointer: function (type, p) {
-      if (type !== "down" || cur.won) return;
-      var g = this.geo(), c = cur, s = g.s;
-      var mx = g.x + (c.x + (c.v ? 0.5 : 1)) * s, my = g.y + (c.y + (c.v ? 1 : 0.5)) * s, dx = p.x - mx, dy = p.y - my;
-      if (Math.abs(dx) < s * 0.7 && Math.abs(dy) < s * 0.7) return this.turn();
-      if (Math.abs(dx) > Math.abs(dy)) this.move(dx > 0 ? 1 : -1, 0); else this.move(0, dy > 0 ? 1 : -1);
+      if (lvl >= 2) { park(820, 440, 0, true); park(1080, 440, 0, false); }
+      if (lvl >= 3) park(1470, 600, Math.PI / 2, false);
+      var walls = [
+        [0, 0, 1920, LOT.y0], [0, LOT.y1, 1920, 1080], [0, 0, LOT.x0, 1080],
+        [LOT.x1, 0, 1920, LOT.dwy0], [LOT.x1, LOT.dwy1, 1920, 1080], [LOT.dwx1, 0, 1920, 1080]
+      ];
+      return { start: [420, lvl >= 2 ? 600 : 420, 0], cars: cars, walls: walls,
+        target: { x: 1660, y: (LOT.dwy0 + LOT.dwy1) / 2, w: 200, h: 120, angs: [Math.PI, 0], label: "Driveway" } };
     }
-  };
+  });
+
+  // The couch: two movers shuffle it through the apartment, seen from above with the roof off.
+  // Walls are measured from the floor-plan art (1920x1080 scene). The doorway into the living room is the gap.
+  var COUCH = makeDrive({
+    kind: "couch", bg: "mini-house", key: "topcouch", size: [290, 128], model: "tank", speed: 150, turnRate: 1.5,
+    bumpWord: "THUD", bumpLabel: "Dents", hud: [1780, 1040],
+    title: function () { return "The couch"; },
+    text: function (c) { return "You and a friend carry the couch from the front door to its spot facing the TV. Up and down walk it forward and back; left and right turn it. When in doubt: pivot. Every bump is a dent off your deposit. Dents: " + c.bumps + "."; },
+    skip: ["Leave it on the curb", { fx: { lose: "couch", sanity: -3 }, text: "The couch lives on the curb now. Someone took it within the hour. It's happier there." }],
+    doneWord: function (c) { return c.bumps ? "MADE IT!" : "NOT A SCRATCH!"; },
+    finish: function (c) {
+      var d = c.bumps;
+      end({ fx: { money: -15 * d, sanity: d <= 2 ? 6 : 1 },
+        text: d ? "The couch made it. So did " + d + " dent" + (d > 1 ? "s" : "") + ". That's $" + 15 * d + " off the deposit." : "Not a scratch. The landlord will never know how good you are." });
+    },
+    layout: function () {
+      return { start: [400, 790, 0], cars: [],
+        walls: [
+          [0, 0, 1920, 180], [0, 0, 762, 656], [695, 0, 762, 724],          // top wall; the kitchen (closed off); the kitchen's side wall
+          [0, 656, 200, 728], [0, 728, 128, 905], [0, 905, 262, 1080],      // the front door on the left
+          [0, 928, 1920, 1080], [1648, 0, 1920, 1080],                        // bottom and right walls
+          [695, 676, 1010, 724], [1214, 676, 1920, 724],                      // the hall wall, with the doorway between
+          [568, 858, 724, 928],                                               // the shoe pile
+          [1088, 150, 1338, 272], [1515, 130, 1690, 312]                      // TV stand, the big plant
+        ],
+        target: { x: 1300, y: 590, w: 260, h: 110, angs: [Math.PI, 0], label: "Couch goes here" } };
+    }
+  });
 
   // ---------- Split the bill: drag each dish to whoever ate it ----------
   var DISH_ART = { "Side salad": "food-salad", "Steak": "food-steak", "Three cocktails": "food-cocktails", "Pasta": "food-pasta", "Fries": "food-fries", "Shared dessert": "food-dessert" };
@@ -729,6 +658,7 @@
     active: function () { return !!cur; },
     update: function (dt, input) { t += dt; if (cur) GAMES[cur.kind].update(input, dt); },
     pointer: function (type, e) { if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },
-    draw: function (cx, W, Hh, tt) { if (cur) GAMES[cur.kind].draw(cx, W, Hh, tt); }
+    draw: function (cx, W, Hh, tt) { if (cur) GAMES[cur.kind].draw(cx, W, Hh, tt); },
+    _test: { games: function () { return GAMES; }, cur: function () { return cur; } }
   };
 })();

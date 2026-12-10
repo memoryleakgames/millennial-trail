@@ -36,6 +36,17 @@
     await shot("map", { type: "map", from: r.city, options: C.slice(1, 4), lived: [r.city], sel: 0, focus: 0.5, carAt: r.city });
     await shot("end", { type: "end", ending: "roommates", cities: C.slice(0, 3), focus: 0.5 });
     document.getElementById("panel").hidden = false; document.getElementById("hud").hidden = false;
+    // The mini-games, with their panels, as you meet them.
+    var minis = [["park", null], ["couch", null], ["bill", null], ["load", null], ["yard", { left: ["dresser", "beanbag", "guitar"] }]];
+    for (i = 0; i < minis.length; i++) {
+      if (only && !only.test("mini-" + minis[i][0])) continue;
+      var c = MT.debug.mctx(); if (minis[i][1]) c.opts = minis[i][1];
+      MT.mini.start(minis[i][0], c, function () {});
+      for (var k = 0; k < 6; k++) MT.debug.step(0.05);
+      await settle();
+      var file = prefix + String(++n).padStart(3, "0") + "_mini-" + minis[i][0];
+      await snap(file); shots.push(file + ".jpg"); MT.mini.stop();
+    }
     return shots;
   };
 })();

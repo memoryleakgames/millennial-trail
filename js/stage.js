@@ -168,6 +168,23 @@
     cx.fillStyle = st === "ok" ? "#3E8A3A" : st === "meh" ? "#8A9A3A" : "#9A7A3A";
     for (var k = 0; k < 5; k++) { cx.beginPath(); cx.ellipse(x + (k - 2) * hgt * 0.12, floor - hgt * (0.55 + (k % 2) * 0.15), hgt * 0.09, hgt * 0.22, (k - 2) * 0.4, 0, 7); cx.fill(); }
   }
+  // The plant always lives on a little side table, and the fish in a bowl on one; dogs and cats get a bed.
+  // That way they belong to the room instead of standing on the floor like props.
+  function sideTable(x, floor) {
+    var a = (MT.ART || {})["prop-sidetable"], i = img("prop-sidetable"), th = 150, tw = a ? th * a.w / a.h : 200;
+    if (i) { ground(x, floor, tw * 0.5, 0.7); cx.drawImage(i, x - tw / 2, floor - th, tw, th); }
+    else { cardboard(x - tw / 2, floor - th, tw, th, CARD_L); }
+    return floor - th + 6;
+  }
+  function potted(p, x, floor) { plant(p.kind, x, sideTable(x, floor), 190, p.health); }
+  function fishbowl(x, floor) {
+    var top = sideTable(x, floor), a = (MT.ART || {})["prop-fishbowl"], i = img("prop-fishbowl"), h = 120, w = a ? h * a.w / a.h : 140;
+    if (i) cx.drawImage(i, x - w / 2, top - h, w, h); else critter("fish", x, top, 110);
+  }
+  function petBed(kind, x, floor) {
+    var key = "petbed-" + kind, a = (MT.ART || {})[key], i = img(key), h = 140, w = a ? h * a.w / a.h : 220;
+    if (i) { ground(x, floor, w * 0.5, 0.8); cx.drawImage(i, x - w / 2, floor - h, w, h); } else critter(kind, x, floor, 140);
+  }
   function item(id, x, floor, hgt, wall) {
     var key = "item-" + id, a = (MT.ART || {})[key], i = img(key);
     if (i) { var w = hgt * a.w / a.h; if (!wall) ground(x, floor, w * 0.55, 0.7); cx.drawImage(i, x - w / 2, floor - hgt, w, hgt); return w; }
@@ -227,7 +244,8 @@
     });
     var floor = scene.floor || 910, L = layout(key, scene);
     if (scene.items && scene.items.length) roomItems(scene.items, floor);
-    if (scene.plant) plant(scene.plant.kind, W * L.plant, floor - 4, 230, scene.plant.health);
+    if (scene.plant) potted(scene.plant, W * L.plant, floor - 4);
+    if (scene.pet === "fish") fishbowl(W * L.pet, floor - 4);
     if (scene.pick) hots = [];
     (scene.actors || []).forEach(function (a, n) {
       var hh = a.h || 520, x = W * L.actors[n];
@@ -238,7 +256,7 @@
       }
     });
     // The pet sits a step in front of everyone, so it never hides behind (or floats on) the furniture.
-    if (scene.pet) critter(scene.pet, W * L.pet, floor + 40, scene.pet === "fish" ? 120 : 140);
+    if (scene.pet && scene.pet !== "fish") petBed(scene.pet, W * L.pet, floor + 40);
     if (scene.sel != null && hots.length && !scene.pick) selBox(hots[scene.sel]);
   };
 
@@ -256,9 +274,9 @@
   // squeezes everyone together rather than spilling onto the bed.
   function layout(key, sc) {
     var sp0 = sc.spot || SPOTS[key] || [0.25, 0.75], sp = [sp0[0] + 0.015, sp0[1] - 0.015], acts = sc.actors || [], parts = [];
-    if (sc.plant) parts.push(["plant", 0.07]);
+    if (sc.plant) parts.push(["plant", 0.1]);
     acts.forEach(function (a, n) { parts.push(["a" + n, 0.11]); });
-    if (sc.pet) parts.push(["pet", 0.08]);
+    if (sc.pet) parts.push(["pet", sc.pet === "fish" ? 0.1 : 0.12]);
     var need = parts.reduce(function (t, p) { return t + p[1]; }, 0), room = sp[1] - sp[0];
     var k = Math.min(1, room / Math.max(need, 0.01)), gap = need * k < room ? (room - need * k) / (parts.length + 1) : 0;
     var x = sp[0] + gap, out = { actors: [], mid: (sp[0] + sp[1]) / 2 };
@@ -273,7 +291,7 @@
   // Where unpacked things go. Sizes are real-world centimeters (a person is about 170 cm = 520 px up front).
   // Floor things stand along the back wall, a bit smaller because they're farther away; wall things hang.
   var PLACE = {
-    mattress: [0, "w", 150], couch: [0, "w", 190], kitchenbox: [0, "w", 50], records: [0, "w", 60], lamp: [0, "h", 150],
+    mattress: [0, "w", 170], couch: [0, "w", 190], kitchenbox: [0, "w", 50], records: [0, "w", 60], lamp: [0, "h", 150],
     guitar: [0, "h", 100], bike: [0, "w", 165], tv: [0, "w", 95], books: [0, "h", 55], quilt: [0, "w", 70], console: [0, "w", 40],
     airfryer: [0, "h", 38], desk: [0, "h", 105], poster: [1, "h", 75], beanbag: [0, "w", 90], espresso: [0, "h", 38],
     dresser: [0, "h", 105], yogamat: [0, "w", 65], knife: [1, "w", 32], ficus: [0, "h", 150]
@@ -305,9 +323,9 @@
     });
     // Pulled over on the near shoulder: your car parked, you standing beside it.
     var spd = scene.speed; scene.speed = 0;
-    if (scene.carKind) car(W * 0.66, 1012, 600, scene.carKind);
+    if (scene.carKind) car(W * 0.7, 1012, 460, scene.carKind);
     scene.speed = spd;
-    if (scene.actors) scene.actors.forEach(function (a, n) { puppet(a.look, W * (scene.carKind ? 0.42 - n * 0.09 : a.x), 1018, 360, 1, n); });
+    if (scene.actors) scene.actors.forEach(function (a, n) { puppet(a.look, W * (scene.carKind ? 0.36 - n * 0.09 : a.x), 1018, 360, 1, n); });
   };
 
   // Road: parallax layers that tile, the car in the middle, an optional sign rolling in.
@@ -331,6 +349,8 @@
   function car(x, roadY, len, kind) {
     if (MT.ART && !MT.ART["car-" + (kind || "hatch")]) kind = "hatch";   // shipping pods: you still drive your own car
     // With the player driving, use the version of the art with them at the wheel (far side: American cars are left-hand drive).
+    // True to size: a box truck is about 1.6 hatchbacks long, a camper van a bit longer than a hatch.
+    len *= ({ truck: 1.6, van: 1.12 })[kind] || 1;
     var key = "car-" + (kind || "hatch"), drv = scene.driver && "cab-" + (kind || "hatch") + "-" + scene.driver;
     if (drv && (MT.ART || {})[drv]) key = drv;
     var a = (MT.ART || {})[key], i = img(key);
@@ -341,17 +361,16 @@
     var top = roadY - hgt;
     if (wheels.length) { var w0 = wheels[0]; top = roadY - (w0[1] * hgt + w0[2] * len / 2); }
     cx.fillStyle = "rgba(0,0,0,.22)"; cx.beginPath(); cx.ellipse(x, roadY, len * 0.46, 10, 0, 0, 7); cx.fill();
-    if (i) cx.drawImage(i, x - len / 2, top + bounce, len, hgt);
-    // wheels go on top: the arches in the art are painted dark, so the wheel sits in front of them
+    // Wheels go behind the body, so they show through the empty wheel wells and the arches overlap their tops.
     wheels.forEach(function (w) {
-      var wx = x - len / 2 + w[0] * len, wy = top + w[1] * hgt, r = w[2] * len / 2;
+      var wx = x - len / 2 + w[0] * len, wy = top + w[1] * hgt, r = w[2] * len / 2 * 0.94;
       var wi = img("wheel");
       cx.save(); cx.translate(wx, wy); cx.rotate(spin);
       if (wi) cx.drawImage(wi, -r, -r, r * 2, r * 2);
       else { cx.fillStyle = "#1E1E1E"; cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.fill(); cx.fillStyle = "#BBB"; cx.fillRect(-r * 0.5, -r * 0.1, r, r * 0.2); }
       cx.restore();
     });
-    if (i) return;
+    if (i) { cx.drawImage(i, x - len / 2, top + bounce, len, hgt); return; }
     var y = top + bounce;
     cx.fillStyle = kind === "truck" ? "#E8E2D2" : kind === "van" ? "#E0A33A" : "#9DB59A";
     cx.beginPath(); cx.roundRect(x - len / 2, y + hgt * 0.3, len, hgt * 0.5, 14); cx.fill();
@@ -397,7 +416,7 @@
     }
     scene.dist = saved;
     if (scene.sign) roadSign(scene.sign, W + 400 - scene.signT * (W + 800), road - 64);
-    car(W * 0.42, road, scene.carKind === "truck" ? 640 : scene.carKind === "van" ? 560 : 500, scene.carKind);
+    car(W * 0.42, road, 470, scene.carKind);
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }

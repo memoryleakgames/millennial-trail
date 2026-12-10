@@ -275,7 +275,7 @@ MT.ART = {
 "w": 135
 },
 "item-mattress": {
-"h": 140,
+"h": 207,
 "src": "art/item-mattress.webp",
 "w": 420
 },
@@ -369,6 +369,11 @@ MT.ART = {
 "src": "art/mark-south-3.webp",
 "w": 255
 },
+"mini-house": {
+"h": 1080,
+"src": "art/mini-house.webp",
+"w": 1920
+},
 "mini-lot": {
 "h": 1080,
 "src": "art/mini-lot.webp",
@@ -392,17 +397,27 @@ MT.ART = {
 "pet-cat": {
 "h": 360,
 "src": "art/pet-cat.webp",
-"w": 302
+"w": 292
 },
 "pet-dog": {
 "h": 360,
 "src": "art/pet-dog.webp",
-"w": 441
+"w": 453
 },
 "pet-fish": {
 "h": 360,
 "src": "art/pet-fish.webp",
 "w": 251
+},
+"petbed-cat": {
+"h": 295,
+"src": "art/petbed-cat.webp",
+"w": 420
+},
+"petbed-dog": {
+"h": 233,
+"src": "art/petbed-dog.webp",
+"w": 420
 },
 "plant-fern": {
 "h": 420,
@@ -423,6 +438,16 @@ MT.ART = {
 "h": 420,
 "src": "art/plant-pothos-sad.webp",
 "w": 329
+},
+"prop-fishbowl": {
+"h": 396,
+"src": "art/prop-fishbowl.webp",
+"w": 420
+},
+"prop-sidetable": {
+"h": 412,
+"src": "art/prop-sidetable.webp",
+"w": 420
 },
 "pup-boss": {
 "h": 640,
@@ -799,6 +824,11 @@ MT.ART = {
 "h": 180,
 "src": "art/topcar-4.webp",
 "w": 420
+},
+"topcouch": {
+"h": 196,
+"src": "art/topcouch.webp",
+"w": 640
 },
 "toplong-1": {
 "h": 227,

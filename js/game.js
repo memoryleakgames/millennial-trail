@@ -861,7 +861,7 @@
     leg: function () { var r = data.run; return r && r.trip ? r.age + "-" + r.trip.to + "-" + r.trip.leg : ""; },
     song: function () { var r = data.run; if (!r) return; r.sanity = clamp(r.sanity + 3, 0, 100); hud(); MT.sfx.good(); toast("Your song! +3 sanity"); }
   });
-  MT.stage.preloadAll(["title", "wheel", "room-home-hometown", "pup-you1", "pup-you2"].concat(Object.keys(MT.ART || {}).filter(function (k) { return /^(pet|plant|car|cab|street-hometown|map)/.test(k); })));
+  MT.stage.preloadAll(["title", "wheel", "room-home-hometown", "pup-you1", "pup-you2"].concat(Object.keys(MT.ART || {}).filter(function (k) { return /^(pet|petbed|prop|plant|car|cab|street-hometown|map)/.test(k); })));
   MT.debug = { step: step, mctx: mctx, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
   showTitle();
   requestAnimationFrame(loop);

@@ -37,13 +37,20 @@
   // The play area keeps one size whatever the panel says. On landscape screens the panel has a fixed
   // column on the right (the scene's backdrop carries on, dimmed, behind it); on upright phones the
   // scene sits at the top and the panel floats below it.
+  // The menu takes a column on the right only when that leaves the scene bigger: on screens at least
+  // 6:5 wide, or short landscape phones. Squarer screens stack the scene on top, full width, with the
+  // menu below. The same test is in css/game.css (min-aspect-ratio: 6/5).
+  function sideLayout() {
+    var vw = innerWidth, vh = innerHeight;
+    return vw > vh && (vh <= 520 || vw / vh >= 1.2);
+  }
   function sideWidth() {
     var vw = innerWidth, vh = innerHeight;
-    if (vw <= vh) return 0;
+    if (!sideLayout()) return 0;
     return Math.min(vw * 0.46, vh <= 520 ? 400 : 440) + 20;
   }
   function computeView() {
-    var vw = innerWidth, vh = innerHeight, portrait = vw <= vh, top = 0, left = 0, right = vw - sideWidth(), bottom = vh;
+    var vw = innerWidth, vh = innerHeight, portrait = !sideLayout(), top = 0, left = 0, right = vw - sideWidth(), bottom = vh;
     var hud = document.getElementById("hud");
     if (portrait && hud && !hud.hidden) top = hud.getBoundingClientRect().bottom + 4;
     if (portrait && document.body.classList.contains("side")) {

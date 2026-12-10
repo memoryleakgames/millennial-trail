@@ -141,21 +141,22 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
   .m.bar i { width: 28px; height: 8px; }
 }
 
-/* Landscape screens: the panel has a fixed column on the right, matching the space the scene leaves it (js/stage.js). */
-@media (orientation: landscape) and (min-height: 521px) {
+/* Wide screens (6:5 or wider): the panel has a fixed column on the right, matching the space the scene leaves it
+   (sideLayout in js/stage.js). Squarer screens stack the scene on top and the panel below, as on upright phones. */
+@media (min-aspect-ratio: 6/5) and (min-height: 521px) {
   .panel { left: auto; transform: none; right: calc(max(10px, env(safe-area-inset-right)) + var(--safe));
     top: calc(max(10px, env(safe-area-inset-top)) + 64px + var(--safe)); bottom: auto;
     width: calc(min(46vw, 440px) - 10px); max-height: calc(100vh - 84px - 2 * var(--safe)); max-height: calc(100dvh - 84px - 2 * var(--safe)); }
   .items { grid-template-columns: 1fr; }
 }
 /* Puzzles on an upright phone: a short panel under the puzzle. */
-@media (orientation: portrait) { body.side .panel { max-height: 40vh; max-height: 40dvh; } }
+@media (max-aspect-ratio: 119/100) { body.side .panel { max-height: 40vh; max-height: 40dvh; } }
 
 /* A row of short choices (the drive's pace): side by side, so the road stays in view on phones. */
 .items.row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .items.row .opt { padding: .35em .45em; min-height: 0; }
 .items.row .opt .chips { display: none; }
-@media (orientation: landscape) and (min-height: 521px) { .items.row { grid-template-columns: 1fr; } .items.row .opt .chips { display: flex; } }
+@media (min-aspect-ratio: 6/5) and (min-height: 521px) { .items.row { grid-template-columns: 1fr; } .items.row .opt .chips { display: flex; } }
 
 /* Setup dials: ◀ value ▶ rows */
 .dials { display: grid; gap: 6px; margin-top: 10px; }

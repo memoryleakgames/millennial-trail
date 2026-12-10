@@ -335,14 +335,15 @@
   }
 
   // Names: suggestions for controllers and touch, or type your own on a keyboard.
-  function askName(title, names, done) {
+  function askName(title, names, done, back) {
     var box = document.createElement("div");
     box.className = "namebox";
     box.innerHTML = "<label class='fine'>Or type one: <input type='text' maxlength='16' autocomplete='off' spellcheck='false'></label> <button type='button' class='btn small'>Use this name</button>";
     var inp = box.querySelector("input");
     box.querySelector("button").addEventListener("click", function () { var v = inp.value.trim(); if (v) done(v); });
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var v = inp.value.trim(); if (v) done(v); } });
-    panel({ title: title, items: names.map(function (n) { return { label: n, onPick: function () { done(n); } }; }), extra: box });
+    panel({ title: title, items: names.map(function (n) { return { label: n, onPick: function () { done(n); } }; }), extra: box,
+      actions: back ? [{ label: "Back", onClick: back }] : null });
   }
 
   // ---------- Title ----------
@@ -386,13 +387,21 @@
     };
     r.rs = r.seed;
     var look = null;
-    MT.stage.set({ type: "room", key: "home-hometown", title: "Your old room", actors: [{ look: "you1", x: 0.5 }] });
     $("hud").hidden = true;
-    panel({ title: "Who are you?", text: "It's the summer you turn 22. You just moved back into your old room.",
-      items: MT.YOU_LOOKS.map(function (l) { return { label: l.name, onPick: function () { look = l.id; names(); } }; }),
-      onFocus: function (i) { MT.stage.scene.actors = [{ look: MT.YOU_LOOKS[i].id, x: 0.5 }]; } });
+    chooseLook();
+    // Both looks stand in the room side by side; the one in focus is lit. Tap either one, or its button.
+    function chooseLook() {
+      var n = MT.YOU_LOOKS.length;
+      var sc = MT.stage.set({ type: "room", key: "home-hometown", title: "Your old room", pick: true, sel: 0,
+        actors: MT.YOU_LOOKS.map(function (l, i) { return { look: l.id, name: l.name, x: n === 1 ? 0.5 : 0.34 + 0.32 * i / (n - 1) }; }) });
+      pickActor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
+      panel({ title: "Who are you?", text: "It's the summer you turn 22. You just moved back into your old room.",
+        items: MT.YOU_LOOKS.map(function (l, i) { return { label: l.name, sub: n > 1 ? (i === 0 ? "On the left" : "On the right") : "", onPick: function () { pickActor = null; look = l.id; names(); } }; }),
+        onFocus: function (i) { sc.sel = i; } });
+    }
     function names() {
-      askName("What's your name?", MT.YOU_NAMES, function (n) { r.you = { look: look, name: n }; pet(); });
+      MT.stage.set({ type: "room", key: "home-hometown", title: "Your old room", actors: [{ look: look, x: 0.5 }] });
+      askName("What's your name?", MT.YOU_NAMES, function (n) { r.you = { look: look, name: n }; pet(); }, chooseLook);
     }
     function pet() {
       MT.stage.scene.actors = [{ look: look, x: 0.36 }];
@@ -534,7 +543,7 @@
         actions: [{ label: "Back to the map", onClick: choose }] });
     }
   }
-  var clickCity = null;
+  var clickCity = null, pickActor = null;
 
   // ---------- Pack: slots, not a fitting puzzle ----------
   function pack() {
@@ -667,19 +676,15 @@
     (function unpack() {
       if (k < Math.min(8, r.stuff.length)) { sc.items.push(r.stuff[k++]); MT.sfx.box(); setTimeout(unpack, MT.reducedMotion() ? 0 : 260); }
     })();
+    // Unpacking: the things you brought make the place feel like home. The more you love them, the more sanity.
     var joy = r.stuff.reduce(function (s, id) { return s + MT.STUFF[id].joy; }, 0);
-    panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " Pick a spot of honor for your favorite thing.",
-      items: r.stuff.map(function (id) {
-        return { label: MT.STUFF[id].name, sub: MT.STUFF[id].kind, onPick: function () { honor(id); } };
-      }).concat(r.stuff.length ? [] : [{ label: "You own nothing. It's freeing.", onPick: function () { honor(null); } }]) });
-    function honor(id) {
-      var gain = Math.min(12, Math.round(joy / 3)) + (id ? MT.STUFF[id].joy * 2 : 3);
-      r.sanity = clamp(r.sanity + gain, 0, 100); hud();
-      if (id) { var i = sc.items.indexOf(id); if (i > 0) { sc.items.splice(i, 1); sc.items.unshift(id); } }
-      var next = function () { minis(); };
-      panel({ text: id ? MT.STUFF[id].name + " looks perfect there. Home, for now. (+" + gain + " sanity)" : "Very minimalist. (+" + gain + " sanity)",
-        actions: [{ label: "Continue", go: true, def: true, onClick: next }] });
-    }
+    var gain = r.stuff.length ? Math.min(16, 3 + Math.round(joy / 2)) : 4;
+    var fav = r.stuff.slice().sort(function (a, b) { return MT.STUFF[b].joy - MT.STUFF[a].joy; })[0];
+    r.sanity = clamp(r.sanity + gain, 0, 100); hud();
+    panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " " +
+      (fav ? "You unpack. Once the " + MT.STUFF[fav].name.toLowerCase().replace(/^the /, "") + " is out, it feels like home." : "You own nothing. It's freeing.") +
+      " (+" + gain + " sanity)",
+      actions: [{ label: "Continue", go: true, def: true, onClick: function () { minis(); } }] });
     function minis() {
       var list = [];
       if (r.vehicle === "truck" && !t.parked) list.push("park");
@@ -750,6 +755,7 @@
     var s = MT.stage.scene.type;
     if (s === "street" && clickDoor) clickDoor(id);
     if (s === "map" && clickCity) clickCity(id);
+    if (s === "room" && pickActor) pickActor(id);
   });
   $("c").addEventListener("pointermove", function (e) { if (MT.mini.active()) MT.mini.pointer("move", e); });
   addEventListener("pointerup", function (e) { if (MT.mini.active()) MT.mini.pointer("up", e); });
@@ -779,6 +785,7 @@
   }
 
   MT.stage.init($("c"));
+  MT.stage.preloadAll(["title", "wheel", "room-home-hometown", "pup-you1", "pup-you2"].concat(Object.keys(MT.ART || {}).filter(function (k) { return /^(pet|plant|car|cab|street-hometown|map)/.test(k); })));
   MT.debug = { step: step, mctx: mctx, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
   showTitle();
   requestAnimationFrame(loop);

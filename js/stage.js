@@ -22,8 +22,10 @@
       e.onerror = function () { e._bad = true; };
       e.src = a.src;
     }
+    if (!e._ok && !e._bad) waiting++;
     return e._ok ? e : null;
   }
+  var waiting = 0, age = 0, curtain = 0;
   function preload(keys) { keys.forEach(function (k) { img(k); }); }
 
   // ---------- Layout ----------
@@ -107,17 +109,27 @@
     mom: ["#A86E9A", "#9C9C9C", "#E9C2A0"], boss: ["#4C5966", "#3A2A20", "#D7A985"],
     landlord: ["#7A6A4A", "#BDBDBD", "#C99A78"], stranger: ["#8C6E5A", "#4A3424", "#D9AE8C"]
   };
-  function puppet(look, x, floor, hgt, face, bob) {
+  // A soft contact shadow: darkest right under the thing, fading out. Its center sits a little behind the
+  // bottom edge, so feet and bases overlap it and read as standing on the floor, not hovering over it.
+  function ground(x, floor, rx, k) {
+    var cy = floor - rx * 0.06, ry = rx * 0.2;
+    var g = cx.createRadialGradient(x, cy, 0, x, cy, rx);
+    g.addColorStop(0, "rgba(25,15,8," + (0.62 * (k || 1)) + ")"); g.addColorStop(0.35, "rgba(25,15,8," + (0.38 * (k || 1)) + ")"); g.addColorStop(1, "rgba(25,15,8,0)");
+    cx.save(); cx.translate(x, cy); cx.scale(1, ry / rx); cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, rx, 0, 7); cx.fill(); cx.restore();
+  }
+  function puppet(look, x, floor, hgt, face, bob, dim) {
     var key = "pup-" + look;
     var a = (MT.ART || {})[key];
     var i = img(key);
     var ph = (bob || 0) * 1.7;
     var breathe = reduced() ? 0 : Math.sin(t * 1.9 + ph) * 0.011;           // chest rises and falls
     var sway = reduced() ? 0 : Math.sin(t * 0.55 + ph) * 0.018 + Math.sin(t * 1.3 + ph) * 0.004;  // weight shifts foot to foot
-    cx.fillStyle = "rgba(30,20,10,.28)"; cx.beginPath(); cx.ellipse(x, floor - 2, hgt * 0.16, hgt * 0.028, 0, 0, 7); cx.fill();
     if (i) {
       var w = hgt * (a.w / a.h);
+      ground(x, floor, w * 0.5);
+      // Sway leans from the ankles, so the soles stay planted.
       cx.save(); cx.translate(x, floor); cx.rotate(sway);
+      if (dim) cx.filter = "brightness(0.72) saturate(0.7)";
       cx.scale(face < 0 ? -(1 - breathe * 0.4) : 1 - breathe * 0.4, 1 + breathe);
       cx.drawImage(i, -w / 2, -hgt, w, hgt); cx.restore();
       return;
@@ -135,7 +147,7 @@
   }
   function critter(kind, x, floor, hgt) {
     var key = "pet-" + kind, a = (MT.ART || {})[key], i = img(key);
-    if (i) { var w = hgt * a.w / a.h; cx.drawImage(i, x - w / 2, floor - hgt, w, hgt); return; }
+    if (i) { var w = hgt * a.w / a.h; ground(x, floor, w * 0.5, 0.8); cx.drawImage(i, x - w / 2, floor - hgt, w, hgt); return; }
     cx.save(); cx.translate(x, floor);
     if (kind === "fish") {
       cx.fillStyle = "rgba(160,210,255,.6)"; cx.beginPath(); cx.ellipse(0, -hgt * 0.45, hgt * 0.35, hgt * 0.45, 0, 0, 7); cx.fill();
@@ -151,14 +163,14 @@
     var st = health > 40 ? "ok" : "sad";
     var key = "plant-" + kind + "-" + st, a = (MT.ART || {})[key], i = img(key);
     if (!i) { key = "plant-" + kind; a = (MT.ART || {})[key]; i = img(key); }
-    if (i) { var w = hgt * a.w / a.h; cx.drawImage(i, x - w / 2, floor - hgt, w, hgt); return; }
+    if (i) { var w = hgt * a.w / a.h; ground(x, floor, w * 0.45, 0.8); cx.drawImage(i, x - w / 2, floor - hgt, w, hgt); return; }
     cx.fillStyle = "#B5573A"; cx.fillRect(x - hgt * 0.2, floor - hgt * 0.35, hgt * 0.4, hgt * 0.35);
     cx.fillStyle = st === "ok" ? "#3E8A3A" : st === "meh" ? "#8A9A3A" : "#9A7A3A";
     for (var k = 0; k < 5; k++) { cx.beginPath(); cx.ellipse(x + (k - 2) * hgt * 0.12, floor - hgt * (0.55 + (k % 2) * 0.15), hgt * 0.09, hgt * 0.22, (k - 2) * 0.4, 0, 7); cx.fill(); }
   }
-  function item(id, x, floor, hgt) {
+  function item(id, x, floor, hgt, wall) {
     var key = "item-" + id, a = (MT.ART || {})[key], i = img(key);
-    if (i) { var w = hgt * a.w / a.h; cx.drawImage(i, x - w / 2, floor - hgt, w, hgt); return w; }
+    if (i) { var w = hgt * a.w / a.h; if (!wall) ground(x, floor, w * 0.55, 0.7); cx.drawImage(i, x - w / 2, floor - hgt, w, hgt); return w; }
     var s = MT.STUFF[id] || { slots: 1, name: id };
     var w2 = hgt * (0.6 + s.slots * 0.25);
     cardboard(x - w2 / 2, floor - hgt * 0.8, w2, hgt * 0.8, CARD_L);
@@ -214,17 +226,43 @@
       label(scene.title || "", W / 2, 160, 40, "#7A5A36", "center", 800);
     });
     var floor = scene.floor || 900;
-    if (scene.items) scene.items.forEach(function (it, n) {
-      var slot = MT.ROOM_SLOTS[n % MT.ROOM_SLOTS.length];
-      item(it, slot[0] * W, floor + slot[1] * H, 170 * (slot[2] || 1));
-    });
+    if (scene.items && scene.items.length) roomItems(scene.items, floor);
     if (scene.plant) plant(scene.plant.kind, W * 0.86, floor - 6, 230, scene.plant.health);
     if (scene.pet) critter(scene.pet, W * 0.22, floor, scene.pet === "fish" ? 120 : 140);
+    if (scene.pick) hots = [];
     (scene.actors || []).forEach(function (a, n) {
-      puppet(a.look, W * a.x, floor, a.h || 520, a.face || (a.x < 0.5 ? 1 : -1), n);
+      var hh = a.h || 520;
+      puppet(a.look, W * a.x, floor, hh, a.face || (a.x < 0.5 ? 1 : -1), n, scene.pick && scene.sel !== n);
+      if (scene.pick) {
+        hots.push({ x: W * a.x - 150, y: floor - hh - 20, w: 300, h: hh + 40, id: n });
+        if (scene.sel === n) tag(a.name || "", W * a.x, floor - hh - 50, 34, "#FFC845");
+      }
     });
-    if (scene.sel != null && hots.length) selBox(hots[scene.sel]);
+    if (scene.sel != null && hots.length && !scene.pick) selBox(hots[scene.sel]);
   };
+
+  // Where unpacked things go. Sizes are real-world centimeters (a person is about 170 cm = 520 px up front).
+  // Floor things stand along the back wall, a bit smaller because they're farther away; wall things hang.
+  var PLACE = {
+    mattress: [0, "w", 150], couch: [0, "w", 190], kitchenbox: [0, "w", 50], records: [0, "w", 60], lamp: [0, "h", 150],
+    guitar: [0, "h", 100], bike: [0, "w", 165], tv: [0, "w", 95], books: [0, "h", 55], quilt: [0, "w", 70], console: [0, "w", 40],
+    airfryer: [0, "h", 38], desk: [0, "h", 105], poster: [1, "h", 75], beanbag: [0, "w", 90], espresso: [0, "h", 38],
+    dresser: [0, "h", 105], yogamat: [0, "w", 65], knife: [1, "w", 32], ficus: [0, "h", 150]
+  };
+  function roomItems(list, floor) {
+    var back = floor - 70, k = 3.06 * 0.8, wallY = floor - 300;
+    var A = MT.ART || {};
+    function size(id) { var p = PLACE[id] || [0, "h", 60], a = A["item-" + id] || { w: 1, h: 1 }; var h = p[1] === "h" ? p[2] * k : p[2] * k * a.h / a.w; return { h: h, w: h * a.w / a.h, wall: p[0] }; }
+    var floorL = [], wallL = [];
+    list.forEach(function (id) { var z = size(id); z.id = id; (z.wall ? wallL : floorL).push(z); });
+    // Floor things fill from both sides toward the middle, keeping the middle clear for people.
+    var lx = W * 0.19, rx = W * 0.81;
+    floorL.forEach(function (z, n) {
+      if (n % 2 === 0) { if (lx + z.w > W * 0.42) return; item(z.id, lx + z.w / 2, back, z.h); lx += z.w + 14; }
+      else { if (rx - z.w < W * 0.58) return; item(z.id, rx - z.w / 2, back, z.h); rx -= z.w + 14; }
+    });
+    wallL.forEach(function (z, n) { item(z.id, W * (0.3 + n * 0.4), wallY + z.h / 2, z.h, true); });
+  }
 
   draw.stop = function () {
     backdrop("stop-" + scene.id, function () {
@@ -257,23 +295,11 @@
     cx.save(); cx.translate(-(off % W), 0); fallback(); cx.translate(W, 0); fallback(); cx.restore();
     return null;
   }
-  // Where the driver's window is on each vehicle's art: [left, top, right, bottom] as fractions, then head x.
-  var CAB = { hatch: [0.47, 0.40, 0.64, 0.64, 0.57], van: [0.69, 0.26, 0.85, 0.47, 0.765], truck: [0.67, 0.40, 0.79, 0.63, 0.735] };
-  function driver(kind, x0, top, len, hgt, bounce) {
-    var c = CAB[kind || "hatch"], look = scene.driver, i = look && img("pup-" + look), a = look && (MT.ART || {})["pup-" + look];
-    if (!c || !i) return;
-    var wx = x0 + c[0] * len, wy = top + c[1] * hgt, ww = (c[2] - c[0]) * len, wh = (c[3] - c[1]) * hgt;
-    // Show the top 42% of the puppet (head and shoulders), sitting in the window.
-    var sw = a.w, sh = a.h * 0.42, dh = wh * 1.75, dw = dh * sw / sh;
-    var hx = x0 + c[4] * len - dw / 2, hy = wy + wh * 0.18 + bounce * 1.5 + (reduced() ? 0 : Math.sin(t * 2.1) * 1.5);
-    cx.save(); cx.beginPath(); cx.rect(wx, wy, ww, wh); cx.clip();
-    cx.fillStyle = "rgba(30,40,50,.35)"; cx.fillRect(wx, wy, ww, wh);
-    cx.drawImage(i, 0, 0, sw, sh, hx, hy, dw, dh);
-    cx.fillStyle = "rgba(200,230,255,.14)"; cx.fillRect(wx, wy, ww, wh);  // a little glass glare
-    cx.restore();
-  }
   function car(x, roadY, len, kind) {
-    var key = "car-" + (kind || "hatch"), a = (MT.ART || {})[key], i = img(key);
+    // With the player driving, use the version of the art with them at the wheel (far side: American cars are left-hand drive).
+    var key = "car-" + (kind || "hatch"), drv = scene.driver && "cab-" + (kind || "hatch") + "-" + scene.driver;
+    if (drv && (MT.ART || {})[drv]) key = drv;
+    var a = (MT.ART || {})[key], i = img(key);
     var bounce = reduced() ? 0 : Math.sin(t * 13) * 2.5 * (scene.speed || 1);
     var hgt = len * (a ? a.h / a.w : 0.42);
     var spin = (scene.dist || 0) / 40;
@@ -281,7 +307,7 @@
     var top = roadY - hgt;
     if (wheels.length) { var w0 = wheels[0]; top = roadY - (w0[1] * hgt + w0[2] * len / 2); }
     cx.fillStyle = "rgba(0,0,0,.22)"; cx.beginPath(); cx.ellipse(x, roadY, len * 0.46, 10, 0, 0, 7); cx.fill();
-    if (i) { cx.drawImage(i, x - len / 2, top + bounce, len, hgt); driver(kind, x - len / 2, top + bounce, len, hgt, bounce); }
+    if (i) cx.drawImage(i, x - len / 2, top + bounce, len, hgt);
     // wheels go on top: the arches in the art are painted dark, so the wheel sits in front of them
     wheels.forEach(function (w) {
       var wx = x - len / 2 + w[0] * len, wy = top + w[1] * hgt, r = w[2] * len / 2;
@@ -331,37 +357,63 @@
       for (var n = Math.floor(d / gap) - 1; n <= Math.floor((d + W) / gap) + 1; n++) {
         var key = marks[((n * 7 + v * 3) % marks.length + marks.length) % marks.length], ma = MT.ART[key], mi = img(key);
         var mx = n * gap - d + ((n * 613) % 700), mh = ma ? Math.min(420, ma.h) : 0;
-        if (mi && n % 3 !== 2) { var mw = mh * ma.w / ma.h; cx.drawImage(mi, mx, road - 70 - mh, mw, mh); }
+        var signX = scene.sign ? W + 400 - scene.signT * (W + 800) : -1e9;
+        if (mi && n % 3 !== 2 && Math.abs(mx + (mh * ma.w / ma.h) / 2 - signX) > 520) { var mw = mh * ma.w / ma.h; cx.drawImage(mi, mx, road - 70 - mh, mw, mh); }
       }
     }
     scene.dist = saved;
-    if (scene.sign) {
-      var sx = W + 300 - scene.signT * (W + 600);
-      cx.fillStyle = "#6A4A2A"; cx.fillRect(sx - 6, road - 420, 12, 300);
-      tag(scene.sign, sx, road - 440, 38, "#FAF7F0");
-    }
+    if (scene.sign) roadSign(scene.sign, W + 400 - scene.signT * (W + 800), road - 64);
     car(W * 0.42, road, scene.carKind === "truck" ? 640 : scene.carKind === "van" ? 560 : 500, scene.carKind);
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
     if (scene.trip) tripBar(scene.trip);
   };
-  // The trip so far: from city to city, a notch per leg, stops as dots, the car where you are.
+  // A hand-painted wooden sign on two posts, planted on the verge behind the road, like the landmarks.
+  function roadSign(text, x, base) {
+    cx.save();
+    cx.font = "700 40px Rubik, system-ui, sans-serif";
+    var words = text.split(" "), lines = [""], maxW = 520;
+    words.forEach(function (w) { var tl = lines[lines.length - 1]; if (tl && cx.measureText(tl + " " + w).width > maxW) lines.push(w); else lines[lines.length - 1] = tl ? tl + " " + w : w; });
+    var bw = Math.max.apply(null, lines.map(function (l) { return cx.measureText(l).width; })) + 70, bh = lines.length * 50 + 44;
+    var top = base - 190 - bh, l = x - bw / 2;
+    ground(x, base, bw * 0.45, 0.6);
+    [-0.32, 0.32].forEach(function (f) { cx.fillStyle = "#6B4A2B"; cx.fillRect(x + f * bw - 9, top + bh - 10, 18, base - top - bh + 10); cx.fillStyle = "rgba(0,0,0,.18)"; cx.fillRect(x + f * bw + 3, top + bh - 10, 6, base - top - bh + 10); });
+    cx.fillStyle = "rgba(0,0,0,.25)"; cx.fillRect(l + 8, top + 10, bw, bh);
+    cx.fillStyle = "#C79A62"; cx.fillRect(l, top, bw, bh);
+    cx.strokeStyle = "rgba(90,55,25,.45)"; cx.lineWidth = 3;   // plank seams and a frame
+    for (var py = top + bh / 3; py < top + bh - 4; py += bh / 3) { cx.beginPath(); cx.moveTo(l + 6, py); cx.lineTo(l + bw - 6, py); cx.stroke(); }
+    cx.strokeStyle = "#5A3A1E"; cx.lineWidth = 8; cx.strokeRect(l + 4, top + 4, bw - 8, bh - 8);
+    cx.fillStyle = "#3A2412"; cx.textAlign = "center"; cx.textBaseline = "middle";
+    lines.forEach(function (ln, n) { cx.fillText(ln, x, top + 22 + 25 + n * 50); });
+    cx.restore();
+  }
+  // The trip so far: the two cities, a little road between them with a notch per leg and a dot per stop,
+  // and a tiny copy of your vehicle where you are on it.
   function tripBar(tr) {
-    var mid = W * (scene.focus == null ? 0.5 : scene.focus), x0 = mid - 430, x1 = mid + 430, y = 180, n = tr.legs;
-    cx.fillStyle = "#000"; cx.fillRect(x0 - 150 + 6, y - 46 + 6, x1 - x0 + 300, 92);
-    cx.fillStyle = "#FAF7F0"; cx.fillRect(x0 - 150, y - 46, x1 - x0 + 300, 92);
-    cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(x0 - 150, y - 46, x1 - x0 + 300, 92);
-    label(tr.from, x0 - 80, y, 26, "#1E2328", "center", 800);
-    label(tr.to, x1 + 80, y, 26, "#1E2328", "center", 800);
-    cx.fillStyle = "#C9C2B0"; cx.fillRect(x0, y - 6, x1 - x0, 12);
-    var done = Math.min(1, (tr.leg + Math.min(1, tr.frac)) / n);
-    cx.fillStyle = "#22AA3A"; cx.fillRect(x0, y - 6, (x1 - x0) * done, 12);
-    for (var k = 0; k <= n; k++) { var nx = x0 + (x1 - x0) * k / n; cx.fillStyle = "#000"; cx.fillRect(nx - 3, y - 18, 6, 36); }
-    (tr.stops || []).forEach(function (st) { var sx = x0 + (x1 - x0) * (st + 1) / n; cx.fillStyle = "#FFC845"; cx.beginPath(); cx.arc(sx, y, 12, 0, 7); cx.fill(); cx.stroke(); });
-    var cxp = x0 + (x1 - x0) * done;
-    cx.fillStyle = "#000"; cx.fillRect(cxp - 22 + 3, y - 34 + 3, 44, 24);
-    cx.fillStyle = "#FF6B57"; cx.fillRect(cxp - 22, y - 34, 44, 24); cx.strokeRect(cxp - 22, y - 34, 44, 24);
+    cx.save();
+    cx.font = "800 38px Rubik, system-ui, sans-serif";
+    var wA = cx.measureText(tr.from).width, wB = cx.measureText(tr.to).width, track = 640, pad = 30, gap = 28;
+    var bw = pad + wA + gap + track + gap + wB + pad, bh = 100;
+    var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(30, Math.min(W - 30 - bw, mid - bw / 2)), by = 60;
+    cx.fillStyle = "#000"; cx.fillRect(bx + 6, by + 6, bw, bh);
+    cx.fillStyle = "#FAF7F0"; cx.fillRect(bx, by, bw, bh);
+    cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(bx, by, bw, bh);
+    var y = by + bh / 2 + 6, x0 = bx + pad + wA + gap, x1 = x0 + track;
+    cx.fillStyle = "#1E2328"; cx.textBaseline = "middle"; cx.textAlign = "left";
+    cx.fillText(tr.from, bx + pad, y - 6); cx.textAlign = "right"; cx.fillText(tr.to, bx + bw - pad, y - 6);
+    // the road
+    cx.fillStyle = "#4A4F55"; cx.fillRect(x0, y - 9, track, 18);
+    cx.fillStyle = "#FFC845"; for (var dx = x0 + 8; dx < x1 - 12; dx += 28) cx.fillRect(dx, y - 1.5, 14, 3);
+    var n = tr.legs, done = Math.min(1, (tr.leg + Math.min(1, tr.frac)) / n);
+    cx.fillStyle = "rgba(34,170,58,.55)"; cx.fillRect(x0, y - 9, track * done, 18);
+    for (var k = 1; k < n; k++) { var nx = x0 + track * k / n; cx.fillStyle = "#FAF7F0"; cx.fillRect(nx - 2, y - 13, 4, 26); }
+    cx.fillStyle = "#1E2328"; cx.fillRect(x0 - 4, y - 16, 6, 32); cx.fillRect(x1 - 2, y - 16, 6, 32);
+    (tr.stops || []).forEach(function (st) { var sx = x0 + track * (st + 0.5) / n; cx.fillStyle = "#FF6B57"; cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.beginPath(); cx.arc(sx, y - 24, 8, 0, 7); cx.fill(); cx.stroke(); cx.fillRect(sx - 1.5, y - 17, 3, 8); });
+    var key = "car-" + (scene.carKind || "hatch"), ci = img(key), ca = (MT.ART || {})[key], cxp = x0 + track * done;
+    if (ci) { var cw = 104, ch = cw * ca.h / ca.w; cx.drawImage(ci, cxp - cw / 2, y - ch + 6, cw, ch); }
+    else { cx.fillStyle = "#FF6B57"; cx.fillRect(cxp - 16, y - 20, 32, 18); }
+    cx.restore();
   }
   function shade(hex, d) {
     var n = parseInt(hex.slice(1), 16), r = Math.max(0, Math.min(255, (n >> 16) + d)), g = Math.max(0, Math.min(255, ((n >> 8) & 255) + d)), b = Math.max(0, Math.min(255, (n & 255) + d));
@@ -458,8 +510,37 @@
     cx.beginPath(); cx.rect(view.ax, view.ay, view.aw, view.ah); cx.clip();
     cx.translate(view.x, view.y); cx.scale(view.s, view.s);
     cx.beginPath(); cx.rect(0, 0, W, H); cx.clip();
+    waiting = 0;
     (draw[scene.type] || draw.title)();
     cx.restore();
+    // Loading curtain: while a new scene's pictures are still on their way, cover it (no pop-in),
+    // then fade it away once everything is there. Gives up after a few seconds and shows what it has.
+    age += dt;
+    if (waiting > 0 && age < 4) curtain = 1;
+    else curtain = Math.max(0, curtain - dt * (reduced() ? 10 : 3.2));
+    if (curtain > 0) {
+      cx.save(); cx.globalAlpha = curtain;
+      cx.fillStyle = "#2B2420"; cx.fillRect(view.ax, view.ay, view.aw, view.ah);
+      var lx = view.ax + view.aw / 2, ly = view.ay + view.ah / 2, r = Math.max(16, Math.min(34, view.ah * 0.06));
+      var wi = img("wheel");
+      cx.translate(lx, ly); cx.rotate(reduced() ? 0 : t * 5);
+      if (wi) cx.drawImage(wi, -r, -r, r * 2, r * 2);
+      else { cx.strokeStyle = "#EFE7D3"; cx.lineWidth = 4; cx.beginPath(); cx.arc(0, 0, r, 0, 4.7); cx.stroke(); }
+      cx.restore();
+    }
+  }
+  // Fetch every picture in the background, a few at a time, so later scenes are usually ready on arrival.
+  function preloadAll(first) {
+    var keys = Object.keys(MT.ART || {}), order = (first || []).concat(keys.filter(function (k) { return (first || []).indexOf(k) < 0; }));
+    var at = 0, busy = 0;
+    function next() {
+      while (busy < 4 && at < order.length) {
+        var k = order[at++]; img(k); var e = imgs[k]; if (!e || e._ok || e._bad) continue;
+        busy++;
+        (function (e) { var done = function () { busy--; next(); }; e.addEventListener("load", done); e.addEventListener("error", done); })(e);
+      }
+    }
+    next();
   }
 
   function toScene(px, py) { return { x: (px - view.x) / view.s, y: (py - view.y) / view.s }; }
@@ -475,9 +556,10 @@
   var api = MT.stage = {
     W: W, H: H,
     init: function (canvas) { cv = canvas; cx = cv.getContext("2d"); resize(); addEventListener("resize", resize); },
-    set: function (s) { scene = s; hots = []; return s; },
+    set: function (s) { if (s !== scene) age = 0; scene = s; hots = []; return s; },
     get scene() { return scene; },
-    frame: frame, hit: hit, toScene: toScene, img: img, preload: preload,
+    frame: frame, hit: hit, toScene: toScene, img: img, preload: preload, preloadAll: preloadAll,
+    get loading() { return curtain > 0; },
     helpers: { label: label, tag: tag, cardboard: cardboard, puppet: puppet, item: item, car: car, selBox: selBox, drawImg: drawImg, plant: plant, critter: critter },
     setHots: function (h) { hots = h; },
     get view() { return view; }

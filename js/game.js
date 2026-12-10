@@ -355,11 +355,15 @@
     $("tsave").textContent = r ? "Life in progress: " + r.you.name + ", age " + r.age + ", in " + MT.CITIES[r.city].name + "." : (store.available ? "" : "Saving is off in this browser, so this life lasts until you close the tab.");
     $("tlives").hidden = !data.records.lives.length;
     input.menu($("title"));
+    delete $("tnew").dataset.sure; $("tnew").textContent = "New life";
     var f = r ? $("tcontinue") : $("tnew"); f.focus({ preventScroll: true });
   }
   $("tcontinue").addEventListener("click", function () { $("title").hidden = true; resume(); });
   $("tnew").addEventListener("click", function () {
-    if (data.run && !confirm("Start a new life? The one in progress ends here.")) return;
+    // With a life in progress, the first press asks and the second starts over (no browser dialog).
+    var b = $("tnew");
+    if (data.run && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Press again: the current life ends"; return; }
+    delete b.dataset.sure; b.textContent = "New life";
     $("title").hidden = true; setup();
   });
   $("tlives").addEventListener("click", function () {

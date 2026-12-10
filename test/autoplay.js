@@ -49,7 +49,7 @@
     addEventListener("error", function (e) { errs.push(e.message + " " + e.lineno); });
     MT.timeScale = o.speed || 10; window.confirm = function () { return true; };
     if (o.shots) { await sleep(500); await snap(o.shots + "title"); }
-    document.getElementById("tnew").click(); await sleep(300);
+    document.getElementById("tnew").click(); await sleep(100); if (!document.getElementById("title").hidden) document.getElementById("tnew").click(); await sleep(300);
     if (o.shots) await snap(o.shots + "setup");
     while (steps < (o.max || 1000)) {
       steps++; await sleep(40);

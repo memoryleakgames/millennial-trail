@@ -9,3 +9,4 @@ raw/
 .DS_Store
 Thumbs.db
 .claude/
+.playtest/

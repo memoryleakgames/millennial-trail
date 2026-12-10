@@ -219,9 +219,9 @@
       c: [["Pull over and check", { mini: "load" }, ""],
           ["Don't look", { lose: "random", sanity: -2 }, "You'll find out what broke when you unpack. Suspense."]] },
     { id: "rd_navigator", at: "road", need: "friends", who: "f2",
-      say: "The navigator voice says to turn left into a lake. {f2} says to trust her.",
+      say: "The navigator voice says to turn left into a lake. {f2} says, 'Trust me.'",
       c: [["Trust the voice", { car: -5, sanity: -3 }, "You did not drive into the lake. You drove next to it. For an hour."],
-          ["Trust {f2}", { sanity: 3 }, "{f2} had a paper map. A paper map! It was 2009 again."]] },
+          ["Trust {f2}", { sanity: 3 }, "{f2} had a paper map. A paper map! It was 1999 again."]] },
 
     // ---------- Roadside stops ----------
     { id: "st_avocado", at: "stop:avocado", who: "f1",

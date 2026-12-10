@@ -38,8 +38,10 @@
       slower: { keys: ["ArrowDown", "KeyS"], pad: [13], label: "Drive slower", touch: "Tap a pace" }
     },
     onPauseKey: function () { if (!$("title").hidden) return; if ($("menu").hidden) openSheet("menu"); else closeSheet("menu"); },
-    onPause: function () { if (driving && !driving.paused && $("menu").hidden && $("title").hidden) openSheet("menu"); },
-    onMenuBack: function () {}
+    // Tab hidden, window blurred or controller unplugged: pause a drive or a mini-game.
+    onPause: function () { if ((driving || MT.mini.active()) && !openSheets() && $("title").hidden) openSheet("menu"); },
+    // During play the panel is a menu too, so Esc arrives here as Back: open the pause menu.
+    onMenuBack: function () { if (!openSheets() && $("title").hidden && run()) openSheet("menu"); }
   });
   MT.reducedMotion = function () { return ML.input.settings.reducedMotion(); };
   MT.input = input;
@@ -463,8 +465,8 @@
       else payday();
     }
     function payday() {
-      var pay = r.pay, rent = c.rent * (r.friends.length ? 0.7 : 1), petc = 40;
-      var net = pay - rent - petc;
+      var pay = r.pay, rent = c.rent * (r.friends.length ? 0.7 : 1), petc = 40, life = 250;
+      var net = pay - rent - petc - life;
       r.money += net;
       r.plants.forEach(function (p) { p.health = clamp(p.health - 4 + (r.flags.green ? 4 : 0), 0, 100); });
       r.sanity = clamp(r.sanity - 3 + (r.pet.mood > 60 ? 3 : 0), 0, 100);
@@ -472,7 +474,7 @@
       r.season++; save();
       if (burnedOut()) return ending("burned");
       panel({ title: SEASONS[r.season - 1] + " is over",
-        html: "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>.<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.",
+        html: "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>. Groceries, phone, streaming: <b>−$" + life + "</b>.<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.",
         actions: [{ label: r.season < 3 ? "Next season" : "Next", go: true, def: true, onClick: live }] });
     }
   }
@@ -761,10 +763,15 @@
   var last = performance.now();
   function loop(now) {
     var dt = Math.min(0.05, (now - last) / 1000) * (MT.timeScale || 1); last = now;
+    step(dt);
+    requestAnimationFrame(loop);
+  }
+  function step(dt) {
     input.update();
     if (input.pressed("mute")) { var s = ML.input.settings.get(); ML.input.settings.set({ sound: !s.sound }); toast(s.sound ? "Sound off" : "Sound on"); }
     if (input.pressed("help") && openSheets() === 0) openSheet("help");
-    if (MT.mini.active()) MT.mini.update(dt, input);
+    if (openSheets()) dt = 0;  // a sheet pauses the world
+    if (MT.mini.active()) { if (dt) MT.mini.update(dt, input); }
     else if (driving && driving.tick) {
       if (!openSheets() && !driving.paused) {
         var order = ["chill", "normal", "push"], t = run().trip, i = order.indexOf(t.pace);
@@ -774,11 +781,10 @@
       driving.tick(dt);
     }
     MT.stage.frame(dt);
-    requestAnimationFrame(loop);
   }
 
   MT.stage.init($("c"));
-  MT.debug = { data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
+  MT.debug = { step: step, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
   showTitle();
   requestAnimationFrame(loop);
 })();

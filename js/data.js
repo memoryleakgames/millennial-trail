@@ -8,43 +8,43 @@
   MT.CITIES = {
     hometown: {
       name: "Hometown", type: "Where you grew up", region: "Midwest", x: 0.52, y: 0.40,
-      rent: 0, pay: 700, biome: "plains", oddity: "The Mall That Time Forgot",
+      rent: 0, pay: 450, biome: "plains", oddity: "The Mall That Time Forgot",
       reasons: ["Your old room is free", "Mom already made up the bed", "The dog misses you. Allegedly."],
       blurb: "Your posters are still up. So is the glow-in-the-dark ceiling."
     },
     collegeville: {
       name: "Collegeville", type: "College town", region: "Midwest", x: 0.60, y: 0.46,
-      rent: 650, pay: 1300, biome: "plains", oddity: "The Bar With The Couch In It",
+      rent: 650, pay: 900, biome: "plains", oddity: "The Bar With The Couch In It",
       reasons: ["Grad school said yes", "Cheap rent, too many bars", "A barista job with 'growth potential'"],
       blurb: "Everyone is 21 forever except you."
     },
     brickport: {
       name: "Brickport", type: "Big expensive coast city", region: "Northeast", x: 0.88, y: 0.30,
-      rent: 2400, pay: 4200, biome: "hills", oddity: "The Line For The Brunch Place",
+      rent: 2400, pay: 2600, biome: "hills", oddity: "The Line For The Brunch Place",
       reasons: ["The career job. 40% more money, 80% more rent.", "A closet with a window, $2,400", "Everyone you know is already there"],
       blurb: "Your bedroom is also your kitchen is also your office."
     },
     rustwater: {
       name: "Rustwater", type: "Old factory city", region: "Rust Belt", x: 0.73, y: 0.38,
-      rent: 800, pay: 2100, biome: "plains", oddity: "The Converted Factory Of Everything",
+      rent: 800, pay: 1150, biome: "plains", oddity: "The Converted Factory Of Everything",
       reasons: ["You can afford a whole floor", "Your friend's band needs a drummer and a landlord", "A job at a startup in an old pickle plant"],
       blurb: "Rent is cheap. Everyone has a kiln."
     },
     twangville: {
       name: "Twangville", type: "Music and bachelorette city", region: "South", x: 0.66, y: 0.62,
-      rent: 1500, pay: 2600, biome: "south", oddity: "The Pedal Tavern Depot",
+      rent: 1500, pay: 1600, biome: "south", oddity: "The Pedal Tavern Depot",
       reasons: ["Your friend's band is finally touring", "Six weddings this year, might as well live there", "A job managing a hot-chicken empire"],
       blurb: "Every Saturday a bride on a pedal bus yells at you."
     },
     sunsprawl: {
       name: "Sunsprawl", type: "Sunbelt suburb", region: "South", x: 0.77, y: 0.73,
-      rent: 1700, pay: 3100, biome: "south", oddity: "The Lawn Competition",
+      rent: 1700, pay: 1900, biome: "south", oddity: "The Lawn Competition",
       reasons: ["A house with a lawn and a 50-minute commute", "Your partner's company relocated", "Grandparents nearby. Free babysitting, they claim."],
       blurb: "Your HOA has opinions about your mailbox."
     },
     drywells: {
       name: "Dry Wells", type: "Desert town", region: "Southwest", x: 0.30, y: 0.70,
-      rent: 700, pay: 1900, biome: "desert", oddity: "The Crystal Shop And Notary",
+      rent: 700, pay: 1000, biome: "desert", oddity: "The Crystal Shop And Notary",
       reasons: ["Cheap, sunny, nothing open after 8", "Remote job, zero distractions", "Your aunt left you a trailer. And her cats."],
       blurb: "Your skin has never been this dry or this calm."
     }

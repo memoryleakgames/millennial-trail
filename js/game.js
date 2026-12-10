@@ -1,0 +1,784 @@
+/* Millennial Trail: the life loop. Live (3 seasons) → Choose (map, route) → Pack → Drive (legs, stops) → Arrive.
+ * Three chapters in v1, age 22 to 31. The game saves at every step under ml.mt.save. */
+(function () {
+  "use strict";
+  var MT = (window.MT = window.MT || {});
+  var $ = function (id) { return document.getElementById(id); };
+  var BUILD = "v1-dev-2026-12-10";
+  var CHAPTERS = 3, START_AGE = 22;
+
+  // ---------- Saves ----------
+  var store = ML.save.create({ game: "mt", version: 1, build: BUILD, skip: ["_tmp"] });
+  var data = { run: null, records: { endings: [], cities: [], best: 0, lives: [] } };
+  var loaded = store.load();
+  if (loaded.data) data = loaded.data;
+  if (!data.records) data.records = { endings: [], cities: [], best: 0, lives: [] };
+  function save() { store.write(data); }
+  addEventListener("visibilitychange", function () { if (document.hidden) save(); });
+  var run = function () { return data.run; };
+
+  // ---------- Random (seeded, so a resumed life stays the same life) ----------
+  function rnd() {
+    var r = data.run;
+    var a = (r.rs = (r.rs + 0x6D2B79F5) | 0);
+    var x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  }
+  function pick(list) { return list[Math.floor(rnd() * list.length)]; }
+  function shuffle(list) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function money(n) { return (n < 0 ? "−$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US"); }
+
+  // ---------- Input ----------
+  var input = ML.input.create({
+    actions: {
+      faster: { keys: ["ArrowUp", "KeyW"], pad: [12], label: "Drive faster", touch: "Tap a pace" },
+      slower: { keys: ["ArrowDown", "KeyS"], pad: [13], label: "Drive slower", touch: "Tap a pace" }
+    },
+    onPauseKey: function () { if (!$("title").hidden) return; if ($("menu").hidden) openSheet("menu"); else closeSheet("menu"); },
+    onPause: function () { if (driving && !driving.paused && $("menu").hidden && $("title").hidden) openSheet("menu"); },
+    onMenuBack: function () {}
+  });
+  MT.reducedMotion = function () { return ML.input.settings.reducedMotion(); };
+  MT.input = input;
+  addEventListener("keydown", function (e) {
+    document.documentElement.classList.add("kb");
+    var n = +e.key;
+    if (n >= 1 && n <= 9 && !$("panel").hidden && openSheets() === 0 && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) {
+      var opts = $("pitems").querySelectorAll(".opt:not([disabled])");
+      if (opts[n - 1]) { opts[n - 1].focus(); opts[n - 1].click(); }
+    }
+  });
+  addEventListener("pointerdown", function () { document.documentElement.classList.remove("kb"); }, true);
+
+  // ---------- The panel ----------
+  var panelFocus = null;
+  function panel(o) {
+    var p = $("panel");
+    p.hidden = false;
+    $("pwho").hidden = !o.who; $("pwho").textContent = o.who || "";
+    $("ptitle").textContent = o.title || "";
+    $("ptext").innerHTML = o.html || esc(o.text || "");
+    var items = $("pitems");
+    items.className = "items" + (o.choices ? " choices" : "");
+    items.innerHTML = "";
+    panelFocus = o.onFocus || null;
+    (o.items || []).forEach(function (it, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn opt" + (it.on ? " on" : "") + (it.go ? " go" : "");
+      b.disabled = !!it.disabled;
+      b.innerHTML = "<span class='l'>" + (i < 9 ? "<span class='keyn'>" + (i + 1) + "</span>" : "") + esc(it.label) + "</span>" +
+        (it.sub ? "<span class='s'>" + esc(it.sub) + "</span>" : "") +
+        (it.chips && it.chips.length ? "<span class='chips'>" + it.chips.map(function (c) { return "<span class='chip " + (c[1] || "") + "'>" + esc(c[0]) + "</span>"; }).join("") + "</span>" : "");
+      b.addEventListener("click", function () { MT.sfx.pick(); it.onPick(i); });
+      b.addEventListener("focus", function () { if (panelFocus) panelFocus(i); });
+      if (it.def) b.setAttribute("data-ml-default", "");
+      items.appendChild(b);
+    });
+    if (o.extra) items.appendChild(o.extra);
+    var acts = $("pacts"); acts.innerHTML = "";
+    (o.actions || []).forEach(function (a) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn" + (a.go ? " go" : ""); b.textContent = a.label;
+      b.disabled = !!a.disabled;
+      if (a.def) b.setAttribute("data-ml-default", "");
+      b.addEventListener("click", function () { MT.sfx.tick(); a.onClick(); });
+      acts.appendChild(b);
+    });
+    p.scrollTop = 0;
+    if (openSheets() === 0) {
+      input.menu(p);
+      var first = p.querySelector("[data-ml-default]") || p.querySelector(".opt:not([disabled])") || p.querySelector("#pacts .btn");
+      if (first && (document.documentElement.classList.contains("kb") || input.device() === "pad")) first.focus({ preventScroll: true });
+    }
+  }
+  function hidePanel() { $("panel").hidden = true; input.menu(null); }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  // ---------- Sheets (menu, help, settings, codes) ----------
+  var sheetStack = [];
+  function openSheets() { return sheetStack.length; }
+  function openSheet(id) {
+    if (driving) driving.paused = true;
+    $(id).hidden = false; sheetStack.push(id);
+    input.menu($(id));
+    var f = $(id).querySelector(".btn.go, .btn, input, select");
+    if (f) f.focus({ preventScroll: true });
+    if (id === "help") { $("htable").innerHTML = ""; $("htable").appendChild(input.controlsTable()); }
+  }
+  function closeSheet(id) {
+    $(id).hidden = true; sheetStack = sheetStack.filter(function (s) { return s !== id; });
+    var top = sheetStack[sheetStack.length - 1];
+    if (top) input.menu($(top));
+    else {
+      if (driving) driving.paused = false;
+      if (!$("title").hidden) input.menu($("title"));
+      else if (!$("panel").hidden) input.menu($("panel"));
+      else input.menu(null);
+    }
+  }
+  document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { closeSheet(b.getAttribute("data-close")); }); });
+  $("menub").addEventListener("click", function () { openSheet("menu"); });
+  $("mresume").addEventListener("click", function () { closeSheet("menu"); });
+  $("mhelp").addEventListener("click", function () { openSheet("help"); });
+  $("msettings").addEventListener("click", function () { openSheet("settings"); });
+  $("thelp").addEventListener("click", function () { openSheet("help"); });
+  $("tsettings").addEventListener("click", function () { openSheet("settings"); });
+  $("mquit").addEventListener("click", function () { save(); closeSheet("menu"); driving = null; showTitle(); });
+  $("spanel").appendChild(ML.input.settingsPanel());
+  $("fullb").addEventListener("click", function () {
+    var d = document.documentElement;
+    if (document.fullscreenElement) document.exitFullscreen(); else if (d.requestFullscreen) d.requestFullscreen().catch(function () {});
+  });
+  // Save codes
+  function openCodes(mine) {
+    $("cmsg").textContent = ""; $("ctext").value = "";
+    $("ccopy").hidden = !mine; $("cfile").hidden = !mine; $("cload").hidden = mine;
+    $("cintro").textContent = mine ? "Copy this code to carry your life to another device, then paste it there with Load a save code." : "Paste a save code (it starts with MLMT1-), or open a save file.";
+    openSheet("codes");
+    if (mine) store.toCode(data).then(function (c) { $("ctext").value = c; });
+  }
+  $("mcode").addEventListener("click", function () { openCodes(true); });
+  $("tcode").addEventListener("click", function () { openCodes(false); });
+  $("ccopy").addEventListener("click", function () { $("ctext").select(); (navigator.clipboard ? navigator.clipboard.writeText($("ctext").value) : Promise.reject()).then(function () { $("cmsg").textContent = "Copied."; }, function () { document.execCommand("copy"); $("cmsg").textContent = "Copied."; }); });
+  $("cfile").addEventListener("click", function () {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([$("ctext").value], { type: "text/plain" }));
+    a.download = "millennial-trail-save.txt"; a.click();
+  });
+  function loadCode(text) {
+    store.fromCode(text).then(function (r) {
+      data = r.data; save(); $("cmsg").textContent = "Loaded."; closeSheet("codes"); showTitle();
+    }).catch(function (e) { $("cmsg").textContent = e.message || "That code didn't work."; });
+  }
+  $("cload").addEventListener("click", function () { loadCode($("ctext").value); });
+  $("cfilein").addEventListener("change", function (e) { var f = e.target.files[0]; if (f) f.text().then(loadCode); });
+
+  // ---------- HUD ----------
+  function hud() {
+    var r = run(); if (!r) { $("hud").hidden = true; return; }
+    $("hud").hidden = false;
+    $("where").textContent = "Age " + r.age + " · " + MT.CITIES[r.city].name;
+    var m = $("mmoney"); m.querySelector("i").textContent = money(r.money).replace("$", ""); m.classList.toggle("neg", r.money < 0);
+    m.querySelector("b").textContent = r.money < 0 ? "−$" : "$";
+    m.querySelector("i").textContent = Math.abs(Math.round(r.money)).toLocaleString("en-US");
+    [["msanity", r.sanity], ["mburn", r.burnout], ["mcar", r.car]].forEach(function (x) {
+      var el = $(x[0]); el.querySelector("u").style.width = clamp(x[1], 0, 100) + "%";
+      if (x[0] !== "mburn") el.classList.toggle("low", x[1] < 25);
+      el.title = el.querySelector("b").textContent + ": " + Math.round(x[1]) + " of 100";
+    });
+  }
+
+  // ---------- Words ----------
+  function fill(s) {
+    var r = run(); if (!s) return "";
+    return s.replace(/\{(\w+)\}/g, function (_, k) {
+      if (k === "you") return r.you.name;
+      if (k === "f1") return r.friends[0] ? r.friends[0].name : "your friend";
+      if (k === "f2") return r.friends[1] ? r.friends[1].name : (r.friends[0] ? r.friends[0].name : "your friend");
+      if (k === "pet") return r.pet.name;
+      if (k === "plant") return r.plants[0] ? r.plants[0].name : "the plant";
+      if (k === "partner") return r.partner ? r.partner.name : "your date";
+      if (k === "city") return MT.CITIES[r.city].name;
+      if (k === "vanfriend") { var v = r.friends.filter(function (f) { return f.quirk === "van"; })[0]; return v ? v.name : "your friend"; }
+      return k;
+    });
+  }
+  function whoName(who) {
+    var r = run();
+    return { you: r.you.name, f1: r.friends[0] && r.friends[0].name, f2: (r.friends[1] || r.friends[0] || {}).name, pet: r.pet.name, plant: r.plants[0] && r.plants[0].name,
+      partner: r.partner && r.partner.name, mom: "Mom", boss: "Your boss", landlord: "The landlord", stranger: "Someone" }[who] || "";
+  }
+  function whoLook(who) {
+    var r = run();
+    if (who === "f1") return r.friends[0] && r.friends[0].look;
+    if (who === "f2") return (r.friends[1] || r.friends[0] || {}).look;
+    if (who === "partner") return r.partner && r.partner.look;
+    if (who === "mom" || who === "boss" || who === "landlord" || who === "stranger") return who;
+    return null;
+  }
+
+  // ---------- Effects ----------
+  function fxChips(fx) {
+    var c = [];
+    if (fx.money) c.push([(fx.money > 0 ? "+" : "−") + "$" + Math.abs(fx.money), fx.money > 0 ? "good" : "bad"]);
+    if (fx.sanity) c.push([(fx.sanity > 0 ? "+" : "−") + Math.abs(fx.sanity) + " sanity", fx.sanity > 0 ? "good" : "bad"]);
+    if (fx.burnout) c.push([(fx.burnout > 0 ? "+" : "−") + Math.abs(fx.burnout) + " burnout", fx.burnout > 0 ? "bad" : "good"]);
+    if (fx.car) c.push([(fx.car > 0 ? "+" : "−") + Math.abs(fx.car) + " car", fx.car > 0 ? "good" : "bad"]);
+    if (fx.plant) c.push([fx.plant > 0 ? "plant perks up" : "plant suffers", fx.plant > 0 ? "good" : "bad"]);
+    if (fx.pet) c.push([fx.pet > 0 ? "happy " + run().pet.kind : "grumpy " + run().pet.kind, fx.pet > 0 ? "good" : "bad"]);
+    if (fx.add) c.push(["+ " + MT.STUFF[fx.add].name, "good"]);
+    if (fx.lose) c.push([fx.lose === "random" ? "lose something" : "− " + MT.STUFF[fx.lose].name, "bad"]);
+    if (fx.mini) c.push(["a little game", ""]);
+    return c;
+  }
+  function apply(fx) {
+    var r = run(), notes = [];
+    if (fx.money) r.money += fx.money;
+    if (fx.sanity) r.sanity = clamp(r.sanity + fx.sanity, 0, 100);
+    if (fx.burnout) r.burnout = clamp(r.burnout + fx.burnout, 0, 100);
+    if (fx.car) r.car = clamp(r.car + fx.car, 0, 100);
+    if (fx.plant) r.plants.forEach(function (p) { p.health = clamp(p.health + fx.plant, 0, 100); });
+    if (fx.pet) r.pet.mood = clamp(r.pet.mood + fx.pet, 0, 100);
+    if (fx.add) { r.stuff.push(fx.add); notes.push("Got: " + MT.STUFF[fx.add].name); }
+    if (fx.lose) {
+      var id = fx.lose === "random" ? (r.stuff.length ? pick(r.stuff) : null) : fx.lose;
+      if (id && r.stuff.indexOf(id) >= 0) { r.stuff.splice(r.stuff.indexOf(id), 1); notes.push("Gone: " + MT.STUFF[id].name); }
+    }
+    if (fx.flag) r.flags[fx.flag] = true;
+    checkSanity();
+    hud();
+    return notes;
+  }
+  // Sanity at zero turns into burnout, which never really goes away.
+  function checkSanity() {
+    var r = run();
+    if (r.sanity <= 0) { r.burnout = clamp(r.burnout + 15, 0, 100); r.sanity = 30; toast("Sanity hit zero. Burnout went up."); MT.sfx.bad(); }
+  }
+  function burnedOut() { return run().burnout >= 100; }
+
+  // ---------- Events ----------
+  function needOK(ev) {
+    var r = run(), n = ev.need;
+    if (ev.city && ev.city !== r.city) return false;
+    if (ev.age && (r.age < ev.age[0] || r.age > ev.age[1])) return false;
+    if (!n) return true;
+    if (n === "partner") return !!r.partner;
+    if (n === "nopartner") return !r.partner;
+    if (n === "friends") return r.friends.length > 0;
+    if (n === "truck") return r.vehicle === "truck" || r.vehicle === "van";
+    if (n.indexOf("pet:") === 0) return r.pet.kind === n.slice(4);
+    if (n.indexOf("item:") === 0) return r.stuff.indexOf(n.slice(5)) >= 0;
+    if (n.indexOf("flag:") === 0) return !!r.flags[n.slice(5)];
+    if (n.indexOf("noflag:") === 0) return !r.flags[n.slice(7)];
+    return true;
+  }
+  function findEvent(at) {
+    var r = run();
+    var pool = MT.EVENTS.filter(function (e) { return e.at === at && r.seen.indexOf(e.id) < 0 && needOK(e); });
+    var local = pool.filter(function (e) { return e.city; });
+    if (local.length) return pick(local);
+    return pool.length ? pick(pool) : null;
+  }
+  var QUIET = { id: "quiet", who: "you", say: "A quiet stretch. You did laundry, paid a bill on time and felt like a grown-up.", c: [["Treasure it", { sanity: 3 }, "Nobody saw it, but it happened."]] };
+
+  var ROOM_WORK = { hometown: "counter", collegeville: "office", brickport: "office", rustwater: "office", twangville: "counter", sunsprawl: "office", drywells: "office" };
+  var EMPTY = { hometown: "house", collegeville: "apartment", brickport: "apartment", rustwater: "loft", twangville: "apartment", sunsprawl: "house", drywells: "house" };
+  function roomFor(at) {
+    var c = run().city;
+    if (at === "work") return "work-" + ROOM_WORK[c];
+    if (at === "hang") return "hang-bar";
+    if (at === "odd") return "odd-" + c;
+    return "home-" + c;
+  }
+  function roomScene(key, who, title) {
+    var r = run(), actors = [{ look: r.you.look, x: 0.36 }];
+    var other = whoLook(who);
+    if (other) actors.push({ look: other, x: 0.64 });
+    else if (r.partner && key.indexOf("home") === 0) actors.push({ look: r.partner.look, x: 0.6 });
+    return MT.stage.set({ type: "room", key: key, title: title, actors: actors, focus: 0.5,
+      pet: key.indexOf("home") === 0 || who === "pet" ? r.pet.kind : null,
+      plant: key.indexOf("home") === 0 || who === "plant" ? r.plants[0] : null });
+  }
+
+  // Plays one event: words, choices with their likely cost, then what happened.
+  function playEvent(ev, done, opts) {
+    opts = opts || {};
+    var r = run();
+    if (ev.id !== "quiet" && ev.id !== "mv_reason") r.seen.push(ev.id);
+    if (!opts.keepScene) roomScene(opts.room || "home-" + r.city, ev.who, opts.title);
+    panel({
+      who: whoName(ev.who), text: fill(ev.say), choices: true,
+      items: ev.c.map(function (ch) {
+        return { label: fill(ch[0]), chips: fxChips(ch[1]), onPick: function () { choose(ch); } };
+      })
+    });
+    function choose(ch) {
+      var fx = ch[1];
+      if (fx.partner) { meetPartner(function () { after(ch); }); return; }
+      if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); result(res.text, notes); }); return; }
+      after(ch);
+    }
+    function after(ch) {
+      var notes = apply(ch[1]);
+      if (!ch[2]) { save(); done(); return; }
+      result(fill(ch[2]), notes);
+    }
+    function result(text, notes) {
+      panel({ html: esc(text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
+        actions: [{ label: "Continue", go: true, def: true, onClick: function () { save(); if (burnedOut()) return ending("burned"); done(); } }] });
+    }
+  }
+  function mctx() { return { run: run(), panel: panel, hidePanel: hidePanel, toast: toast, rnd: rnd, stage: MT.stage, input: input, fill: fill, sfx: MT.sfx }; }
+
+  function meetPartner(done) {
+    var r = run(), look = null;
+    panel({ title: "Who are they?", text: "Pick how they look. You can name them after anyone you like.",
+      items: MT.PARTNERS.map(function (p, i) {
+        return { label: "Look " + (i + 1), sub: p.names.join(", ") + "…", onPick: function () { look = p; nameStep(); } };
+      }), onFocus: function (i) { MT.stage.set({ type: "room", key: "home-" + r.city, actors: [{ look: r.you.look, x: 0.36 }, { look: MT.PARTNERS[i].id, x: 0.64 }] }); } });
+    function nameStep() {
+      askName("What's their name?", look.names, function (name) {
+        r.partner = { look: look.id, name: name };
+        r.pay = Math.round(r.pay * 1.3);
+        toast(name + " joined the party.");
+        done();
+      });
+    }
+  }
+
+  // Names: suggestions for controllers and touch, or type your own on a keyboard.
+  function askName(title, names, done) {
+    var box = document.createElement("div");
+    box.className = "namebox";
+    box.innerHTML = "<label class='fine'>Or type one: <input type='text' maxlength='16' autocomplete='off' spellcheck='false'></label> <button type='button' class='btn small'>Use this name</button>";
+    var inp = box.querySelector("input");
+    box.querySelector("button").addEventListener("click", function () { var v = inp.value.trim(); if (v) done(v); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var v = inp.value.trim(); if (v) done(v); } });
+    panel({ title: title, items: names.map(function (n) { return { label: n, onPick: function () { done(n); } }; }), extra: box });
+  }
+
+  // ---------- Title ----------
+  function showTitle() {
+    hidePanel(); $("hud").hidden = true; driving = null; MT.mini.stop();
+    MT.stage.set({ type: "title", cover: true, full: true });
+    $("title").hidden = false;
+    if (data.run && !data.run.you) data.run = null;
+    var r = data.run;
+    $("tcontinue").hidden = !r;
+    $("tsave").textContent = r ? "Life in progress: " + r.you.name + ", age " + r.age + ", in " + MT.CITIES[r.city].name + "." : (store.available ? "" : "Saving is off in this browser, so this life lasts until you close the tab.");
+    $("tlives").hidden = !data.records.lives.length;
+    input.menu($("title"));
+    var f = r ? $("tcontinue") : $("tnew"); f.focus({ preventScroll: true });
+  }
+  $("tcontinue").addEventListener("click", function () { $("title").hidden = true; resume(); });
+  $("tnew").addEventListener("click", function () {
+    if (data.run && !confirm("Start a new life? The one in progress ends here.")) return;
+    $("title").hidden = true; setup();
+  });
+  $("tlives").addEventListener("click", function () {
+    $("title").hidden = true;
+    var rec = data.records;
+    panel({ title: "Past lives", html: "Best score: <b>" + rec.best + "</b>. Endings found: " + rec.endings.length + " of " + Object.keys(MT.ENDINGS).length +
+      ". Cities lived in: " + rec.cities.length + " of " + Object.keys(MT.CITIES).length + ".",
+      items: rec.lives.slice(-8).reverse().map(function (l) { return { label: l.name + ": " + MT.ENDINGS[l.ending].name, sub: l.cities.map(function (c) { return MT.CITIES[c].name; }).join(" → ") + " · score " + l.score, onPick: function () {} }; }),
+      actions: [{ label: "Back", go: true, onClick: showTitle }] });
+  });
+
+  // ---------- A new life ----------
+  function setup() {
+    var r = {
+      seed: (Math.random() * 1e9) | 0, rs: 0, chapter: 1, age: START_AGE, city: MT.START_CITY, phase: "live", season: 0,
+      money: 600, sanity: 70, burnout: 0, car: 80, pay: MT.CITIES[MT.START_CITY].pay, vehicle: "hatch",
+      you: null, pet: null, plants: [], friends: [], partner: null,
+      stuff: MT.START_STUFF.slice(), lived: [MT.START_CITY], seen: [], flags: {}, done: [], trip: null
+    };
+    r.rs = r.seed;
+    var look = null;
+    MT.stage.set({ type: "room", key: "home-hometown", title: "Your old room", actors: [{ look: "you1", x: 0.5 }] });
+    $("hud").hidden = true;
+    panel({ title: "Who are you?", text: "It's the summer you turn 22. You just moved back into your old room.",
+      items: MT.YOU_LOOKS.map(function (l) { return { label: l.name, onPick: function () { look = l.id; names(); } }; }),
+      onFocus: function (i) { MT.stage.scene.actors = [{ look: MT.YOU_LOOKS[i].id, x: 0.5 }]; } });
+    function names() {
+      askName("What's your name?", MT.YOU_NAMES, function (n) { r.you = { look: look, name: n }; pet(); });
+    }
+    function pet() {
+      MT.stage.scene.actors = [{ look: look, x: 0.36 }];
+      panel({ title: "Who's coming with you?", text: "Every life needs someone who's always happy to see you.",
+        items: Object.keys(MT.PETS).map(function (k) {
+          return { label: MT.PETS[k].name, sub: MT.PETS[k].line, onPick: function () {
+            askName("Name your " + MT.PETS[k].name.toLowerCase(), MT.PETS[k].names, function (n) { r.pet = { kind: k, name: n, mood: 70 }; plantStep(); });
+          } };
+        }), onFocus: function (i) { MT.stage.scene.pet = Object.keys(MT.PETS)[i]; } });
+    }
+    function plantStep() {
+      panel({ title: "And a houseplant", text: "It will come on every move. It has no say in this.",
+        items: Object.keys(MT.PLANTS).map(function (k) {
+          return { label: MT.PLANTS[k].name, sub: MT.PLANTS[k].line, onPick: function () {
+            askName("Name your " + MT.PLANTS[k].name.toLowerCase(), MT.PLANTS[k].names, function (n) { r.plants = [{ kind: k, name: n, health: 80 }]; friends(); });
+          } };
+        }), onFocus: function (i) { MT.stage.scene.plant = { kind: Object.keys(MT.PLANTS)[i], health: 80 }; } });
+    }
+    function friends() {
+      var chosen = [];
+      function list() {
+        panel({ title: chosen.length ? "And one more friend" : "Pick two friends", text: "They split rent and gas. Each has a quirk. Name them after your real friends, if you like.",
+          items: MT.FRIENDS.filter(function (f) { return chosen.every(function (c) { return c.look !== f.id; }); }).map(function (f) {
+            return { label: "The one who… " + f.line.split(".")[0].toLowerCase(), sub: f.line, onPick: function () {
+              askName("Name them", f.names, function (n) {
+                chosen.push({ look: f.id, name: n, quirk: f.quirk });
+                if (chosen.length < 2) list(); else { r.friends = chosen; begin(); }
+              });
+            } };
+          }) });
+      }
+      list();
+    }
+    function begin() { data.run = r; save(); MT.sfx.good(); live(); }
+  }
+
+  function resume() {
+    var r = run(); hud();
+    if (r.phase === "live") live();
+    else if (r.phase === "choose") choose();
+    else if (r.phase === "pack") pack();
+    else if (r.phase === "drive") drive();
+    else if (r.phase === "arrive") arrive();
+    else live();
+  }
+
+  // ---------- Live: three seasons on a city street ----------
+  MT.doorNames = function (city) { return ["Home", "Work", "Hangout", MT.CITIES[city].oddity]; };
+  var SEASONS = ["Spring", "Summer", "Fall"];
+  function live() {
+    var r = run(); r.phase = "live"; save(); hud();
+    if (r.season >= 3) return moveReason();
+    var c = MT.CITIES[r.city];
+    var sc = MT.stage.set({ type: "street", city: r.city, sel: 0, focus: 0.15, done: r.done });
+    var names = MT.doorNames(r.city), ats = ["home", "work", "hang", "odd"];
+    var subs = ["Where your stuff lives", r.chapter === 1 ? "A job, technically" : "Pays the rent, mostly", "Friends, drinks, vibes", "Only in " + c.name];
+    MT.stage.setHots([]);
+    panel({ title: c.name + " · " + SEASONS[r.season] + ", year " + (r.season + 1) + " of 3",
+      text: r.season === 0 ? c.blurb : "Pick a door.",
+      items: names.map(function (n, i) {
+        return { label: n, sub: subs[i], chips: r.done.indexOf(i) >= 0 ? [["been there", ""]] : [], onPick: function () { door(i); } };
+      }),
+      onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85][i]; } });
+    clickDoor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
+    function door(i) {
+      clickDoor = null;
+      r.done.push(i);
+      var ev = findEvent(ats[i]) || findEvent("life") || QUIET;
+      playEvent(ev, afterDoor, { room: roomFor(ats[i]), title: names[i] });
+    }
+    function afterDoor() {
+      // Life also happens on its own.
+      var ev = rnd() < 0.55 ? findEvent("life") : null;
+      if (ev) playEvent(ev, payday, { room: "home-" + r.city, title: "Meanwhile, at home" });
+      else payday();
+    }
+    function payday() {
+      var pay = r.pay, rent = c.rent * (r.friends.length ? 0.7 : 1), petc = 40;
+      var net = pay - rent - petc;
+      r.money += net;
+      r.plants.forEach(function (p) { p.health = clamp(p.health - 4 + (r.flags.green ? 4 : 0), 0, 100); });
+      r.sanity = clamp(r.sanity - 3 + (r.pet.mood > 60 ? 3 : 0), 0, 100);
+      checkSanity(); hud();
+      r.season++; save();
+      if (burnedOut()) return ending("burned");
+      panel({ title: SEASONS[r.season - 1] + " is over",
+        html: "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>.<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.",
+        actions: [{ label: r.season < 3 ? "Next season" : "Next", go: true, def: true, onClick: live }] });
+    }
+  }
+  var clickDoor = null;
+
+  function moveReason() {
+    var r = run();
+    var ev = MT.EVENTS.filter(function (e) { return e.id === "mv_reason"; })[0];
+    roomScene("home-" + r.city, "you", "Three years later");
+    panel({ who: r.you.name, text: fill(ev.say), actions: [{ label: "Look at the map", go: true, def: true, onClick: function () { r.phase = "choose"; r.trip = null; choose(); } }] });
+  }
+
+  // ---------- Choose: the map, then a route ----------
+  function choose() {
+    var r = run(); r.phase = "choose"; save(); hud();
+    if (!r.trip || !r.trip.options) {
+      var nb = shuffle(MT.neighbors(r.city)).slice(0, 4);
+      r.trip = { options: nb.map(function (n) { return { to: n.to, biomes: n.biomes, reason: pick(MT.CITIES[n.to].reasons) }; }) };
+      save();
+    }
+    var opts = r.trip.options;
+    var sc = MT.stage.set({ type: "map", from: r.city, options: opts.map(function (o) { return o.to; }), lived: r.lived, sel: 0, focus: MT.CITIES[r.city].x, carAt: r.city });
+    panel({ title: "Where next?", text: "Your three years in " + MT.CITIES[r.city].name + " are up. Postcards on the map say why you might go.",
+      items: opts.map(function (o, i) {
+        var c = MT.CITIES[o.to];
+        return { label: c.name, sub: "“" + o.reason + "”", chips: [[c.type, ""], ["rent " + (c.rent ? money(c.rent) : "free"), c.rent > 1500 ? "bad" : ""], ["pay " + money(c.pay), "good"]].concat(r.lived.indexOf(o.to) >= 0 ? [["lived here", ""]] : []),
+          onPick: function () { routes(i); } };
+      }),
+      onFocus: function (i) { sc.sel = i; sc.focus = MT.CITIES[opts[i].to].x; } });
+    clickCity = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
+    function routes(i) {
+      clickCity = null;
+      var o = opts[i];
+      sc.sel = i;
+      var plans = {};
+      Object.keys(MT.ROUTES).forEach(function (k) {
+        var R = MT.ROUTES[k], legs = [];
+        for (var l = 0; l < R.legs; l++) {
+          var biome = o.biomes[Math.min(o.biomes.length - 1, Math.floor(l * o.biomes.length / R.legs))];
+          legs.push({ biome: biome, stops: l < R.legs - 1 ? shuffle(MT.stopsFor(biome)).slice(0, R.stops) : [] });
+        }
+        plans[k] = legs;
+      });
+      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: "Each route shows its roadside stops ahead of time.",
+        items: Object.keys(MT.ROUTES).map(function (k) {
+          var R = MT.ROUTES[k], stops = [];
+          plans[k].forEach(function (lg) { lg.stops.forEach(function (s) { if (stops.indexOf(s) < 0) stops.push(s); }); });
+          return { label: R.name + ": " + R.line, sub: "Stops: " + (stops.map(function (s) { return MT.STOPS[s].name; }).join(", ") || "none"),
+            chips: [[R.legs + " legs", ""], ["gas ~" + money(R.gas * R.legs), "bad"], [R.sanity >= 0 ? "easy on sanity" : "long hours", R.sanity >= 0 ? "good" : "bad"]],
+            onPick: function () { r.trip = { to: o.to, route: k, legs: plans[k], leg: 0, pace: "normal", options: opts }; r.phase = "pack"; save(); pack(); } };
+        }),
+        actions: [{ label: "Back to the map", onClick: choose }] });
+    }
+  }
+  var clickCity = null;
+
+  // ---------- Pack: slots, not a fitting puzzle ----------
+  function pack() {
+    var r = run(); r.phase = "pack"; hud();
+    var t = r.trip;
+    roomScene("home-" + r.city, "you", "Packing up");
+    MT.stage.scene.items = r.stuff.slice(0, 8);
+    MT.stage.scene.actors = [{ look: r.you.look, x: 0.5 }];
+    var vanFriend = r.friends.filter(function (f) { return f.quirk === "van"; })[0];
+    panel({ title: "Pick a vehicle", text: "Your stuff has to fit. Your plant rides up front no matter what.",
+      items: Object.keys(MT.VEHICLES).map(function (k) {
+        var v = MT.VEHICLES[k];
+        var ok = (k !== "van" || vanFriend) && (k !== "pods" || r.money >= v.cost);
+        return { label: v.name, sub: fill(v.line), disabled: !ok, chips: [[v.slots + " slots", ""], [v.cost ? money(v.cost) : "free", v.cost ? "bad" : "good"]],
+          onPick: function () { t.vehicle = k; shelf(); } };
+      }) });
+    function shelf() {
+      var v = MT.VEHICLES[t.vehicle];
+      if (!t.take) t.take = r.stuff.slice();
+      function used() { return t.take.reduce(function (s, id) { return s + MT.STUFF[id].slots; }, 0); }
+      function draw(focusIdx) {
+        var u = used();
+        MT.stage.scene.items = t.take.slice(0, 8);
+        panel({ title: "Pack the " + v.name.replace("Your ", "").toLowerCase() + ": " + u + " of " + v.slots + " slots",
+          text: u > v.slots ? "Too much. Leave something behind." : "Tap things to take or leave them.",
+          items: r.stuff.map(function (id, i) {
+            var s = MT.STUFF[id], on = t.take.indexOf(id) >= 0;
+            return { label: s.name, on: on, chips: [[s.slots + " slot" + (s.slots > 1 ? "s" : ""), ""], [s.kind, s.kind === "sentimental" ? "good" : ""]], onPick: function () {
+              var k = t.take.indexOf(id); if (k >= 0) t.take.splice(k, 1); else t.take.push(id); MT.sfx.box(); draw(i);
+            } };
+          }),
+          actions: [{ label: "Done packing", go: true, disabled: used() > v.slots, onClick: leftovers }, { label: "Change vehicle", onClick: function () { t.take = null; pack(); } }] });
+        if (focusIdx != null) { var b = $("pitems").querySelectorAll(".opt")[focusIdx]; if (b) b.focus({ preventScroll: true }); }
+      }
+      draw();
+    }
+    function leftovers() {
+      var left = r.stuff.filter(function (id) { return t.take.indexOf(id) < 0; });
+      var sell = left.reduce(function (s, id) { return s + MT.STUFF[id].value; }, 0);
+      function go(gain) {
+        r.money += gain - MT.VEHICLES[t.vehicle].cost;
+        r.vehicle = t.vehicle; r.stuff = t.take.slice(); t.take = null; t.leg = 0;
+        if (t.vehicle === "van") r.flags.vanTrip = true;
+        r.phase = "drive"; save(); hud(); drive();
+      }
+      if (!left.length) return go(0);
+      panel({ title: "What about the rest?", text: left.map(function (id) { return MT.STUFF[id].name; }).join(", ") + ".",
+        items: [{ label: "Yard sale", sub: "Strangers haggle over your past.", chips: [["+" + money(sell), "good"], ["−3 sanity", "bad"]], onPick: function () { r.sanity = clamp(r.sanity - 3, 0, 100); go(sell); } },
+                { label: "Leave it on the curb", sub: "Someone will want it. Someone always does.", chips: [["free", ""], ["+2 sanity", "good"]], onPick: function () { r.sanity = clamp(r.sanity + 2, 0, 100); go(0); } }] });
+    }
+  }
+
+  // ---------- Drive: legs on the diorama road ----------
+  var driving = null;
+  function drive() {
+    var r = run(), t = r.trip; r.phase = "drive"; hud();
+    if (t.leg >= t.legs.length) return arrive();
+    var lg = t.legs[t.leg], R = MT.ROUTES[t.route];
+    var light = t.leg === t.legs.length - 1 && t.legs.length > 3 ? "dusk" : "day";
+    var sc = MT.stage.set({ type: "road", biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: light, focus: 0.42 });
+    MT.stage.preload(["road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
+    driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: false, paused: false, sc: sc };
+    paceUI();
+    function paceUI() {
+      var P = MT.PACE;
+      panel({ title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace.",
+        items: Object.keys(P).map(function (k) {
+          var p = P[k];
+          return { label: p.name + (t.pace === k ? " (now)" : ""), on: t.pace === k, chips: [[k === "push" ? "fast, hard on everyone" : k === "chill" ? "slow, nice" : "steady", k === "push" ? "bad" : k === "chill" ? "good" : ""]],
+            onPick: function () { t.pace = k; driving.secs = P[k].secs; paceUI(); } };
+        }) });
+    }
+    driving.paceUI = paceUI;
+    driving.tick = function (dt) {
+      if (driving.paused || openSheets()) return;
+      var p = MT.PACE[t.pace];
+      driving.t += dt / driving.secs;
+      sc.speed = p.speed; sc.dist += dt * 520 * p.speed;
+      if (!driving.evDone && driving.t >= driving.eventAt) {
+        driving.evDone = true; driving.paused = true;
+        var ev = findEvent("road");
+        if (ev) { MT.sfx.honk(); playEvent(ev, function () { MT.stage.set(sc); driving.paused = false; paceUI(); }, { keepScene: true }); }
+        else driving.paused = false;
+      }
+      if (driving.t >= 1) { driving.paused = true; legDone(); }
+    };
+    function legDone() {
+      var p = MT.PACE[t.pace];
+      var gas = Math.round(R.gas * p.gas * (r.vehicle === "truck" ? 1.6 : 1));
+      r.money -= gas;
+      r.sanity = clamp(r.sanity + R.sanity / 2 + p.sanity + (r.pet.mood > 60 ? 1 : 0), 0, 100);
+      r.car = clamp(r.car - 5 * p.car, 0, 100);
+      r.plants.forEach(function (pl) { pl.health = clamp(pl.health - (t.pace === "push" ? 6 : 3), 0, 100); });
+      var notes = ["Gas: −" + money(gas)];
+      if (t.pace === "push" && r.stuff.length && rnd() < 0.2) { var id = pick(r.stuff); r.stuff.splice(r.stuff.indexOf(id), 1); notes.push("Something broke in the back: " + MT.STUFF[id].name); MT.sfx.thump(); }
+      checkSanity(); hud();
+      t.leg++; save();
+      if (burnedOut()) { driving = null; return ending("burned"); }
+      if (r.car <= 0) {
+        notes.push("The car gave up. A tow and a new belt: −$300.");
+        r.money -= 300; r.car = 50; hud(); save();
+      }
+      if (t.leg >= t.legs.length) {
+        driving = null;
+        panel({ title: "You made it", text: notes.join(" · "), actions: [{ label: "Pull up to the new place", go: true, def: true, onClick: arrive }] });
+        return;
+      }
+      if (!lg.stops.length) { panel({ text: notes.join(" · "), actions: [{ label: "Keep driving", go: true, def: true, onClick: drive }] }); return; }
+      // Roadside signs ahead.
+      sc.sign = MT.STOPS[lg.stops[0]].sign; sc.signT = 0.5;
+      panel({ title: "Signs ahead", text: notes.join(" · "),
+        items: lg.stops.map(function (s) {
+          return { label: MT.STOPS[s].name, sub: MT.STOPS[s].sign, onPick: function () { stop(s); } };
+        }).concat([{ label: "Keep driving", sub: "Make good time.", onPick: function () { driving = null; drive(); } }]) });
+    }
+    function stop(s) {
+      driving = null;
+      var st = MT.stage.set({ type: "stop", id: s, biome: lg.biome, focus: 0.6, actors: [{ look: r.you.look, x: 0.3 }] });
+      var ev = findEvent("stop:" + s);
+      if (!ev) ev = MT.EVENTS.filter(function (e) { return e.at === "stop:" + s; })[0] || QUIET;
+      var other = whoLook(ev.who);
+      if (other) st.actors.push({ look: other, x: 0.48 });
+      playEvent(ev, drive, { keepScene: true });
+    }
+  }
+
+  // ---------- Arrive: unpack into an empty home ----------
+  function arrive() {
+    var r = run(), t = r.trip; r.phase = "arrive"; driving = null;
+    var to = t.to;
+    if (r.city !== to) {
+      r.city = to; r.pay = MT.CITIES[to].pay * (r.partner ? 1.3 : 1);
+      if (r.lived.indexOf(to) < 0) r.lived.push(to);
+      r.age += 3; r.season = 0; r.done = []; r.chapter++;
+      save();
+    }
+    hud();
+    var sc = MT.stage.set({ type: "room", key: "empty-" + EMPTY[to], title: "The new place", items: [], actors: [{ look: r.you.look, x: 0.5 }], pet: r.pet.kind, plant: r.plants[0], focus: 0.5 });
+    var k = 0;
+    (function unpack() {
+      if (k < Math.min(8, r.stuff.length)) { sc.items.push(r.stuff[k++]); MT.sfx.box(); setTimeout(unpack, MT.reducedMotion() ? 0 : 260); }
+    })();
+    var joy = r.stuff.reduce(function (s, id) { return s + MT.STUFF[id].joy; }, 0);
+    panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " Pick a spot of honor for your favorite thing.",
+      items: r.stuff.map(function (id) {
+        return { label: MT.STUFF[id].name, sub: MT.STUFF[id].kind, onPick: function () { honor(id); } };
+      }).concat(r.stuff.length ? [] : [{ label: "You own nothing. It's freeing.", onPick: function () { honor(null); } }]) });
+    function honor(id) {
+      var gain = Math.min(12, Math.round(joy / 3)) + (id ? MT.STUFF[id].joy * 2 : 3);
+      r.sanity = clamp(r.sanity + gain, 0, 100); hud();
+      if (id) { var i = sc.items.indexOf(id); if (i > 0) { sc.items.splice(i, 1); sc.items.unshift(id); } }
+      var next = function () { minis(); };
+      panel({ text: id ? MT.STUFF[id].name + " looks perfect there. Home, for now. (+" + gain + " sanity)" : "Very minimalist. (+" + gain + " sanity)",
+        actions: [{ label: "Continue", go: true, def: true, onClick: next }] });
+    }
+    function minis() {
+      var list = [];
+      if (r.vehicle === "truck" && !t.parked) list.push("park");
+      if (r.stuff.indexOf("couch") >= 0 && !t.couched && /brickport|twangville|collegeville/.test(to)) list.push("couch");
+      if (!list.length) return chapterEnd();
+      var kind = list[0];
+      if (kind === "park") t.parked = true; else t.couched = true;
+      MT.mini.start(kind, mctx(), function (res) {
+        var notes = apply(res.fx || {});
+        panel({ text: res.text + (notes.length ? " " + notes.join(" · ") : ""), actions: [{ label: "Continue", go: true, def: true, onClick: minis }] });
+      });
+    }
+    function chapterEnd() {
+      r.trip = null;
+      r.phase = "live"; save();
+      if (r.chapter > CHAPTERS) {
+        var kq = MT.EVENTS.filter(function (e) { return e.id === "kids_q"; })[0];
+        if (r.partner && r.seen.indexOf("kids_q") < 0) return playEvent(kq, function () { ending(pickEnding()); }, { room: "empty-" + EMPTY[to] });
+        return ending(pickEnding());
+      }
+      live();
+    }
+  }
+
+  // ---------- Endings ----------
+  function pickEnding() {
+    var r = run();
+    if (r.burnout >= 100) return "burned";
+    if (r.city === "hometown" || r.money < -500) return "bedroom";
+    if (r.money >= 2500 && (r.partner || MT.CITIES[r.city].rent <= 1000)) return "own";
+    return "roommates";
+  }
+  function score(r) {
+    return Math.max(0, Math.round(r.money / 50)) + r.stuff.length * 15 + (r.friends.length + (r.partner ? 1 : 0) + 1) * 60 +
+      Math.round(r.plants.reduce(function (s, p) { return s + p.health; }, 0)) + (100 - r.burnout) * 2;
+  }
+  function ending(id) {
+    var r = run(); driving = null;
+    var sc = score(r), rec = data.records, E = MT.ENDINGS[id];
+    if (rec.endings.indexOf(id) < 0) rec.endings.push(id);
+    r.lived.forEach(function (c) { if (rec.cities.indexOf(c) < 0) rec.cities.push(c); });
+    rec.best = Math.max(rec.best, sc);
+    rec.lives.push({ name: r.you.name, ending: id, cities: r.lived.slice(), score: sc, age: r.age, at: Date.now() });
+    if (rec.lives.length > 30) rec.lives.shift();
+    var cities = r.lived.slice();
+    var extra = id === "burned" ? "The party drove you back to your parents' place to recover." : r.flags.kids_maybe ? fill("And {partner} is still holding that tiny sock. To be continued.") : "";
+    data.run = null; save();
+    $("hud").hidden = true;
+    MT.stage.set({ type: "end", ending: id, cities: cities, focus: 0.5 });
+    MT.sfx[id === "burned" ? "bad" : "good"]();
+    panel({ title: E.name,
+      html: esc(E.line) + (extra ? " " + esc(extra) : "") + "<br><small>Score " + sc + " · " + cities.map(function (c) { return MT.CITIES[c].name; }).join(" → ") +
+        " · Endings found: " + rec.endings.length + " of " + Object.keys(MT.ENDINGS).length + ". This first version ends at 31; more life comes in later updates.</small>",
+      actions: [{ label: "Share", onClick: function () { share(E, cities, sc); } }, { label: "New life", go: true, def: true, onClick: function () { setup(); } }, { label: "Title", onClick: showTitle }] });
+  }
+  function share(E, cities, sc) {
+    var text = "Millennial Trail: " + E.name + ". " + cities.map(function (c) { return MT.CITIES[c].name; }).join(" → ") + ". Score " + sc + ". https://memoryleakgames.com/millennial-trail/";
+    if (navigator.share) navigator.share({ text: text }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Copied to share."); });
+  }
+
+  // ---------- Pointer: doors and cities on the diorama ----------
+  $("c").addEventListener("pointerdown", function (e) {
+    MT.sfx.unlock();
+    if (MT.mini.active()) { MT.mini.pointer("down", e); return; }
+    var id = MT.stage.hit(e.clientX, e.clientY);
+    if (id == null) return;
+    var s = MT.stage.scene.type;
+    if (s === "street" && clickDoor) clickDoor(id);
+    if (s === "map" && clickCity) clickCity(id);
+  });
+  $("c").addEventListener("pointermove", function (e) { if (MT.mini.active()) MT.mini.pointer("move", e); });
+  addEventListener("pointerup", function (e) { if (MT.mini.active()) MT.mini.pointer("up", e); });
+
+  // ---------- Loop ----------
+  var last = performance.now();
+  function loop(now) {
+    var dt = Math.min(0.05, (now - last) / 1000) * (MT.timeScale || 1); last = now;
+    input.update();
+    if (input.pressed("mute")) { var s = ML.input.settings.get(); ML.input.settings.set({ sound: !s.sound }); toast(s.sound ? "Sound off" : "Sound on"); }
+    if (input.pressed("help") && openSheets() === 0) openSheet("help");
+    if (MT.mini.active()) MT.mini.update(dt, input);
+    else if (driving && driving.tick) {
+      if (!openSheets() && !driving.paused) {
+        var order = ["chill", "normal", "push"], t = run().trip, i = order.indexOf(t.pace);
+        if (input.pressed("faster") && i < 2 && document.activeElement && !document.activeElement.closest("#panel")) { t.pace = order[i + 1]; driving.secs = MT.PACE[t.pace].secs; driving.paceUI(); }
+        if (input.pressed("slower") && i > 0 && document.activeElement && !document.activeElement.closest("#panel")) { t.pace = order[i - 1]; driving.secs = MT.PACE[t.pace].secs; driving.paceUI(); }
+      }
+      driving.tick(dt);
+    }
+    MT.stage.frame(dt);
+    requestAnimationFrame(loop);
+  }
+
+  MT.stage.init($("c"));
+  MT.debug = { data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
+  showTitle();
+  requestAnimationFrame(loop);
+})();

@@ -1,0 +1,11 @@
+# Never commit secrets or raw art
+.env
+*.env
+*.key
+secrets*
+gemini*key*
+raw/
+*.afdesign
+.DS_Store
+Thumbs.db
+.claude/

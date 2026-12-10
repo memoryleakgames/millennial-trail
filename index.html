@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Millennial Trail · MemoryLeak Games</title>
+<meta name="description" content="A life told in moves. Pack the hatchback, pick a city, and drive a cardboard country from 22 to 31 with two friends, a pet and a plant. Nobody dies; you might burn out. Free in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#E9DCC0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="canonical" href="https://memoryleakgames.com/millennial-trail/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://memoryleakgames.com/millennial-trail/">
+<meta property="og:title" content="Millennial Trail">
+<meta property="og:description" content="A life told in moves. Nobody dies. You might burn out.">
+<meta property="og:image" content="https://memoryleakgames.com/millennial-trail/images/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+
+<!-- Meters: the frame, not the play area -->
+<div id="hud" hidden>
+  <div id="where" class="where"></div>
+  <div class="meters">
+    <span class="m" id="mmoney" title="Money"><b>$</b><i></i></span>
+    <span class="m bar" id="msanity" title="Sanity"><b>Sanity</b><i><u></u></i></span>
+    <span class="m bar hot" id="mburn" title="Burnout"><b>Burnout</b><i><u></u></i></span>
+    <span class="m bar" id="mcar" title="Car"><b>Car</b><i><u></u></i></span>
+  </div>
+  <button id="menub" type="button" class="btn small">Menu</button>
+</div>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- The one panel every step uses: a scene's words and choices, a list to pick from, or a summary -->
+<section id="panel" class="panel" hidden aria-live="polite">
+  <div id="pwho" class="who" hidden></div>
+  <h2 id="ptitle"></h2>
+  <p id="ptext"></p>
+  <div id="pitems" class="items"></div>
+  <div id="pacts" class="acts"></div>
+</section>
+
+<!-- Title -->
+<section id="title" class="screen" hidden>
+  <div class="titlecard">
+    <h1>Millennial Trail</h1>
+    <p class="tag">A life told in moves. Nobody dies. You might burn out.</p>
+    <div class="acts col">
+      <button id="tcontinue" type="button" class="btn go" hidden>Continue</button>
+      <button id="tnew" type="button" class="btn go">New life</button>
+      <button id="thelp" type="button" class="btn">How to play</button>
+      <button id="tsettings" type="button" class="btn">Settings</button>
+      <button id="tlives" type="button" class="btn" hidden>Past lives</button>
+      <button id="tcode" type="button" class="btn">Load a save code</button>
+    </div>
+    <p id="tsave" class="fine"></p>
+  </div>
+</section>
+
+<!-- Menu -->
+<section id="menu" class="sheet" hidden aria-label="Menu">
+  <div class="phead"><h2>Paused</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="menu">×</button></div>
+  <div class="acts col">
+    <button id="mresume" type="button" class="btn go">Resume</button>
+    <button id="mhelp" type="button" class="btn">How to play</button>
+    <button id="msettings" type="button" class="btn">Settings</button>
+    <button id="mcode" type="button" class="btn">Save code (move to another device)</button>
+    <button id="mquit" type="button" class="btn">Quit to title</button>
+  </div>
+  <p class="fine">The game saves at every stop.</p>
+</section>
+
+<!-- How to play -->
+<section id="help" class="sheet wide" hidden aria-label="How to play">
+  <div class="phead"><h2>How to play</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="help">×</button></div>
+  <p>Live a life from 22 to 31, three years at a time. Each chapter: live in a city, pick where to move next, pack the car, drive there, unpack.</p>
+  <ul class="tips">
+    <li><b>Live:</b> each season, pick a door on your street. Things happen. Life also happens on its own.</li>
+    <li><b>Choices</b> show what they'll likely cost before you pick them.</li>
+    <li><b>Money</b> can go negative. Your credit card has been informed.</li>
+    <li><b>Sanity</b> goes up and down. When it hits zero, <b>burnout</b> grows, and burnout never really goes away. A full burnout meter ends the life: you have burned out, and your friends drive you home.</li>
+    <li><b>Drive pace:</b> push is quick but hard on the car and everyone in it. Chill is slow and nice.</li>
+    <li>Nothing is timed. Take your time.</li>
+  </ul>
+  <div id="htable"></div>
+</section>
+
+<!-- Settings -->
+<section id="settings" class="sheet wide" hidden aria-label="Settings">
+  <div class="phead"><h2>Settings</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="settings">×</button></div>
+  <p class="fine">These settings are shared by every MemoryLeak game.</p>
+  <div id="spanel"></div>
+  <div class="acts"><button id="fullb" type="button" class="btn">Full screen</button></div>
+</section>
+
+<!-- Save code -->
+<section id="codes" class="sheet wide" hidden aria-label="Save code">
+  <div class="phead"><h2>Save code</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="codes">×</button></div>
+  <p id="cintro" class="fine">Copy this code to carry your life to another device, then paste it there with "Load a save code."</p>
+  <textarea id="ctext" rows="4" spellcheck="false" autocomplete="off"></textarea>
+  <div class="acts">
+    <button id="ccopy" type="button" class="btn go">Copy</button>
+    <button id="cload" type="button" class="btn go">Load this code</button>
+    <button id="cfile" type="button" class="btn">Save as a file</button>
+    <label class="btn file">Open a file<input id="cfilein" type="file" accept=".txt,text/plain"></label>
+  </div>
+  <p id="cmsg" class="fine"></p>
+</section>
+
+<script src="js/input.js"></script>
+<script src="js/save.js"></script>
+<script src="js/data.js"></script>
+<script src="js/events.js"></script>
+<script src="js/artlist.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/mini.js"></script>
+<script src="js/game.js"></script>
+<script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
+<script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4a791e67596e4e0abd8a92e2fd5c1e85"}'></script>
+</body>
+</html>

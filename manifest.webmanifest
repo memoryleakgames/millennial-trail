@@ -1,0 +1,21 @@
+{
+  "name": "Millennial Trail",
+  "short_name": "Millennial Trail",
+  "description": "A life told in moves. Pack the car, pick a city, drive a cardboard country. Nobody dies; you might burn out.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#2B2420",
+  "theme_color": "#E9DCC0",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

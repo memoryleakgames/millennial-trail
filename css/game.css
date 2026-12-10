@@ -154,3 +154,13 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
 .items.row .opt { padding: .35em .45em; min-height: 0; }
 .items.row .opt .chips { display: none; }
 @media (orientation: landscape) and (min-height: 521px) { .items.row { grid-template-columns: 1fr; } .items.row .opt .chips { display: flex; } }
+
+/* Setup dials: ◀ value ▶ rows */
+.dials { display: grid; gap: 6px; margin-top: 10px; }
+.dial { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+.dstep { min-width: 48px; padding: .2em .5em; }
+.dval { text-align: left; min-height: 44px; padding: .3em .6em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.dval .dl { font-weight: 800; }
+.namebox.typed { display: grid; gap: 8px; }
+.namebox.typed label { display: grid; gap: 2px; }
+@media (max-height: 420px) { .dials { gap: 4px; margin-top: 6px; } .dval, .dstep { min-height: 36px; } }

@@ -87,6 +87,7 @@
       b.type = "button"; b.className = "btn" + (a.go ? " go" : ""); b.textContent = a.label;
       b.disabled = !!a.disabled;
       if (a.def) b.setAttribute("data-ml-default", "");
+      if (a.back) b.setAttribute("data-ml-back", "");
       b.addEventListener("click", function () { MT.sfx.tick(); a.onClick(); });
       acts.appendChild(b);
     });
@@ -378,6 +379,34 @@
   });
 
   // ---------- A new life ----------
+  // Two screens of dials instead of a chain of questions: everything you pick shows up in the room at once,
+  // and Back always works. Each dial is ◀ value ▶ (tap the value to step forward; left and right work too).
+  function dials(rows) {
+    var box = document.createElement("div");
+    box.className = "dials";
+    rows.forEach(function (row) {
+      var d = document.createElement("div"); d.className = "dial";
+      var prev = document.createElement("button"), val = document.createElement("button"), next = document.createElement("button");
+      prev.type = val.type = next.type = "button";
+      prev.className = next.className = "btn dstep"; val.className = "btn dval";
+      prev.textContent = "◀"; next.textContent = "▶";
+      prev.setAttribute("aria-label", "Previous " + row.label.toLowerCase()); next.setAttribute("aria-label", "Next " + row.label.toLowerCase());
+      function step(dir) { row.step(dir); MT.sfx.tick(); paint(); }
+      prev.addEventListener("click", function () { step(-1); });
+      next.addEventListener("click", function () { step(1); });
+      val.addEventListener("click", function () { step(1); });
+      d.appendChild(prev); d.appendChild(val); d.appendChild(next); box.appendChild(d);
+      row.el = val;
+    });
+    function paint() {
+      rows.forEach(function (row) { row.el.innerHTML = "<span class='dl'>" + esc(row.label) + "</span> " + esc(row.text()); });
+      if (rows.onChange) rows.onChange();
+    }
+    box.paint = paint;
+    return box;
+  }
+  function cycle(n, i, dir) { return (i + dir + n) % n; }
+
   function setup() {
     var r = {
       seed: (Math.random() * 1e9) | 0, rs: 0, chapter: 1, age: START_AGE, city: MT.START_CITY, phase: "live", season: 0,
@@ -386,57 +415,94 @@
       stuff: MT.START_STUFF.slice(), lived: [MT.START_CITY], seen: [], flags: {}, done: [], trip: null
     };
     r.rs = r.seed;
-    var look = null;
+    var PK = Object.keys(MT.PETS), PL = Object.keys(MT.PLANTS);
+    // Everything on the dials; typed names (keyboard only) override the suggestions.
+    var c = { look: 0, name: 0, pet: 1, petName: 0, plant: 0, plantName: 0, typed: {},
+      f: [{ i: 0, name: 0 }, { i: 2, name: 0 }] };
+    function youName() { return c.typed.you || MT.YOU_NAMES[c.name]; }
+    function petName() { return c.typed.pet || MT.PETS[PK[c.pet]].names[c.petName]; }
+    function plantName() { return c.typed.plant || MT.PLANTS[PL[c.plant]].names[c.plantName]; }
+    function friendName(k) { return c.typed["f" + k] || MT.FRIENDS[c.f[k].i].names[c.f[k].name]; }
     $("hud").hidden = true;
-    chooseLook();
-    // Both looks stand in the room side by side; the one in focus is lit. Tap either one, or its button.
-    function chooseLook() {
-      var n = MT.YOU_LOOKS.length;
-      var sc = MT.stage.set({ type: "room", key: "home-hometown", title: "Your old room", pick: true, sel: 0,
-        actors: MT.YOU_LOOKS.map(function (l, i) { return { look: l.id, name: l.name, x: n === 1 ? 0.5 : 0.34 + 0.32 * i / (n - 1) }; }) });
-      pickActor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
-      panel({ title: "Who are you?", text: "It's the summer you turn 22. You just moved back into your old room.",
-        items: MT.YOU_LOOKS.map(function (l, i) { return { label: l.name, sub: n > 1 ? (i === 0 ? "On the left" : "On the right") : "", onPick: function () { pickActor = null; look = l.id; names(); } }; }),
-        onFocus: function (i) { sc.sel = i; } });
+    stepYou();
+
+    function room(withFriends) {
+      var actors = [{ look: MT.YOU_LOOKS[c.look].id }];
+      if (withFriends) c.f.forEach(function (f) { actors.push({ look: MT.FRIENDS[f.i].id }); });
+      var sc = MT.stage.scene;
+      if (sc.type === "room" && sc.key === "home-hometown") { sc.actors = actors; sc.pet = PK[c.pet]; sc.plant = { kind: PL[c.plant], health: 80 }; return; }
+      MT.stage.set({ type: "room", key: "home-hometown", title: "Your old room", actors: actors, pet: PK[c.pet], plant: { kind: PL[c.plant], health: 80 } });
     }
-    function names() {
-      MT.stage.set({ type: "room", key: "home-hometown", title: "Your old room", actors: [{ look: look, x: 0.5 }] });
-      askName("What's your name?", MT.YOU_NAMES, function (n) { r.you = { look: look, name: n }; pet(); }, chooseLook);
+
+    function stepYou(focusLast) {
+      room(false);
+      var rows = [
+        { label: "You", text: function () { return MT.YOU_LOOKS[c.look].name; }, step: function (d) { c.look = cycle(MT.YOU_LOOKS.length, c.look, d); } },
+        { label: "Name", text: youName, step: function (d) { delete c.typed.you; c.name = cycle(MT.YOU_NAMES.length, c.name, d); } },
+        { label: "Pet", text: function () { return MT.PETS[PK[c.pet]].name + " · " + MT.PETS[PK[c.pet]].line; }, step: function (d) { c.pet = cycle(PK.length, c.pet, d); c.petName = 0; delete c.typed.pet; } },
+        { label: "Pet's name", text: petName, step: function (d) { delete c.typed.pet; c.petName = cycle(MT.PETS[PK[c.pet]].names.length, c.petName, d); } },
+        { label: "Plant", text: function () { return MT.PLANTS[PL[c.plant]].name + " · " + MT.PLANTS[PL[c.plant]].line; }, step: function (d) { c.plant = cycle(PL.length, c.plant, d); c.plantName = 0; delete c.typed.plant; } },
+        { label: "Plant's name", text: plantName, step: function (d) { delete c.typed.plant; c.plantName = cycle(MT.PLANTS[PL[c.plant]].names.length, c.plantName, d); } }
+      ];
+      rows.onChange = function () { room(false); };
+      var box = dials(rows);
+      panel({ title: "Who are you?", text: "It's the summer you turn 22. You just moved back into your old room, with a pet and a plant.", extra: box,
+        actions: [{ label: "Back", back: true, onClick: showTitle },
+          { label: "Type names", onClick: function () { typeNames([["you", "Your name", youName()], ["pet", "Pet's name", petName()], ["plant", "Plant's name", plantName()]], stepYou); } },
+          { label: "Next: friends", go: true, def: true, onClick: function () { stepFriends(); } }] });
+      box.paint();
     }
-    function pet() {
-      MT.stage.scene.actors = [{ look: look, x: 0.36 }];
-      panel({ title: "Who's coming with you?", text: "Every life needs someone who's always happy to see you.",
-        items: Object.keys(MT.PETS).map(function (k) {
-          return { label: MT.PETS[k].name, sub: MT.PETS[k].line, onPick: function () {
-            askName("Name your " + MT.PETS[k].name.toLowerCase(), MT.PETS[k].names, function (n) { r.pet = { kind: k, name: n, mood: 70 }; plantStep(); });
-          } };
-        }), onFocus: function (i) { MT.stage.scene.pet = Object.keys(MT.PETS)[i]; } });
-    }
-    function plantStep() {
-      panel({ title: "And a houseplant", text: "It will come on every move. It has no say in this.",
-        items: Object.keys(MT.PLANTS).map(function (k) {
-          return { label: MT.PLANTS[k].name, sub: MT.PLANTS[k].line, onPick: function () {
-            askName("Name your " + MT.PLANTS[k].name.toLowerCase(), MT.PLANTS[k].names, function (n) { r.plants = [{ kind: k, name: n, health: 80 }]; friends(); });
-          } };
-        }), onFocus: function (i) { MT.stage.scene.plant = { kind: Object.keys(MT.PLANTS)[i], health: 80 }; } });
-    }
-    function friends() {
-      var chosen = [];
-      function list() {
-        panel({ title: chosen.length ? "And one more friend" : "Pick two friends", text: "They split rent and gas. Each has a quirk. Name them after your real friends, if you like.",
-          items: MT.FRIENDS.filter(function (f) { return chosen.every(function (c) { return c.look !== f.id; }); }).map(function (f) {
-            return { label: "The one who… " + f.line.split(".")[0].toLowerCase(), sub: f.line, onPick: function () {
-              askName("Name them", f.names, function (n) {
-                chosen.push({ look: f.id, name: n, quirk: f.quirk });
-                if (chosen.length < 2) list(); else { r.friends = chosen; begin(); }
-              });
-            } };
-          }) });
+
+    function stepFriends() {
+      room(true);
+      function other(k) { return c.f[1 - k].i; }
+      function rowsFor(k) {
+        return [
+          { label: "Friend " + (k + 1), text: function () { return MT.FRIENDS[c.f[k].i].line; }, step: function (d) {
+            var i = c.f[k].i; do { i = cycle(MT.FRIENDS.length, i, d); } while (i === other(k));
+            c.f[k].i = i; c.f[k].name = 0; delete c.typed["f" + k];
+          } },
+          { label: "Name", text: function () { return friendName(k); }, step: function (d) { delete c.typed["f" + k]; c.f[k].name = cycle(MT.FRIENDS[c.f[k].i].names.length, c.f[k].name, d); } }
+        ];
       }
-      list();
+      var rows = rowsFor(0).concat(rowsFor(1));
+      rows.onChange = function () { room(true); };
+      var box = dials(rows);
+      panel({ title: "Pick two friends", text: "They split rent and gas. Each has a quirk. Name them after your real friends, if you like.", extra: box,
+        actions: [{ label: "Back", back: true, onClick: function () { stepYou(); } },
+          { label: "Type names", onClick: function () { typeNames([["f0", "Friend 1", friendName(0)], ["f1", "Friend 2", friendName(1)]], stepFriends); } },
+          { label: "Start this life", go: true, def: true, onClick: begin }] });
+      box.paint();
     }
-    function begin() { data.run = r; save(); MT.sfx.good(); live(); }
+
+    // Keyboard only: type any names. Empty boxes keep the suggestion.
+    function typeNames(list, back) {
+      var box = document.createElement("div"); box.className = "namebox typed";
+      list.forEach(function (n) {
+        var l = document.createElement("label"); l.className = "fine";
+        l.innerHTML = esc(n[1]) + " <input type='text' maxlength='16' autocomplete='off' spellcheck='false'>";
+        l.querySelector("input").value = n[2]; l.querySelector("input").dataset.k = n[0];
+        box.appendChild(l);
+      });
+      function done() {
+        Array.prototype.forEach.call(box.querySelectorAll("input"), function (i) { var v = i.value.trim(); if (v) c.typed[i.dataset.k] = v; });
+        back();
+      }
+      box.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); done(); } });
+      panel({ title: "Type names", text: "Anything up to 16 letters.", extra: box,
+        actions: [{ label: "Back", back: true, onClick: function () { back(); } }, { label: "Use these names", go: true, onClick: done }] });
+      var first = box.querySelector("input"); if (first) first.focus({ preventScroll: true });
+    }
+
+    function begin() {
+      r.you = { look: MT.YOU_LOOKS[c.look].id, name: youName() };
+      r.pet = { kind: PK[c.pet], name: petName(), mood: 70 };
+      r.plants = [{ kind: PL[c.plant], name: plantName(), health: 80 }];
+      r.friends = c.f.map(function (f, k) { var F = MT.FRIENDS[f.i]; return { look: F.id, name: friendName(k), quirk: F.quirk }; });
+      data.run = r; save(); MT.sfx.good(); live();
+    }
   }
+
 
   function resume() {
     var r = run(); hud();
@@ -654,7 +720,7 @@
     }
     function stop(s) {
       driving = null;
-      var st = MT.stage.set({ type: "stop", id: s, biome: lg.biome, focus: 0.6, actors: [{ look: r.you.look, x: 0.3 }] });
+      var st = MT.stage.set({ type: "stop", id: s, biome: lg.biome, focus: 0.5, carKind: r.vehicle, actors: [{ look: r.you.look, x: 0.42 }] });
       var ev = findEvent("stop:" + s);
       if (!ev) ev = MT.EVENTS.filter(function (e) { return e.at === "stop:" + s; })[0] || QUIET;
       var other = whoLook(ev.who);

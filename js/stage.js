@@ -55,7 +55,7 @@
     var crop = aw / ah < 1.2 && !/^(mini|map|street)$/.test(scene.type) ? 0.74 : 1;
     var s = Math.min(aw / (W * crop), ah / H);
     if (scene.cover) s = Math.max(aw / W, ah / H);
-    var fx = scene.focus == null ? 0.5 : scene.focus;
+    var fx = scene.type === "room" && scene.actors && scene.actors.length ? layout(scene.key, scene).mid : scene.focus == null ? 0.5 : scene.focus;
     var sw = W * s, sh = H * s;
     var x = left + aw / 2 - sw * fx;
     x = Math.min(left, Math.max(x, right - sw));
@@ -225,21 +225,50 @@
       cx.strokeStyle = "#7A5A36"; cx.lineWidth = 14; cx.strokeRect(110, 90, W - 220, H - 180);
       label(scene.title || "", W / 2, 160, 40, "#7A5A36", "center", 800);
     });
-    var floor = scene.floor || 900;
+    var floor = scene.floor || 910, L = layout(key, scene);
     if (scene.items && scene.items.length) roomItems(scene.items, floor);
-    if (scene.plant) plant(scene.plant.kind, W * 0.86, floor - 6, 230, scene.plant.health);
-    if (scene.pet) critter(scene.pet, W * 0.22, floor, scene.pet === "fish" ? 120 : 140);
+    if (scene.plant) plant(scene.plant.kind, W * L.plant, floor - 4, 230, scene.plant.health);
     if (scene.pick) hots = [];
     (scene.actors || []).forEach(function (a, n) {
-      var hh = a.h || 520;
-      puppet(a.look, W * a.x, floor, hh, a.face || (a.x < 0.5 ? 1 : -1), n, scene.pick && scene.sel !== n);
+      var hh = a.h || 520, x = W * L.actors[n];
+      puppet(a.look, x, floor, hh, a.face || (L.actors[n] < L.mid ? 1 : -1), n, scene.pick && scene.sel !== n);
       if (scene.pick) {
-        hots.push({ x: W * a.x - 150, y: floor - hh - 20, w: 300, h: hh + 40, id: n });
-        if (scene.sel === n) tag(a.name || "", W * a.x, floor - hh - 50, 34, "#FFC845");
+        hots.push({ x: x - 150, y: floor - hh - 20, w: 300, h: hh + 40, id: n });
+        if (scene.sel === n) tag(a.name || "", x, floor - hh - 50, 34, "#FFC845");
       }
     });
+    // The pet sits a step in front of everyone, so it never hides behind (or floats on) the furniture.
+    if (scene.pet) critter(scene.pet, W * L.pet, floor + 40, scene.pet === "fish" ? 120 : 140);
     if (scene.sel != null && hots.length && !scene.pick) selBox(hots[scene.sel]);
   };
+
+  // The clear stretch of floor in each room picture, as fractions of the width (measured at the feet line).
+  // People, the pet and the plant are laid out inside it; anything outside is furniture.
+  var SPOTS = {
+    "home-hometown": [0.36, 0.72], "home-collegeville": [0.43, 0.71], "home-brickport": [0.42, 0.71], "home-twangville": [0.32, 0.9],
+    "home-rustwater": [0.38, 0.64], "home-sunsprawl": [0.42, 0.9], "home-drywells": [0.44, 0.88],
+    "odd-hometown": [0.32, 0.61], "odd-collegeville": [0.35, 0.67], "odd-brickport": [0.45, 0.75], "odd-twangville": [0.22, 0.57],
+    "odd-rustwater": [0.32, 0.62], "odd-sunsprawl": [0.15, 0.75], "odd-drywells": [0.22, 0.58],
+    "work-office": [0.4, 0.8], "work-counter": [0.46, 0.88], "hang-bar": [0.46, 0.88],
+    "empty-apartment": [0.33, 0.69], "empty-house": [0.33, 0.69], "empty-loft": [0.33, 0.69]
+  };
+  // Left to right: the plant, the people, the pet. Widths are in shares of the span; a crowded span
+  // squeezes everyone together rather than spilling onto the bed.
+  function layout(key, sc) {
+    var sp0 = sc.spot || SPOTS[key] || [0.25, 0.75], sp = [sp0[0] + 0.015, sp0[1] - 0.015], acts = sc.actors || [], parts = [];
+    if (sc.plant) parts.push(["plant", 0.07]);
+    acts.forEach(function (a, n) { parts.push(["a" + n, 0.11]); });
+    if (sc.pet) parts.push(["pet", 0.08]);
+    var need = parts.reduce(function (t, p) { return t + p[1]; }, 0), room = sp[1] - sp[0];
+    var k = Math.min(1, room / Math.max(need, 0.01)), gap = need * k < room ? (room - need * k) / (parts.length + 1) : 0;
+    var x = sp[0] + gap, out = { actors: [], mid: (sp[0] + sp[1]) / 2 };
+    parts.forEach(function (p) {
+      var c = x + p[1] * k / 2; x += p[1] * k + gap;
+      if (p[0] === "plant") out.plant = c; else if (p[0] === "pet") out.pet = c; else out.actors[+p[0].slice(1)] = c;
+    });
+    if (acts.length) out.mid = acts.length > 1 ? (out.actors[0] + out.actors[acts.length - 1]) / 2 : out.actors[0] + (out.pet != null ? 0.01 : 0);
+    return out;
+  }
 
   // Where unpacked things go. Sizes are real-world centimeters (a person is about 170 cm = 520 px up front).
   // Floor things stand along the back wall, a bit smaller because they're farther away; wall things hang.
@@ -274,7 +303,11 @@
       tag(MT.STOPS[scene.id].name, 1260, 380, 42, "#FFC845");
       cx.fillStyle = "#6A6A6A"; cx.fillRect(0, 860, W, 120);
     });
-    if (scene.actors) scene.actors.forEach(function (a, n) { puppet(a.look, W * a.x, 1000, 400, a.x < 0.5 ? 1 : -1, n); });
+    // Pulled over on the near shoulder: your car parked, you standing beside it.
+    var spd = scene.speed; scene.speed = 0;
+    if (scene.carKind) car(W * 0.66, 1012, 600, scene.carKind);
+    scene.speed = spd;
+    if (scene.actors) scene.actors.forEach(function (a, n) { puppet(a.look, W * (scene.carKind ? 0.42 - n * 0.09 : a.x), 1018, 360, 1, n); });
   };
 
   // Road: parallax layers that tile, the car in the middle, an optional sign rolling in.
@@ -296,6 +329,7 @@
     return null;
   }
   function car(x, roadY, len, kind) {
+    if (MT.ART && !MT.ART["car-" + (kind || "hatch")]) kind = "hatch";   // shipping pods: you still drive your own car
     // With the player driving, use the version of the art with them at the wheel (far side: American cars are left-hand drive).
     var key = "car-" + (kind || "hatch"), drv = scene.driver && "cab-" + (kind || "hatch") + "-" + scene.driver;
     if (drv && (MT.ART || {})[drv]) key = drv;

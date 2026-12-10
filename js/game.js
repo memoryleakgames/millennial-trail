@@ -65,7 +65,7 @@
     $("ptitle").textContent = o.title || "";
     $("ptext").innerHTML = o.html || esc(o.text || "");
     var items = $("pitems");
-    items.className = "items" + (o.choices ? " choices" : "") + (o.row ? " row" : "");
+    items.className = "items" + (o.choices ? " choices" : "") + (o.row ? " row" : "") + (o.doors ? " doors" : "");
     items.innerHTML = "";
     panelFocus = o.onFocus || null;
     (o.items || []).forEach(function (it, i) {
@@ -529,10 +529,11 @@
     var subs = ["Where your stuff lives", r.chapter === 1 ? "A job, technically" : "Pays the rent, mostly", "Friends, drinks, vibes", "Only in " + c.name];
     MT.stage.setHots([]);
     panel({ title: c.name + " · " + SEASONS[r.season] + ", year " + (r.season + 1) + " of 3",
-      text: r.season === 0 ? c.blurb : "Pick a door.",
+      text: r.season === 0 ? c.blurb : "Where to?",
       items: names.map(function (n, i) {
         return { label: n, sub: subs[i], chips: r.done.indexOf(i) >= 0 ? [["been there", ""]] : [], onPick: function () { door(i); } };
       }),
+      doors: true,  // on wide screens these hide and you click the buildings instead (css: body.inworld)
       onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85][i]; } });
     clickDoor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
     function door(i) {

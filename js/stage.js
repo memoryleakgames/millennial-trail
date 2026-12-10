@@ -49,7 +49,34 @@
     if (!sideLayout()) return 0;
     return Math.min(vw * 0.46, vh <= 520 ? 400 : 440) + 20;
   }
+  // On roomy wide screens (laptops, monitors, TVs) the scene fills the whole window, edge to edge, and the
+  // menu card floats over its right side. Rooms keep their people out from under the card. The table-top
+  // mini-games and the map still fit whole, since nothing on them may be cut off.
+  function coverLayout() {
+    var vw = innerWidth, vh = innerHeight;
+    return vh > 520 && vw / vh >= 1.2 && vw / vh <= 2.4 && !scene.full && !/^(mini|map)$/.test(scene.type);
+  }
   function computeView() {
+    var inworld = coverLayout() && scene.type === "street";
+    if (document.body.classList.contains("inworld") !== inworld) document.body.classList.toggle("inworld", inworld);
+    if (coverLayout()) {
+      var cw = innerWidth, ch = innerHeight, cs = Math.max(cw / W, ch / H), csw = W * cs, csh = H * cs, free = cw - sideWidth();
+      var place = function (fx, mid) { return Math.min(0, Math.max(mid - csw * fx, cw - csw)); };
+      var cxv = place(scene.focus == null ? 0.5 : scene.focus, cw / 2);
+      view = { x: cxv, y: (ch - csh) / 2, s: cs, w: csw, h: csh, ax: 0, ay: 0, aw: cw, ah: ch };
+      view.freeL = -cxv / csw; view.freeR = (free - cxv) / csw;
+      if (scene.type === "street") {
+        // Every building has to stay in view: fit the width, keep the road on the bottom edge (the sky's
+        // soft copy fills any space above), and on very wide screens trim a little sky, then a little road.
+        cs = cw / W; csw = cw; csh = H * cs;
+        view = { x: 0, y: csh <= ch ? ch - csh : Math.max(ch - csh, -0.12 * csh), s: cs, w: csw, h: csh, ax: 0, ay: 0, aw: cw, ah: ch, freeL: 0, freeR: 1 };
+      }
+      if (scene.type === "room" && scene.actors && scene.actors.length) {
+        cxv = place(layout(scene.key, scene).mid, free / 2);
+        view.x = cxv; view.freeL = -cxv / csw; view.freeR = (free - cxv) / csw;
+      }
+      return;
+    }
     var vw = innerWidth, vh = innerHeight, portrait = !sideLayout(), top = 0, left = 0, right = vw - sideWidth(), bottom = vh;
     var hud = document.getElementById("hud");
     if (portrait && hud && !hud.hidden) top = hud.getBoundingClientRect().bottom + 4;
@@ -68,7 +95,7 @@
     x = Math.min(left, Math.max(x, right - sw));
     if (sw <= aw) x = left + (aw - sw) / 2;
     var y = portrait ? top : top + (ah - sh) / 2;
-    view = { x: x, y: y, s: s, w: sw, h: sh, ax: left, ay: top, aw: aw, ah: ah };
+    view = { x: x, y: y, s: s, w: sw, h: sh, ax: left, ay: top, aw: aw, ah: ah, freeL: 0, freeR: 1 };
   }
 
   // ---------- Drawing helpers ----------
@@ -284,7 +311,7 @@
   // with even gaps; if it gets crowded, the plant tucks in behind the people (it stands a step behind them) and
   // the gaps shrink, but people never overlap each other or the pet.
   function layout(key, sc) {
-    var f = sc.spot || FLOORS[key] || FLOORS._, x0 = f[0] * W, x1 = f[2] * W, yb = f[1] * H, yf = f[3] * H, d = yf - yb;
+    var f = sc.spot || FLOORS[key] || FLOORS._, x0 = Math.max(f[0], (view.freeL || 0) + 0.02) * W, x1 = Math.min(f[2], (view.freeR || 1) - 0.03) * W, yb = f[1] * H, yf = f[3] * H, d = yf - yb;
     var rows = { plant: yb + d * 0.55, a: yb + d * 0.62, pet: yb + d * 0.96 };
     var acts = sc.actors || [], parts = [], A = MT.ART || {};
     function kAt(y) { return personAt(y) / 170; }
@@ -320,12 +347,13 @@
     function size(id) { var p = PLACE[id] || [0, "h", 60], a = A["item-" + id] || { w: 1, h: 1 }; var h = p[1] === "h" ? p[2] * k : p[2] * k * a.h / a.w; return { h: h, w: h * a.w / a.h, wall: p[0] }; }
     var floorL = [], wallL = [];
     list.forEach(function (id) { var z = size(id); z.id = id; (z.wall ? wallL : floorL).push(z); });
-    var lx = W * 0.3, rx = W * 0.7;
+    var lx = W * Math.max(0.3, (view.freeL || 0) + 0.04), rx = W * Math.min(0.7, (view.freeR || 1) - 0.04);
     floorL.forEach(function (z, n) {
       if (n % 2 === 0) { if (lx + z.w > rx) return; item(z.id, lx + z.w / 2, back, z.h); lx += z.w + 10; }
       else { if (rx - z.w < lx) return; item(z.id, rx - z.w / 2, back, z.h); rx -= z.w + 10; }
     });
-    wallL.forEach(function (z, n) { item(z.id, W * (0.38 + n * 0.24), wallY, z.h, true); });
+    var wl = lx / W, wr = rx / W;
+    wallL.forEach(function (z, n) { item(z.id, W * (wl + (wr - wl) * (n + 0.5) / Math.max(2, wallL.length)), wallY, z.h, true); });
   }
 
   draw.stop = function () {
@@ -439,7 +467,7 @@
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
-    if (scene.radio && MT.radio) MT.radio.draw(cx, H, Math.max(0, (view.ax - view.x) / view.s), { drawImg: drawImg, label: label });
+    if (scene.radio && MT.radio) MT.radio.draw(cx, H - Math.max(0, (view.y + view.h - innerHeight) / view.s), Math.max(0, (view.ax - view.x) / view.s), { drawImg: drawImg, label: label });
     if (scene.trip) tripBar(scene.trip);
   };
   // A hand-painted wooden sign on two posts, planted on the verge behind the road, like the landmarks.
@@ -466,9 +494,12 @@
   function tripBar(tr) {
     cx.save();
     cx.font = "800 38px Rubik, system-ui, sans-serif";
-    var wA = cx.measureText(tr.from).width, wB = cx.measureText(tr.to).width, track = 640, pad = 30, gap = 28;
+    var wA = cx.measureText(tr.from).width, wB = cx.measureText(tr.to).width, pad = 30, gap = 28;
+    // Stay in the part of the scene the menu card leaves free.
+    var fl = (view.freeL || 0) * W + 30, fr = Math.min(W, (view.freeR || 1) * W) - 30;
+    var track = Math.max(220, Math.min(640, fr - fl - (pad * 2 + wA + wB + gap * 2)));
     var bw = pad + wA + gap + track + gap + wB + pad, bh = 100;
-    var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(30, Math.min(W - 30 - bw, mid - bw / 2)), by = 60;
+    var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(fl, Math.min(fr - bw, mid - bw / 2)), by = 60 + Math.max(0, -view.y / view.s);
     cx.fillStyle = "#000"; cx.fillRect(bx + 6, by + 6, bw, bh);
     cx.fillStyle = "#FAF7F0"; cx.fillRect(bx, by, bw, bh);
     cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(bx, by, bw, bh);
@@ -576,8 +607,18 @@
       }
       var s2 = Math.max(innerWidth / W, innerHeight / H);
       cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
-      cx.drawImage(amb, view.x + view.w / 2 - W * s2 / 2, view.y + view.h / 2 - H * s2 / 2, W * s2, H * s2);
+      var bw2 = W * s2, bh2 = H * s2;  // centered on the scene, but always covering the whole window
+      cx.drawImage(amb, Math.min(0, Math.max(innerWidth - bw2, view.x + view.w / 2 - bw2 / 2)), Math.min(0, Math.max(innerHeight - bh2, view.y + view.h / 2 - bh2 / 2)), bw2, bh2);
       cx.fillStyle = "rgba(28,22,18,.55)"; cx.fillRect(0, 0, innerWidth, innerHeight);
+    }
+    // A street with room above it: carry its own sky up to the top edge, as a mirror image of the top of the
+    // sky, so it joins without a seam.
+    var sky = scene.type === "street" && view.y > 1 && img("street-" + scene.city);
+    if (sky) {
+      var iw = sky.naturalWidth || sky.width, ih = sky.naturalHeight || sky.height, gapSrc = Math.min(ih * 0.3, (view.y + 2) / view.s * ih / H);
+      cx.save(); cx.imageSmoothingEnabled = true; cx.translate(0, view.y + 1); cx.scale(1, -1);
+      cx.drawImage(sky, 0, 0, iw, gapSrc, view.x, 0, view.w, view.y + 2);
+      cx.restore();
     }
     cx.save();
     cx.beginPath(); cx.rect(view.ax, view.ay, view.aw, view.ah); cx.clip();
@@ -629,7 +670,7 @@
   var api = MT.stage = {
     W: W, H: H,
     init: function (canvas) { cv = canvas; cx = cv.getContext("2d"); resize(); addEventListener("resize", resize); },
-    set: function (s) { if (s !== scene) age = 0; scene = s; hots = []; return s; },
+    set: function (s) { if (s !== scene) age = 0; scene = s; hots = []; computeView(); return s; },
     cast: function (o) { for (var k in o) cast[k] = o[k]; },
     floors: FLOORS,
     get scene() { return scene; },

@@ -33,7 +33,8 @@
     hud.forEach(function (h, i) { if (hit(bar, h)) out.push("arcade bar over HUD " + i); if (hit(panel, h)) out.push("panel over HUD " + i); });
     hud.forEach(function (h, i) { if (h.left < 0 || h.right > vw + 1) out.push("HUD " + i + " off screen"); });
     var main = document.querySelector("#pacts .btn.go") || document.querySelector("#pitems .opt");
-    if (!document.getElementById("panel").hidden && main) {
+    // On wide-screen streets the door buttons are hidden on purpose: you click the buildings.
+    if (!document.getElementById("panel").hidden && main && !(document.body.classList.contains("inworld") && main.closest("#pitems.doors"))) {
       var m = main.getBoundingClientRect(), sc = main.closest(".panel");
       var visible = m.bottom <= vh + 1 && m.top >= 0 && m.right <= vw + 1;
       if (!visible) out.push("main button off screen: " + main.textContent.trim().slice(0, 30));

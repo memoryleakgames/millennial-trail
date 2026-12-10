@@ -98,6 +98,14 @@ html:not(.kb) .keyn { display: none; }
   .opt .s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
+/* Streets on wide screens: you pick a door by clicking the building itself. The card keeps only the story;
+   its door buttons stay in the tab order (and the number keys) but out of sight, and the street's yellow
+   box shows which one has focus. */
+body.inworld .panel:has(.items.doors) { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--safe));
+  width: min(760px, 60vw); padding: 8px 14px 10px; }
+body.inworld .panel:has(.items.doors) p { margin-top: .15em; }
+body.inworld #pitems.doors { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
 /* Sheets and screens */
 .sheet { position: fixed; z-index: 20; background: #fff; border: 3px solid #000; box-shadow: var(--shadow);
   padding: 14px 16px 16px; max-height: calc(100dvh - 24px - 2 * var(--safe)); overflow: auto;

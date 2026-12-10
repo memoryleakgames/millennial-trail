@@ -35,7 +35,8 @@
   var input = ML.input.create({
     actions: {
       faster: { keys: ["ArrowUp", "KeyW"], pad: [12], label: "Drive faster", touch: "Tap a pace" },
-      slower: { keys: ["ArrowDown", "KeyS"], pad: [13], label: "Drive slower", touch: "Tap a pace" }
+      slower: { keys: ["ArrowDown", "KeyS"], pad: [13], label: "Drive slower", touch: "Tap a pace" },
+      turn: { keys: ["KeyR"], pad: [3], label: "Turn a box while packing", touch: "Tap Turn it" }
     },
     onPauseKey: function () { if (!$("title").hidden) return; if ($("menu").hidden) openSheet("menu"); else closeSheet("menu"); },
     // Tab hidden, window blurred or controller unplugged: pause a drive or a mini-game.
@@ -64,7 +65,7 @@
     $("ptitle").textContent = o.title || "";
     $("ptext").innerHTML = o.html || esc(o.text || "");
     var items = $("pitems");
-    items.className = "items" + (o.choices ? " choices" : "");
+    items.className = "items" + (o.choices ? " choices" : "") + (o.row ? " row" : "");
     items.innerHTML = "";
     panelFocus = o.onFocus || null;
     (o.items || []).forEach(function (it, i) {
@@ -551,24 +552,11 @@
           onPick: function () { t.vehicle = k; shelf(); } };
       }) });
     function shelf() {
-      var v = MT.VEHICLES[t.vehicle];
-      if (!t.take) t.take = r.stuff.slice();
-      function used() { return t.take.reduce(function (s, id) { return s + MT.STUFF[id].slots; }, 0); }
-      function draw(focusIdx) {
-        var u = used();
-        MT.stage.scene.items = t.take.slice(0, 8);
-        panel({ title: "Pack the " + v.name.replace("Your ", "").toLowerCase() + ": " + u + " of " + v.slots + " slots",
-          text: u > v.slots ? "Too much. Leave something behind." : "Tap things to take or leave them.",
-          items: r.stuff.map(function (id, i) {
-            var s = MT.STUFF[id], on = t.take.indexOf(id) >= 0;
-            return { label: s.name, on: on, chips: [[s.slots + " slot" + (s.slots > 1 ? "s" : ""), ""], [s.kind, s.kind === "sentimental" ? "good" : ""]], onPick: function () {
-              var k = t.take.indexOf(id); if (k >= 0) t.take.splice(k, 1); else t.take.push(id); MT.sfx.box(); draw(i);
-            } };
-          }),
-          actions: [{ label: "Done packing", go: true, disabled: used() > v.slots, onClick: leftovers }, { label: "Change vehicle", onClick: function () { t.take = null; pack(); } }] });
-        if (focusIdx != null) { var b = $("pitems").querySelectorAll(".opt")[focusIdx]; if (b) b.focus({ preventScroll: true }); }
-      }
-      draw();
+      var c = mctx(); c.opts = { vehicle: t.vehicle, stuff: r.stuff, take: t.take };
+      MT.mini.start("pack", c, function (res) {
+        if (res.change) { t.take = null; return pack(); }
+        t.take = res.take; leftovers();
+      });
     }
     function leftovers() {
       var left = r.stuff.filter(function (id) { return t.take.indexOf(id) < 0; });
@@ -592,14 +580,17 @@
     var r = run(), t = r.trip; r.phase = "drive"; hud();
     if (t.leg >= t.legs.length) return arrive();
     var lg = t.legs[t.leg], R = MT.ROUTES[t.route];
-    var light = t.leg === t.legs.length - 1 && t.legs.length > 3 ? "dusk" : "day";
-    var sc = MT.stage.set({ type: "road", biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: light, focus: 0.42 });
+    var lights = t.legs.length > 3 ? ["morning", "day", "golden", "dusk"] : ["morning", "day", "golden"];
+    var stopLegs = []; t.legs.forEach(function (l, k) { if (l.stops.length && k < t.legs.length - 1) stopLegs.push(k); });
+    var sc = MT.stage.set({ type: "road", biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: lights[t.leg % lights.length], focus: 0.42,
+      variant: t.leg + (t.to.length % 3), driver: r.you.look,
+      trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: t.leg, frac: 0, stops: stopLegs } });
     MT.stage.preload(["road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
     driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: false, paused: false, sc: sc };
     paceUI();
     function paceUI() {
       var P = MT.PACE;
-      panel({ title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace.",
+      panel({ row: true, title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace.",
         items: Object.keys(P).map(function (k) {
           var p = P[k];
           return { label: p.name + (t.pace === k ? " (now)" : ""), on: t.pace === k, chips: [[k === "push" ? "fast, hard on everyone" : k === "chill" ? "slow, nice" : "steady", k === "push" ? "bad" : k === "chill" ? "good" : ""]],
@@ -610,7 +601,7 @@
     driving.tick = function (dt) {
       if (driving.paused || openSheets()) return;
       var p = MT.PACE[t.pace];
-      driving.t += dt / driving.secs;
+      driving.t += dt / driving.secs; sc.trip.frac = driving.t;
       sc.speed = p.speed; sc.dist += dt * 520 * p.speed;
       if (!driving.evDone && driving.t >= driving.eventAt) {
         driving.evDone = true; driving.paused = true;
@@ -788,7 +779,7 @@
   }
 
   MT.stage.init($("c"));
-  MT.debug = { step: step, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
+  MT.debug = { step: step, mctx: mctx, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
   showTitle();
   requestAnimationFrame(loop);
 })();

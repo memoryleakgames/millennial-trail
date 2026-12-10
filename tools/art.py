@@ -38,7 +38,7 @@ def scene(f, key, q=78):
     im = Image.open(f).convert("RGB").resize((1920, 1080), Image.LANCZOS)
     save(im, key, q)
 
-SPRITE_H = {"pup": 640, "pet": 360, "plant": 420}
+SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460}
 for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
     n = name_of(f)
     if n.startswith(("x_", "b1", "b2", "old")): continue
@@ -64,7 +64,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
             frac = grey.mean(axis=1); rr = np.where(frac > 0.5)[0]
             if len(rr): extra = dict(roadTop=round(rr.min() / strip.height, 3), roadBot=round((rr.max() + 1) / strip.height, 3))
         save(strip, n, 80, **extra)
-    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-")) or n == "wheel":
+    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "mark-")) or n == "wheel":
         im = crop_alpha(Image.open(f).convert("RGBA"))
         kind = n.split("-")[0]
         if kind in SPRITE_H: h = SPRITE_H[kind]; w = round(im.width * h / im.height)
@@ -75,7 +75,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
         save(im.resize((w, h), Image.LANCZOS), n, 82)
 
 # Hand-measured details that the code needs (wheel centers and radius as fractions of the car body).
-WHEELS = {"car-hatch": [[0.18, 0.925, 0.148], [0.803, 0.925, 0.148]], "car-truck": [], "car-van": []}
+WHEELS = {"car-hatch": [[0.18, 0.925, 0.148], [0.803, 0.925, 0.148]], "car-truck": [[0.283, 0.93, 0.14], [0.872, 0.93, 0.14]], "car-van": [[0.222, 0.91, 0.155], [0.767, 0.91, 0.155]]}
 for k, v in WHEELS.items():
     if k in meta: meta[k]["wheels"] = v
 # The empty apartment is the art test room, used as it is.

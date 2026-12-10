@@ -3,6 +3,7 @@
  *  couch: get the couch up the stairwell; each bump is a dent off the deposit
  *  bill:  split the bill; one friend only had a side salad
  *  load:  the load shifts; save two things, no timer
+ *  pack:  fit your stuff into the vehicle's cargo grid (every move, not a random event)
  * Each one draws on the stage (scene type "mini") and uses the panel for words and buttons. */
 (function () {
   "use strict";
@@ -10,7 +11,9 @@
   var cur = null, ctx = null, finish = null, t = 0;
   var H = MT.stage.helpers;
 
-  function end(res) { var f = finish; cur = null; MT.stage.set({ type: "title", full: true }); if (f) f(res); }
+  // Ending a mini-game puts back the scene it interrupted (the road, the room), never the title art.
+  var before = null;
+  function end(res) { var f = finish; cur = null; document.body.classList.remove("side"); if (before) MT.stage.set(before); if (f) f(res); }
   function skipBtn(label, res) { return { label: label, onClick: function () { end(res); } }; }
   function arrows(fn) {
     return [
@@ -287,10 +290,204 @@
     }
   };
 
-  var GAMES = { park: PARK, couch: COUCH, bill: BILL, load: LOAD };
+  // ---------- Pack the car: fit your stuff into the cargo grid ----------
+  // Each thing is a block sized by its slots (1 = 1x1, 2 = 2x1, 3 = 3x1, 4 = 2x2) and can be turned.
+  // Drag it in, or tap it then tap a spot, or pick it in the panel and use the arrows. Untimed.
+  var GRIDS = { hatch: [5, 2], van: [5, 3], truck: [5, 4], pods: [8, 5] };
+  var PAINT = { hatch: "#9DB59A", van: "#D9822B", truck: "#E8E2D2", pods: "#8C9096" };
+  var SHAPE = { 1: [1, 1], 2: [2, 1], 3: [3, 1], 4: [2, 2] };
+  var PACK = {
+    start: function () {
+      var o = ctx.opts, g = GRIDS[o.vehicle] || GRIDS.hatch;
+      cur = { kind: "pack", vehicle: o.vehicle, cols: g[0], rows: g[1], stuff: o.stuff.slice(), placed: [], held: null, drag: null, cursor: 0 };
+      (o.take || []).forEach(function (id) { var i = cur.stuff.indexOf(id); if (i >= 0) PACK.autoOne(i); });
+      this.panel();
+    },
+    shape: function (i, turned) { var s = SHAPE[MT.STUFF[cur.stuff[i]].slots] || [1, 1]; return turned ? [s[1], s[0]] : [s[0], s[1]]; },
+    isPlaced: function (i) { return cur.placed.some(function (p) { return p.i === i; }); },
+    pile: function () { var out = []; for (var i = 0; i < cur.stuff.length; i++) if (!this.isPlaced(i) && (!cur.held || cur.held.i !== i)) out.push(i); return out; },
+    used: function () { return cur.placed.reduce(function (s, p) { return s + MT.STUFF[cur.stuff[p.i]].slots; }, 0); },
+    fits: function (x, y, w, h) {
+      if (x < 0 || y < 0 || x + w > cur.cols || y + h > cur.rows) return false;
+      return !cur.placed.some(function (p) { return x < p.x + p.w && p.x < x + w && y < p.y + p.h && p.y < y + h; });
+    },
+    spot: function (w, h) { for (var y = 0; y < cur.rows; y++) for (var x = 0; x < cur.cols; x++) if (this.fits(x, y, w, h)) return { x: x, y: y }; return null; },
+    autoOne: function (i) {
+      for (var turn = 0; turn < 2; turn++) {
+        var s = this.shape(i, turn === 1), at = this.spot(s[0], s[1]);
+        if (at) { cur.placed.push({ i: i, x: at.x, y: at.y, w: s[0], h: s[1], turned: turn === 1 }); return true; }
+      }
+      return false;
+    },
+    autoAll: function () {
+      cur.held = null;
+      var order = this.pile().sort(function (a, b) {
+        var A = MT.STUFF[cur.stuff[a]], B = MT.STUFF[cur.stuff[b]];
+        return (B.kind === "sentimental") - (A.kind === "sentimental") || B.joy - A.joy || B.slots - A.slots;
+      });
+      var n = 0; order.forEach(function (i) { if (PACK.autoOne(i)) n++; });
+      ctx.sfx.box(); this.panel();
+      if (!n) ctx.toast("Nothing else fits. Physics wins again.");
+    },
+    hold: function (i, fromPlaced) {
+      var p = null;
+      cur.placed = cur.placed.filter(function (q) { if (q.i === i) p = q; return q.i !== i; });
+      var turned = p ? p.turned : false, s = this.shape(i, turned);
+      var at = p ? { x: p.x, y: p.y } : (this.spot(s[0], s[1]) || { x: 0, y: 0 });
+      cur.held = { i: i, turned: turned, w: s[0], h: s[1], x: at.x, y: at.y };
+      ctx.sfx.pick(); this.panel();
+    },
+    turn: function () {
+      var h = cur.held; if (!h) return;
+      h.turned = !h.turned; var s = this.shape(h.i, h.turned); h.w = s[0]; h.h = s[1];
+      h.x = Math.min(h.x, cur.cols - h.w); h.y = Math.min(h.y, cur.rows - h.h);
+      if (h.x < 0 || h.y < 0) { h.turned = !h.turned; s = this.shape(h.i, h.turned); h.w = s[0]; h.h = s[1]; h.x = Math.max(0, h.x); h.y = Math.max(0, h.y); ctx.toast("It won't turn in here."); }
+      ctx.sfx.tick(); this.panel();
+    },
+    place: function () {
+      var h = cur.held; if (!h) return;
+      if (!this.fits(h.x, h.y, h.w, h.h)) { ctx.sfx.thump(); ctx.toast("Something's in the way."); return; }
+      cur.placed.push({ i: h.i, x: h.x, y: h.y, w: h.w, h: h.h, turned: h.turned }); cur.held = null;
+      ctx.sfx.box(); this.panel();
+    },
+    drop: function () { if (!cur.held) return; cur.held = null; ctx.sfx.tick(); this.panel(); },
+    panel: function () {
+      var c = cur, v = MT.VEHICLES[c.vehicle], nm = v.name.replace("Your ", "").toLowerCase(), h = c.held;
+      if (h) {
+        var s = MT.STUFF[c.stuff[h.i]];
+        ctx.panel({ title: "Fitting: " + s.name, text: "Drag it into place, or use the arrows. Turn it if it doesn't fit.",
+          actions: [{ label: "Put it here", go: true, disabled: !this.fits(h.x, h.y, h.w, h.h), onClick: function () { PACK.place(); } },
+            { label: "Turn it", onClick: function () { PACK.turn(); } }, { label: "Back on the curb", onClick: function () { PACK.drop(); } }] });
+        ctx.input.menu(null);
+        return;
+      }
+      var pile = this.pile();
+      ctx.panel({ title: "Pack the " + nm + ": " + this.used() + " of " + v.slots + " slots",
+        text: pile.length ? "Drag your things into the back, or tap one here. Whatever doesn't fit stays on the curb." : "Everything's in. Somehow.",
+        items: pile.map(function (i) {
+          var s = MT.STUFF[c.stuff[i]];
+          return { label: s.name, chips: [[s.slots + " slot" + (s.slots > 1 ? "s" : ""), ""], [s.kind, s.kind === "sentimental" ? "good" : ""]], onPick: function () { PACK.hold(i); } };
+        }),
+        actions: [{ label: "Done packing", go: true, onClick: function () { PACK.finish(); } },
+          { label: "Pack it for me", onClick: function () { PACK.autoAll(); } },
+          { label: "Change vehicle", onClick: function () { end({ change: true }); } }] });
+    },
+    finish: function () { var take = cur.placed.map(function (p) { return cur.stuff[p.i]; }); end({ take: take }); },
+    update: function (input) {
+      var h = cur.held; if (!h) return;
+      var m = input.pressed.bind(input), moved = false;
+      if (m("left") && h.x > 0) { h.x--; moved = true; } if (m("right") && h.x + h.w < cur.cols) { h.x++; moved = true; }
+      if (m("up") && h.y > 0) { h.y--; moved = true; } if (m("down") && h.y + h.h < cur.rows) { h.y++; moved = true; }
+      if (moved) { ctx.sfx.tick(); this.panel(); }
+      if (m("turn")) this.turn();
+      if (m("confirm")) this.place();
+      if (m("back")) this.drop();
+    },
+    geo: function (W, Hh) {
+      var c = cur, areaW = 1100, areaH = 780;
+      var s = Math.floor(Math.min(areaW / c.cols, areaH / c.rows, 230));
+      var gw = s * c.cols, gh = s * c.rows;
+      return { s: s, x: 70 + (areaW - gw) / 2, y: 210 + (areaH - gh) / 2, w: gw, h: gh, px: 1270, py: 250, pw: 600, ps: Math.max(72, Math.min(124, Math.floor(s * 0.62))) };
+    },
+    pileRects: function (g) {
+      var out = [], x = g.px, y = g.py, rowH = 0;
+      this.pile().forEach(function (i) {
+        var sh = PACK.shape(i, false), w = sh[0] * g.ps, hh = sh[1] * g.ps;
+        if (x + w > g.px + g.pw) { x = g.px; y += rowH + 18; rowH = 0; }
+        out.push({ i: i, x: x, y: y, w: w, h: hh }); x += w + 18; rowH = Math.max(rowH, hh);
+      });
+      return out;
+    },
+    block: function (cx, i, x, y, w, h, turned, style) {
+      cx.fillStyle = "#000"; cx.fillRect(x + 6, y + 6, w, h);
+      cx.fillStyle = style === "bad" ? "#F2B8AE" : style === "ghost" ? "rgba(207,241,213,.92)" : "#E8D3A8"; cx.fillRect(x, y, w, h);
+      cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(x, y, w, h);
+      var id = cur.stuff[i], key = "item-" + id, a = (MT.ART || {})[key], im = MT.stage.img(key);
+      cx.save(); cx.beginPath(); cx.rect(x + 4, y + 4, w - 8, h - 8); cx.clip();
+      if (im) {
+        cx.translate(x + w / 2, y + h / 2);
+        var bw = w, bh = h; if (turned) { cx.rotate(-Math.PI / 2); bw = h; bh = w; }
+        var k = Math.min((bw * 0.86) / a.w, (bh * 0.86) / a.h);
+        cx.drawImage(im, -a.w * k / 2, -a.h * k / 2, a.w * k, a.h * k);
+      } else H.label(MT.STUFF[id].name.split(" ")[0], x + w / 2, y + h / 2, Math.max(16, Math.min(w, h) * 0.2));
+      cx.restore();
+    },
+    draw: function (cx, W, Hh, tt) {
+      var c = cur, g = this.geo(W, Hh);
+      // The driveway: lawn above, concrete below, the curb pile on the right.
+      cx.fillStyle = "#8FA36A"; cx.fillRect(0, 0, W, Hh);
+      cx.fillStyle = "#B9B4A6"; cx.fillRect(0, 160, W, Hh - 160);
+      cx.fillStyle = "#A39E90"; for (var k = 0; k < W; k += 240) cx.fillRect(k, 160, 6, Hh - 160);
+      // The vehicle itself, small, so it's clear whose back this is.
+      var key = "car-" + (c.vehicle === "pods" ? "truck" : c.vehicle), ca = (MT.ART || {})[key];
+      if (ca && c.vehicle !== "pods") { var cwid = 300; H.drawImg(key, 70, 20, cwid, cwid * ca.h / ca.w); }
+      H.label("The back of the " + MT.VEHICLES[c.vehicle].name.replace("Your ", "").toLowerCase(), c.vehicle === "pods" ? 80 : 400, 90, 42, "#1E2328", "left", 800);
+      // The cargo space: painted frame, dark floor, dashed cells.
+      var fr = 26;
+      cx.fillStyle = "#000"; cx.fillRect(g.x - fr + 10, g.y - fr + 10, g.w + fr * 2, g.h + fr * 2);
+      cx.fillStyle = PAINT[c.vehicle] || "#9DB59A"; cx.fillRect(g.x - fr, g.y - fr, g.w + fr * 2, g.h + fr * 2);
+      cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(g.x - fr, g.y - fr, g.w + fr * 2, g.h + fr * 2);
+      cx.fillStyle = "#3D352E"; cx.fillRect(g.x, g.y, g.w, g.h);
+      cx.strokeStyle = "rgba(255,255,255,.22)"; cx.lineWidth = 2; cx.setLineDash([10, 10]);
+      for (var gx = 1; gx < c.cols; gx++) { cx.beginPath(); cx.moveTo(g.x + gx * g.s, g.y); cx.lineTo(g.x + gx * g.s, g.y + g.h); cx.stroke(); }
+      for (var gy = 1; gy < c.rows; gy++) { cx.beginPath(); cx.moveTo(g.x, g.y + gy * g.s); cx.lineTo(g.x + g.w, g.y + gy * g.s); cx.stroke(); }
+      cx.setLineDash([]);
+      c.placed.forEach(function (p) { PACK.block(cx, p.i, g.x + p.x * g.s + 5, g.y + p.y * g.s + 5, p.w * g.s - 10, p.h * g.s - 10, p.turned); });
+      // The curb.
+      H.label("On the curb", g.px, g.py - 50, 34, "#1E2328", "left", 800);
+      var pr = this.pileRects(g);
+      pr.forEach(function (r) { PACK.block(cx, r.i, r.x, r.y, r.w, r.h, false); });
+      if (!pr.length) H.label("Empty. Nothing left behind.", g.px, g.py + 30, 28, "#4C5966", "left", 500);
+      // What you're holding: a ghost on the grid (green fits, red doesn't), or under your finger.
+      var h = c.held;
+      if (h) {
+        if (c.drag && c.drag.free) {
+          var dw = h.w * g.s - 10, dh = h.h * g.s - 10;
+          PACK.block(cx, h.i, c.drag.px - dw / 2, c.drag.py - dh / 2, dw, dh, h.turned, "ghost");
+        } else {
+          var ok = this.fits(h.x, h.y, h.w, h.h), lift = MT.reducedMotion() ? 0 : Math.sin(tt * 5) * 4;
+          PACK.block(cx, h.i, g.x + h.x * g.s + 5, g.y + h.y * g.s + 5 - 8 - lift, h.w * g.s - 10, h.h * g.s - 10, h.turned, ok ? "ghost" : "bad");
+        }
+      }
+    },
+    cellAt: function (g, p, w, h) { return { x: Math.round((p.x - g.x) / g.s - w / 2), y: Math.round((p.y - g.y) / g.s - h / 2) }; },
+    inGrid: function (g, p) { return p.x >= g.x - 40 && p.x <= g.x + g.w + 40 && p.y >= g.y - 40 && p.y <= g.y + g.h + 40; },
+    pointer: function (type, p) {
+      var c = cur, g = this.geo(MT.stage.W, MT.stage.H);
+      if (type === "down") {
+        var hit = null;
+        this.pileRects(g).forEach(function (r) { if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) hit = r.i; });
+        if (hit == null) c.placed.forEach(function (q) { var x = g.x + q.x * g.s, y = g.y + q.y * g.s; if (p.x >= x && p.x <= x + q.w * g.s && p.y >= y && p.y <= y + q.h * g.s) hit = q.i; });
+        if (hit != null) { this.hold(hit); c.drag = { sx: p.x, sy: p.y, px: p.x, py: p.y, free: false }; return; }
+        if (c.held && this.inGrid(g, p)) {  // tap a spot to put the held thing there
+          var at = this.cellAt(g, p, c.held.w, c.held.h);
+          c.held.x = Math.max(0, Math.min(c.cols - c.held.w, at.x)); c.held.y = Math.max(0, Math.min(c.rows - c.held.h, at.y));
+          this.place(); return;
+        }
+        if (c.held && p.x > g.px - 40) this.drop();
+      } else if (type === "move" && c.drag && c.held) {
+        c.drag.px = p.x; c.drag.py = p.y;
+        if (Math.abs(p.x - c.drag.sx) + Math.abs(p.y - c.drag.sy) > 24) c.drag.free = true;
+        if (c.drag.free && this.inGrid(g, p)) {
+          var a2 = this.cellAt(g, p, c.held.w, c.held.h);
+          c.held.x = Math.max(0, Math.min(c.cols - c.held.w, a2.x)); c.held.y = Math.max(0, Math.min(c.rows - c.held.h, a2.y));
+        }
+      } else if (type === "up" && c.drag) {
+        var d = c.drag; c.drag = null;
+        if (!d.free || !c.held) return;  // a tap: keep holding, tap a spot next
+        if (this.inGrid(g, p) && this.fits(c.held.x, c.held.y, c.held.w, c.held.h)) this.place();
+        else if (this.inGrid(g, p)) { ctx.sfx.thump(); this.panel(); }
+        else this.drop();
+      }
+    }
+  };
+
+  var GAMES = { park: PARK, couch: COUCH, bill: BILL, load: LOAD, pack: PACK };
   MT.mini = {
     start: function (kind, c, done) {
       ctx = c; finish = done; t = 0;
+      before = MT.stage.scene;
+      document.body.classList.add("side");  // puzzles get the panel beside them, not over them
       MT.stage.set({ type: "mini", focus: 0.5 });
       if (kind === "bill" && !c.run.friends.length) { end({ fx: {}, text: "You ate alone and paid for yourself. Simple. Bleak. Simple." }); return; }
       GAMES[kind].start();

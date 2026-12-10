@@ -52,7 +52,7 @@ h1, h2, h3 { font-weight: 800; margin: 0; }
 /* The scene panel */
 .panel { position: fixed; z-index: 6; background: var(--paper); border: 3px solid #000; box-shadow: var(--shadow);
   left: 50%; transform: translateX(-50%); bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--safe));
-  width: min(760px, calc(100vw - 20px - 2 * var(--safe))); max-height: 52vh; max-height: 52dvh; overflow: auto; padding: 12px 14px 14px; }
+  width: min(760px, calc(100vw - 20px - 2 * var(--safe))); max-height: 46vh; max-height: 46dvh; overflow: auto; padding: 12px 14px 14px; }
 .panel h2 { font-size: 1.15em; }
 .panel h2:empty, .panel p:empty { display: none; }
 .panel p { margin: .3em 0 0; font-size: 1.05em; font-weight: 500; }
@@ -81,13 +81,19 @@ html:not(.kb) .keyn { display: none; }
   .btn { min-height: 40px; padding: .3em .7em; }
   .acts { margin-top: 6px; gap: 6px; }
   .panel #pacts { bottom: -10px; margin: 6px -10px -10px; padding: 6px 10px 8px; }
-  /* The panel takes the right side top to bottom; the meters sit bottom-left over the scene. */
-  .panel { top: calc(max(8px, env(safe-area-inset-top)) + var(--safe)); }
-  #hud { top: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--safe)); left: calc(max(8px, env(safe-area-inset-left)) + var(--safe));
-    right: calc(min(46vw, 400px) + 24px + var(--safe)); justify-content: flex-start; gap: 4px; }
-  .where { margin-right: 0; font-size: .75em; }
-  .m { font-size: .7em; padding: .1em .3em; }
-  .m.bar i { width: 26px; height: 8px; }
+  /* The right column holds the meters on top and the panel under them; the scene keeps the rest. */
+  .panel { top: calc(max(8px, env(safe-area-inset-top)) + 58px + var(--safe)); }
+  #hud { top: calc(max(6px, env(safe-area-inset-top)) + var(--safe)); left: auto; right: calc(max(8px, env(safe-area-inset-right)) + var(--safe));
+    width: min(46vw, 400px); justify-content: flex-start; gap: 3px; }
+  .where { margin-right: 0; font-size: .75em; flex: 1 1 auto; }
+  #hud .meters { order: 3; flex: 1 1 100%; flex-wrap: nowrap; gap: 3px; }
+  #menub { order: 2; min-height: 26px; padding: 0 .6em; font-size: .75em; }
+  .m { font-size: .66em; padding: .1em .3em; }
+  .m.bar i { width: 22px; height: 8px; }
+  /* Keep each choice short so the first one shows without scrolling. */
+  .panel p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .items { grid-template-columns: minmax(0, 1fr); } .opt { min-width: 0; }
+  .opt .s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* Sheets and screens */
@@ -132,3 +138,19 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
   .m { font-size: .7em; padding: .1em .3em; }
   .m.bar i { width: 28px; height: 8px; }
 }
+
+/* Landscape screens: the panel has a fixed column on the right, matching the space the scene leaves it (js/stage.js). */
+@media (orientation: landscape) and (min-height: 521px) {
+  .panel { left: auto; transform: none; right: calc(max(10px, env(safe-area-inset-right)) + var(--safe));
+    top: calc(max(10px, env(safe-area-inset-top)) + 64px + var(--safe)); bottom: auto;
+    width: calc(min(46vw, 440px) - 10px); max-height: calc(100vh - 84px - 2 * var(--safe)); max-height: calc(100dvh - 84px - 2 * var(--safe)); }
+  .items { grid-template-columns: 1fr; }
+}
+/* Puzzles on an upright phone: a short panel under the puzzle. */
+@media (orientation: portrait) { body.side .panel { max-height: 40vh; max-height: 40dvh; } }
+
+/* A row of short choices (the drive's pace): side by side, so the road stays in view on phones. */
+.items.row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.items.row .opt { padding: .35em .45em; min-height: 0; }
+.items.row .opt .chips { display: none; }
+@media (orientation: landscape) and (min-height: 521px) { .items.row { grid-template-columns: 1fr; } .items.row .opt .chips { display: flex; } }

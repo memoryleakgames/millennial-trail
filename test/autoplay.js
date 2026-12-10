@@ -62,6 +62,12 @@
         /^Pack the/.test(ti) ? "pack" : /^Welcome/.test(ti) ? "arrive" : st === "street" ? "street" : st === "stop" ? "stop" : st === "mini" ? "mini" :
         (st === "room" && !ti) ? "event" : st === "end" ? "end" : null;
       if (o.shots && key && !shots[key]) { shots[key] = 1; await sleep(key === "drive" ? 500 : 250); await snap(o.shots + key); }
+      if (/^Pack the/.test(ti)) {
+        var pb = Array.prototype.slice.call(document.querySelectorAll("#pacts .btn"));
+        var auto = pb.filter(function (b) { return /for me/.test(b.textContent); })[0], done = pb.filter(function (b) { return /Done packing/.test(b.textContent); })[0];
+        if (auto && !window.__packed) { window.__packed = 1; auto.click(); } else if (done) { window.__packed = 0; done.click(); }
+        continue;
+      }
       if (MT.mini.active()) {
         if (/load shifts/.test(ti)) { var lo = Array.prototype.slice.call(document.querySelectorAll("#pitems .opt")); if (!lo.some(function (b) { return b.classList.contains("on"); })) lo.slice(0, 2).forEach(function (b) { b.click(); }); }
         var sk = Array.prototype.find.call(document.querySelectorAll("#pacts .btn:not([disabled])"), function (b) { return /neighbor|curb|Pay up|Let the rest/.test(b.textContent); });
@@ -72,7 +78,6 @@
       var acts = Array.prototype.slice.call(document.querySelectorAll("#pacts .btn:not([disabled])"));
       var go = acts.filter(function (b) { return b.classList.contains("go"); })[0];
       var opt = Array.prototype.slice.call(document.querySelectorAll("#pitems .opt:not([disabled])"));
-      if (/^Pack the/.test(ti)) { if (go) go.click(); else opt.filter(function (b) { return b.classList.contains("on"); }).slice(-1)[0].click(); continue; }
       if (opt.length) { opt[Math.floor(Math.random() * opt.length)].click(); continue; }
       if (go) { go.click(); continue; }
     }

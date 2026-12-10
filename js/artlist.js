@@ -22,13 +22,35 @@ MT.ART = {
 "h": 376,
 "src": "art/car-truck.webp",
 "w": 900,
-"wheels": []
+"wheels": [
+[
+0.283,
+0.93,
+0.14
+],
+[
+0.872,
+0.93,
+0.14
+]
+]
 },
 "car-van": {
 "h": 401,
 "src": "art/car-van.webp",
 "w": 900,
-"wheels": []
+"wheels": [
+[
+0.222,
+0.91,
+0.155
+],
+[
+0.767,
+0.91,
+0.155
+]
+]
 },
 "end-bedroom": {
 "h": 1080,
@@ -154,6 +176,66 @@ MT.ART = {
 "h": 1080,
 "src": "art/map.webp",
 "w": 1920
+},
+"mark-desert-1": {
+"h": 460,
+"src": "art/mark-desert-1.webp",
+"w": 270
+},
+"mark-desert-2": {
+"h": 460,
+"src": "art/mark-desert-2.webp",
+"w": 425
+},
+"mark-desert-3": {
+"h": 460,
+"src": "art/mark-desert-3.webp",
+"w": 583
+},
+"mark-hills-1": {
+"h": 460,
+"src": "art/mark-hills-1.webp",
+"w": 476
+},
+"mark-hills-2": {
+"h": 460,
+"src": "art/mark-hills-2.webp",
+"w": 957
+},
+"mark-hills-3": {
+"h": 460,
+"src": "art/mark-hills-3.webp",
+"w": 302
+},
+"mark-plains-1": {
+"h": 460,
+"src": "art/mark-plains-1.webp",
+"w": 323
+},
+"mark-plains-2": {
+"h": 460,
+"src": "art/mark-plains-2.webp",
+"w": 465
+},
+"mark-plains-3": {
+"h": 460,
+"src": "art/mark-plains-3.webp",
+"w": 583
+},
+"mark-south-1": {
+"h": 460,
+"src": "art/mark-south-1.webp",
+"w": 481
+},
+"mark-south-2": {
+"h": 460,
+"src": "art/mark-south-2.webp",
+"w": 561
+},
+"mark-south-3": {
+"h": 460,
+"src": "art/mark-south-3.webp",
+"w": 255
 },
 "pet-cat": {
 "h": 360,

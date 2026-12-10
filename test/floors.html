@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Millennial Trail: mark the floors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 Rubik, system-ui, sans-serif; background: #FAF7F0; color: #1E2328; }
+  header { background: #4C5966; color: #FAF7F0; padding: 14px 20px; border-bottom: 3px solid #000; }
+  h1 { margin: 0; font-weight: 800; font-size: 22px; }
+  header p { margin: 4px 0 0; max-width: 70ch; }
+  main { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 16px; }
+  nav { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 140px); overflow: auto; padding: 0 8px 8px 0; }
+  button { font: 700 15px Rubik, sans-serif; border: 3px solid #000; background: #fff; padding: 7px 10px; box-shadow: 4px 4px 0 #000; cursor: pointer; text-align: left; }
+  button:focus-visible { outline: 3px solid #3DA5F4; outline-offset: 2px; }
+  button.on { background: #FFC845; }
+  button.done::after { content: " ✓"; color: #1D6831; }
+  .stage { position: relative; border: 3px solid #000; box-shadow: 5px 5px 0 #000; background: #2C343D; touch-action: none; }
+  canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+  .bar button { text-align: center; }
+  .go { background: #22AA3A; }
+  textarea { width: 100%; height: 90px; margin-top: 12px; font: 13px ui-monospace, monospace; border: 3px solid #000; padding: 8px; }
+  #msg { font-weight: 500; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } nav { flex-direction: row; flex-wrap: wrap; max-height: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mark the floors</h1>
+  <p>For each room, drag a box over the empty floor where people can stand: the top edge where the clear floor starts,
+     the bottom edge near the front. The ghost figures show how big people will be. When you're done, press
+     “Copy for Claude” and paste it into the chat.</p>
+</header>
+<main>
+  <nav id="list"></nav>
+  <section>
+    <div class="stage"><canvas id="cv" width="1920" height="1080"></canvas></div>
+    <div class="bar">
+      <button id="prev">◀ Previous</button><button id="next">Next ▶</button>
+      <button id="reset">Use the default for this room</button>
+      <button id="copy" class="go">Copy for Claude</button>
+      <span id="msg"></span>
+    </div>
+    <textarea id="out" readonly aria-label="Floor marks to paste into the chat"></textarea>
+  </section>
+</main>
+<script src="../js/artlist.js"></script>
+<script>
+(function () {
+  "use strict";
+  // Same camera as the game (js/stage.js): a 170 cm person standing at y is personAt(y) px tall in the 1920x1080 scene.
+  function personAt(y) { return 0.66 * 810 * (y - 476) / (950 - 476); }
+  var DEF = [0.14, 0.73, 0.86, 0.87];
+  var KEY = "ml.mt.floors";
+  var marks = {}; try { marks = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  var rooms = Object.keys(window.MT && MT.ART || {}).filter(function (k) { return k.indexOf("room-") === 0; }).sort();
+  var cv = document.getElementById("cv"), cx = cv.getContext("2d"), cur = 0, im = new Image(), drag = null;
+  var list = document.getElementById("list");
+  rooms.forEach(function (k, i) {
+    var b = document.createElement("button"); b.textContent = k.slice(5); b.onclick = function () { show(i); }; list.appendChild(b);
+  });
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch (e) {} out(); }
+  function out() {
+    var o = {}; Object.keys(marks).sort().forEach(function (k) { o[k] = marks[k].map(function (v) { return Math.round(v * 1000) / 1000; }); });
+    document.getElementById("out").value = "Millennial Trail floor marks: " + JSON.stringify(o);
+    Array.prototype.forEach.call(list.children, function (b, i) { b.className = (i === cur ? "on " : "") + (marks[rooms[i].slice(5)] ? "done" : ""); });
+  }
+  function show(i) { cur = (i + rooms.length) % rooms.length; im.onload = draw; im.src = "../" + MT.ART[rooms[cur]].src; out(); }
+  function box() { return marks[rooms[cur].slice(5)] || DEF; }
+  function ghost(x, y, op) {
+    var h = personAt(y), w = h * 0.36;
+    cx.save(); cx.globalAlpha = op; cx.fillStyle = "#FFC845"; cx.strokeStyle = "#000"; cx.lineWidth = 3;
+    cx.beginPath(); cx.ellipse(x, y - h + w * 0.42, w * 0.42, w * 0.46, 0, 0, 7); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.roundRect(x - w / 2, y - h + w * 0.9, w, h - w * 0.9, w * 0.2); cx.fill(); cx.stroke();
+    cx.restore();
+  }
+  function draw() {
+    cx.drawImage(im, 0, 0, 1920, 1080);
+    var b = drag ? [Math.min(drag.x0, drag.x1) / 1920, Math.min(drag.y0, drag.y1) / 1080, Math.max(drag.x0, drag.x1) / 1920, Math.max(drag.y0, drag.y1) / 1080] : box();
+    var x0 = b[0] * 1920, y0 = b[1] * 1080, x1 = b[2] * 1920, y1 = b[3] * 1080;
+    cx.fillStyle = "rgba(34,170,58,.25)"; cx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    cx.strokeStyle = "#22AA3A"; cx.lineWidth = 6; cx.setLineDash([18, 10]); cx.strokeRect(x0, y0, x1 - x0, y1 - y0); cx.setLineDash([]);
+    // where things will stand: the plant row at the back, people in the middle, the pet in front
+    var d = y1 - y0, ya = y0 + d * 0.62;
+    [0.2, 0.5, 0.8].forEach(function (f) { ghost(x0 + (x1 - x0) * f, ya, 0.75); });
+    cx.fillStyle = "#FAF7F0"; cx.font = "800 34px Rubik, sans-serif"; cx.fillText(rooms[cur].slice(5) + (marks[rooms[cur].slice(5)] ? "  (marked)" : "  (default)"), 30, 56);
+  }
+  function at(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 1920, y: (e.clientY - r.top) / r.height * 1080 }; }
+  cv.addEventListener("pointerdown", function (e) { var p = at(e); drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; cv.setPointerCapture(e.pointerId); draw(); });
+  cv.addEventListener("pointermove", function (e) { if (!drag) return; var p = at(e); drag.x1 = p.x; drag.y1 = p.y; draw(); });
+  cv.addEventListener("pointerup", function () {
+    if (!drag) return;
+    var w = Math.abs(drag.x1 - drag.x0), h = Math.abs(drag.y1 - drag.y0);
+    if (w > 60 && h > 20) marks[rooms[cur].slice(5)] = [Math.min(drag.x0, drag.x1) / 1920, Math.min(drag.y0, drag.y1) / 1080, Math.max(drag.x0, drag.x1) / 1920, Math.max(drag.y0, drag.y1) / 1080];
+    drag = null; save(); draw();
+  });
+  document.getElementById("prev").onclick = function () { show(cur - 1); };
+  document.getElementById("next").onclick = function () { show(cur + 1); };
+  document.getElementById("reset").onclick = function () { delete marks[rooms[cur].slice(5)]; save(); draw(); };
+  document.getElementById("copy").onclick = function () {
+    var t = document.getElementById("out"); t.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { msg("Copied. Paste it into the chat."); }, function () { document.execCommand("copy"); msg("Copied (or select the box below and copy it)."); });
+  };
+  function msg(t) { document.getElementById("msg").textContent = t; }
+  addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1); });
+  if (rooms.length) show(0); else msg("No room art found.");
+})();
+</script>
+</body>
+</html>

@@ -38,7 +38,46 @@ def scene(f, key, q=78):
     im = Image.open(f).convert("RGB").resize((1920, 1080), Image.LANCZOS)
     save(im, key, q)
 
-SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460}
+SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460, "potted": 520}
+
+def find_wheels(im):
+    """Wheel centers and size in a side-view vehicle: the two widest runs of dark tire columns near the bottom.
+    Returns [x, y, d] per wheel as fractions: center x of the width, center y of the height, diameter of the width."""
+    a = np.array(im).astype(int); H, W = a.shape[:2]
+    dark = (a[..., :3].mean(2) < 75) & (a[..., 3] > 200)
+    reg = dark[int(H * 0.6):]; on = reg.sum(0) > reg.shape[0] * 0.25
+    runs, st = [], None
+    for x in range(W):
+        if on[x] and st is None: st = x
+        if (not on[x] or x == W - 1) and st is not None: runs.append((st, x)); st = None
+    runs = sorted(sorted([r for r in runs if r[1] - r[0] > W * 0.05], key=lambda r: r[0] - r[1])[:2])
+    out = []
+    for x0, x1 in runs:
+        r = (x1 - x0) / 2; ys = np.where(dark[:, x0:x1].any(1))[0]
+        out.append([round((x0 + x1) / 2 / W, 4), round(float(ys.max() - r) / H, 4), round(2 * r / W, 4)])
+    return out
+
+def table_span(im):
+    """Where a table's legs stand (bottom 6% of the picture), as [left, right] fractions of the width."""
+    a = np.array(im.split()[-1]); H = a.shape[0]
+    xs = np.where((a[int(H * 0.94):] > 128).any(0))[0]
+    return [round(xs.min() / a.shape[1], 4), round((xs.max() + 1) / a.shape[1], 4)]
+
+def face_blend(base, var):
+    """A face frame (blink, happy, tired) is the base puppet with only the changed head pasted in, feathered,
+    so swapping frames never makes the body shimmer."""
+    from PIL import ImageFilter
+    b = np.array(base).astype(int); v = np.array(var.resize(base.size, Image.LANCZOS)).astype(int)
+    d = np.abs(b[..., :3] - v[..., :3]).sum(2) > 45
+    ys = np.where((b[..., 3] > 128).any(1))[0]; top, bot = ys.min(), ys.max()
+    d[int(top + (bot - top) * 0.3):] = False          # the head only
+    m = Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(6))
+    out = base.copy(); out.paste(var.resize(base.size, Image.LANCZOS), (0, 0), m)
+    out.putalpha(base.split()[-1])
+    return out
+
+import re
+FACE = re.compile(r"^pup-(.+?)-(blink|happy|tired)$")
 for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
     n = name_of(f)
     if n.startswith(("x_", "b1", "b2", "old")): continue
@@ -64,8 +103,13 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
             frac = grey.mean(axis=1); rr = np.where(frac > 0.5)[0]
             if len(rr): extra = dict(roadTop=round(rr.min() / strip.height, 3), roadBot=round((rr.max() + 1) / strip.height, 3))
         save(strip, n, 80, **extra)
-    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "cab-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-")) or n in ("wheel", "toptruck", "stereo", "topcouch"):
-        im = crop_alpha(Image.open(f).convert("RGBA"))
+    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "cab-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-")) or n in ("toptruck", "stereo", "topcouch"):
+        src = Image.open(f).convert("RGBA")
+        fm = FACE.match(n)
+        if fm:
+            bf = os.path.join(RAW, "pup-" + fm.group(1) + ".png")
+            if os.path.exists(bf): src = face_blend(Image.open(bf).convert("RGBA"), src)
+        im = crop_alpha(src)
         kind = n.split("-")[0]
         if kind in SPRITE_H: h = SPRITE_H[kind]; w = round(im.width * h / im.height)
         elif kind in ("toplong", "toptruck"): w = 560; h = round(im.height * w / im.width)
@@ -76,18 +120,22 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
         elif n == "wheel": w = h = 160
         else:
             s = 420 / max(im.width, im.height); w, h = round(im.width * s), round(im.height * s)
-        save(im.resize((w, h), Image.LANCZOS), n, 82)
+        im = im.resize((w, h), Image.LANCZOS); extra = {}
+        if kind in ("car", "cab"): extra["wheels"] = find_wheels(im)
+        if kind == "potted": extra["legs"] = table_span(im)
+        save(im, n, 82, **extra)
 
-# Hand-measured details that the code needs (wheel centers and radius as fractions of the car body).
-WHEELS = {"car-hatch": [[0.18, 0.925, 0.148], [0.803, 0.925, 0.148]], "car-truck": [[0.283, 0.93, 0.14], [0.872, 0.93, 0.14]], "car-van": [[0.222, 0.91, 0.155], [0.767, 0.91, 0.155]]}
-for k, v in WHEELS.items():
-    if k in meta: meta[k]["wheels"] = v
-# The same vehicles with the player driving: edits of the car art, so the wheels sit in the same places.
+# A vehicle with the player driving is an edit of the plain one, so if a wheel wasn't found cleanly there, use the plain one's.
 for k in list(meta):
-    if k.startswith("cab-"): meta[k]["wheels"] = WHEELS["car-" + k.split("-")[1]]
+    if k.startswith("cab-"):
+        w, base = meta[k].get("wheels") or [], (meta.get("car-" + k.split("-")[1]) or {}).get("wheels")
+        if base and (len(w) != 2 or abs(w[0][2] - w[1][2]) > 0.15 * max(w[0][2], w[1][2])): meta[k]["wheels"] = base
 # The empty apartment is the art test room, used as it is.
 js = "/* Generated by tools/art.py: the art that exists. Anything missing is drawn as a cardboard placeholder. */\n" \
      "window.MT = window.MT || {};\nMT.ART = " + json.dumps(meta, indent=0, sort_keys=True) + ";\n"
 open(os.path.join("js", "artlist.js"), "w", encoding="utf-8").write(js)
+# Drop art left over from earlier builds that no raw image makes any more.
+for p in glob.glob(os.path.join(OUT, "*.webp")):
+    if name_of(p) not in meta: os.remove(p)
 tot = sum(os.path.getsize(os.path.join(OUT, k + ".webp")) for k in meta)
 print(len(meta), "images,", round(tot / 1e6, 1), "MB")

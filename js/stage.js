@@ -117,20 +117,29 @@
     g.addColorStop(0, "rgba(25,15,8," + (0.62 * (k || 1)) + ")"); g.addColorStop(0.35, "rgba(25,15,8," + (0.38 * (k || 1)) + ")"); g.addColorStop(1, "rgba(25,15,8,0)");
     cx.save(); cx.translate(x, cy); cx.scale(1, ry / rx); cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, rx, 0, 7); cx.fill(); cx.restore();
   }
-  function puppet(look, x, floor, hgt, face, bob, dim) {
-    var key = "pup-" + look;
-    var a = (MT.ART || {})[key];
-    var i = img(key);
+  // The cast's frames: everyone ages with the chapters (22, 26 and 30 looks), the player wears a mood
+  // (happy after good news, tired when sanity runs low) and everybody blinks now and then. Every frame is
+  // the same pose and outline, so swapping them never jumps. Missing frames fall back to the plain puppet.
+  var cast = { chapter: 1, you: null, mood: null, until: 0 };
+  function frameOf(look, ph, mood) {
+    var A = MT.ART || {}, base = "pup-" + look, ag = cast.chapter >= 3 ? "-30" : cast.chapter === 2 ? "-26" : "";
+    if (ag && A[base + ag]) base += ag;
+    var m = !reduced() && ((t + ph * 1.37) % 4.3) < 0.14 ? "blink" : mood;
+    return m && A[base + "-" + m] ? base + "-" + m : base;
+  }
+  function puppet(look, x, floor, hgt, face, bob, dim, mood) {
     var ph = (bob || 0) * 1.7;
-    var breathe = reduced() ? 0 : Math.sin(t * 1.9 + ph) * 0.011;           // chest rises and falls
-    var sway = reduced() ? 0 : Math.sin(t * 0.55 + ph) * 0.018 + Math.sin(t * 1.3 + ph) * 0.004;  // weight shifts foot to foot
+    if (mood === undefined && look === cast.you) mood = cast.until > Date.now() ? "happy" : cast.mood;
+    var key = frameOf(look, bob || 0, mood), a = (MT.ART || {})[key], i = img(key);
+    if (!i) { key = "pup-" + look; a = (MT.ART || {})[key]; i = img(key); }
+    // A slow weight shift from the ankles (the soles stay planted); no squash and stretch.
+    var sway = reduced() ? 0 : Math.sin(t * 0.55 + ph) * 0.012 + Math.sin(t * 1.3 + ph) * 0.003;
     if (i) {
       var w = hgt * (a.w / a.h);
       ground(x, floor, w * 0.5);
-      // Sway leans from the ankles, so the soles stay planted.
       cx.save(); cx.translate(x, floor); cx.rotate(sway);
       if (dim) cx.filter = "brightness(0.72) saturate(0.7)";
-      cx.scale(face < 0 ? -(1 - breathe * 0.4) : 1 - breathe * 0.4, 1 + breathe);
+      if (face < 0) cx.scale(-1, 1);
       cx.drawImage(i, -w / 2, -hgt, w, hgt); cx.restore();
       return;
     }
@@ -168,22 +177,21 @@
     cx.fillStyle = st === "ok" ? "#3E8A3A" : st === "meh" ? "#8A9A3A" : "#9A7A3A";
     for (var k = 0; k < 5; k++) { cx.beginPath(); cx.ellipse(x + (k - 2) * hgt * 0.12, floor - hgt * (0.55 + (k % 2) * 0.15), hgt * 0.09, hgt * 0.22, (k - 2) * 0.4, 0, 7); cx.fill(); }
   }
-  // The plant always lives on a little side table, and the fish in a bowl on one; dogs and cats get a bed.
-  // That way they belong to the room instead of standing on the floor like props.
-  function sideTable(x, floor) {
-    var a = (MT.ART || {})["prop-sidetable"], i = img("prop-sidetable"), th = 150, tw = a ? th * a.w / a.h : 200;
-    if (i) { ground(x, floor, tw * 0.5, 0.7); cx.drawImage(i, x - tw / 2, floor - th, tw, th); }
-    else { cardboard(x - tw / 2, floor - th, tw, th, CARD_L); }
-    return floor - th + 6;
+  // The plant, and the fish's bowl, come with their own little side table in one picture, so the pot always
+  // sits on the tabletop. Sized by the table (45 cm across the legs); k is pixels per cm at that spot.
+  function potted(key, x, floor, k) {
+    var a = (MT.ART || {})[key], i = img(key);
+    if (!i) return 45 * k;
+    var lg = a.legs || [0.1, 0.9], w = 55 * k / (lg[1] - lg[0]), h = w * a.h / a.w;
+    ground(x, floor, 55 * k * 0.6, 0.7);
+    cx.drawImage(i, x - w * (lg[0] + lg[1]) / 2, floor - h, w, h);
+    return w;
   }
-  function potted(p, x, floor) { plant(p.kind, x, sideTable(x, floor), 190, p.health); }
-  function fishbowl(x, floor) {
-    var top = sideTable(x, floor), a = (MT.ART || {})["prop-fishbowl"], i = img("prop-fishbowl"), h = 120, w = a ? h * a.w / a.h : 140;
-    if (i) cx.drawImage(i, x - w / 2, top - h, w, h); else critter("fish", x, top, 110);
-  }
-  function petBed(kind, x, floor) {
-    var key = "petbed-" + kind, a = (MT.ART || {})[key], i = img(key), h = 140, w = a ? h * a.w / a.h : 220;
-    if (i) { ground(x, floor, w * 0.5, 0.8); cx.drawImage(i, x - w / 2, floor - h, w, h); } else critter(kind, x, floor, 140);
+  function plantKey(p) { var k = "potted-" + p.kind + (p.health > 40 ? "" : "-sad"); return (MT.ART || {})[k] ? k : "potted-" + p.kind; }
+  function petBed(kind, x, floor, k) {
+    var key = "petbed-" + kind, a = (MT.ART || {})[key], i = img(key), w = 62 * k, h = a ? w * a.h / a.w : w * 0.6;
+    if (i) { ground(x, floor, w * 0.5, 0.8); cx.drawImage(i, x - w / 2, floor - h, w, h); } else critter(kind, x, floor, h);
+    return w;
   }
   function item(id, x, floor, hgt, wall) {
     var key = "item-" + id, a = (MT.ART || {})[key], i = img(key);
@@ -242,49 +250,51 @@
       cx.strokeStyle = "#7A5A36"; cx.lineWidth = 14; cx.strokeRect(110, 90, W - 220, H - 180);
       label(scene.title || "", W / 2, 160, 40, "#7A5A36", "center", 800);
     });
-    var floor = scene.floor || 910, L = layout(key, scene);
-    if (scene.items && scene.items.length) roomItems(scene.items, floor);
-    if (scene.plant) potted(scene.plant, W * L.plant, floor - 4);
-    if (scene.pet === "fish") fishbowl(W * L.pet, floor - 4);
+    var L = layout(key, scene);
+    if (scene.items && scene.items.length) roomItems(scene.items, key);
+    if (scene.plant) potted(plantKey(scene.plant), L.plant[0], L.plant[1], L.plant[2]);
+    if (scene.pet === "fish") potted("potted-fish", L.pet[0], L.pet[1], L.pet[2]);
     if (scene.pick) hots = [];
     (scene.actors || []).forEach(function (a, n) {
-      var hh = a.h || 520, x = W * L.actors[n];
-      puppet(a.look, x, floor, hh, a.face || (L.actors[n] < L.mid ? 1 : -1), n, scene.pick && scene.sel !== n);
+      var p = L.actors[n], hh = p[2] * 170, x = p[0];
+      puppet(a.look, x, p[1], hh, a.face || (x < L.mid * W ? 1 : -1), n, scene.pick && scene.sel !== n, a.mood);
       if (scene.pick) {
-        hots.push({ x: x - 150, y: floor - hh - 20, w: 300, h: hh + 40, id: n });
-        if (scene.sel === n) tag(a.name || "", x, floor - hh - 50, 34, "#FFC845");
+        hots.push({ x: x - hh * 0.3, y: p[1] - hh - 20, w: hh * 0.6, h: hh + 40, id: n });
+        if (scene.sel === n) tag(a.name || "", x, p[1] - hh - 50, 34, "#FFC845");
       }
     });
-    // The pet sits a step in front of everyone, so it never hides behind (or floats on) the furniture.
-    if (scene.pet && scene.pet !== "fish") petBed(scene.pet, W * L.pet, floor + 40);
+    if (scene.pet && scene.pet !== "fish") petBed(scene.pet, L.pet[0], L.pet[1], L.pet[2]);
     if (scene.sel != null && hots.length && !scene.pick) selBox(hots[scene.sel]);
   };
 
-  // The clear stretch of floor in each room picture, as fractions of the width (measured at the feet line).
-  // People, the pet and the plant are laid out inside it; anything outside is furniture.
-  var SPOTS = {
-    "home-hometown": [0.36, 0.72], "home-collegeville": [0.43, 0.71], "home-brickport": [0.42, 0.71], "home-twangville": [0.32, 0.9],
-    "home-rustwater": [0.38, 0.64], "home-sunsprawl": [0.42, 0.9], "home-drywells": [0.44, 0.88],
-    "odd-hometown": [0.32, 0.61], "odd-collegeville": [0.35, 0.67], "odd-brickport": [0.45, 0.75], "odd-twangville": [0.22, 0.57],
-    "odd-rustwater": [0.32, 0.62], "odd-sunsprawl": [0.15, 0.75], "odd-drywells": [0.22, 0.58],
-    "work-office": [0.4, 0.8], "work-counter": [0.46, 0.88], "hang-bar": [0.46, 0.88],
-    "empty-apartment": [0.33, 0.69], "empty-house": [0.33, 0.69], "empty-loft": [0.33, 0.69]
-  };
-  // Left to right: the plant, the people, the pet. Widths are in shares of the span; a crowded span
-  // squeezes everyone together rather than spilling onto the bed.
+  // The rooms are built with furniture only along the walls; the front of the floor is an empty stage.
+  // FLOORS gives that stage per room as [left, back, right, front], fractions of the scene (test/floors.html
+  // marks them by eye). The room sets share one camera: the horizon sits at y 476 and the open front of the box
+  // is 810 px tall at y 950, so a 170 cm person standing at y is personAt(y) px tall.
+  var FLOORS = { _: [0.14, 0.73, 0.86, 0.87] };
+  function personAt(y) { return 0.66 * 810 * (y - 476) / (950 - 476); }
+  // Two rows: the plant (on its table) and the people, then the pet a step in front. Left to right in that order,
+  // with even gaps; if it gets crowded, the plant tucks in behind the people (it stands a step behind them) and
+  // the gaps shrink, but people never overlap each other or the pet.
   function layout(key, sc) {
-    var sp0 = sc.spot || SPOTS[key] || [0.25, 0.75], sp = [sp0[0] + 0.015, sp0[1] - 0.015], acts = sc.actors || [], parts = [];
-    if (sc.plant) parts.push(["plant", 0.1]);
-    acts.forEach(function (a, n) { parts.push(["a" + n, 0.11]); });
-    if (sc.pet) parts.push(["pet", sc.pet === "fish" ? 0.1 : 0.12]);
-    var need = parts.reduce(function (t, p) { return t + p[1]; }, 0), room = sp[1] - sp[0];
-    var k = Math.min(1, room / Math.max(need, 0.01)), gap = need * k < room ? (room - need * k) / (parts.length + 1) : 0;
-    var x = sp[0] + gap, out = { actors: [], mid: (sp[0] + sp[1]) / 2 };
+    var f = sc.spot || FLOORS[key] || FLOORS._, x0 = f[0] * W, x1 = f[2] * W, yb = f[1] * H, yf = f[3] * H, d = yf - yb;
+    var rows = { plant: yb + d * 0.55, a: yb + d * 0.62, pet: yb + d * 0.96 };
+    var acts = sc.actors || [], parts = [], A = MT.ART || {};
+    function kAt(y) { return personAt(y) / 170; }
+    if (sc.plant) { var pa = A[plantKey(sc.plant)] || { w: 1, h: 1, legs: [0, 1] }; parts.push({ id: "plant", y: rows.plant, w: 55 * kAt(rows.plant) / ((pa.legs || [0, 1])[1] - (pa.legs || [0, 1])[0]) * 0.8 }); }
+    acts.forEach(function (a, n) { var pp = A["pup-" + a.look] || { w: 0.5, h: 1 }; parts.push({ id: n, y: rows.a, w: personAt(rows.a) * pp.w / pp.h * 0.85 }); });
+    if (sc.pet) { var py = sc.pet === "fish" ? rows.plant : rows.pet; parts.push({ id: "pet", y: py, w: (sc.pet === "fish" ? 60 : 62) * kAt(py) }); }
+    var sum = parts.reduce(function (s2, p) { return s2 + p.w; }, 0), room = x1 - x0;
+    if (sum > room && sc.plant) { sum -= parts[0].w; parts[0].tuck = true; }
+    var gap = Math.max(0, (room - sum) / (parts.length + 1)), x = x0 + gap, out = { actors: [] };
     parts.forEach(function (p) {
-      var c = x + p[1] * k / 2; x += p[1] * k + gap;
-      if (p[0] === "plant") out.plant = c; else if (p[0] === "pet") out.pet = c; else out.actors[+p[0].slice(1)] = c;
+      var c;
+      if (p.tuck) c = x0 + p.w / 2;
+      else { c = x + p.w / 2; x += p.w + gap; }
+      var e = [c, p.y, kAt(p.y)];
+      if (p.id === "plant") out.plant = e; else if (p.id === "pet") out.pet = e; else out.actors[p.id] = e;
     });
-    if (acts.length) out.mid = acts.length > 1 ? (out.actors[0] + out.actors[acts.length - 1]) / 2 : out.actors[0] + (out.pet != null ? 0.01 : 0);
+    out.mid = acts.length ? (out.actors[0][0] + out.actors[acts.length - 1][0]) / 2 / W : (f[0] + f[2]) / 2;
     return out;
   }
 
@@ -296,19 +306,19 @@
     airfryer: [0, "h", 38], desk: [0, "h", 105], poster: [1, "h", 75], beanbag: [0, "w", 90], espresso: [0, "h", 38],
     dresser: [0, "h", 105], yogamat: [0, "w", 65], knife: [1, "w", 32], ficus: [0, "h", 150]
   };
-  function roomItems(list, floor) {
-    var back = floor - 70, k = 3.06 * 0.8, wallY = floor - 300;
+  // Unpacked things stand along the back wall, behind everyone, sized for that depth.
+  function roomItems(list, key) {
+    var f = FLOORS[key] || FLOORS._, back = f[1] * H - 40, k = personAt(back) / 170, wallY = back - 260 * k / 2.4;
     var A = MT.ART || {};
     function size(id) { var p = PLACE[id] || [0, "h", 60], a = A["item-" + id] || { w: 1, h: 1 }; var h = p[1] === "h" ? p[2] * k : p[2] * k * a.h / a.w; return { h: h, w: h * a.w / a.h, wall: p[0] }; }
     var floorL = [], wallL = [];
     list.forEach(function (id) { var z = size(id); z.id = id; (z.wall ? wallL : floorL).push(z); });
-    // Floor things fill from both sides toward the middle, keeping the middle clear for people.
-    var lx = W * 0.19, rx = W * 0.81;
+    var lx = W * 0.3, rx = W * 0.7;
     floorL.forEach(function (z, n) {
-      if (n % 2 === 0) { if (lx + z.w > W * 0.42) return; item(z.id, lx + z.w / 2, back, z.h); lx += z.w + 14; }
-      else { if (rx - z.w < W * 0.58) return; item(z.id, rx - z.w / 2, back, z.h); rx -= z.w + 14; }
+      if (n % 2 === 0) { if (lx + z.w > rx) return; item(z.id, lx + z.w / 2, back, z.h); lx += z.w + 10; }
+      else { if (rx - z.w < lx) return; item(z.id, rx - z.w / 2, back, z.h); rx -= z.w + 10; }
     });
-    wallL.forEach(function (z, n) { item(z.id, W * (0.3 + n * 0.4), wallY + z.h / 2, z.h, true); });
+    wallL.forEach(function (z, n) { item(z.id, W * (0.38 + n * 0.24), wallY, z.h, true); });
   }
 
   draw.stop = function () {
@@ -348,29 +358,31 @@
   }
   function car(x, roadY, len, kind) {
     if (MT.ART && !MT.ART["car-" + (kind || "hatch")]) kind = "hatch";   // shipping pods: you still drive your own car
-    // With the player driving, use the version of the art with them at the wheel (far side: American cars are left-hand drive).
     // True to size: a box truck is about 1.6 hatchbacks long, a camper van a bit longer than a hatch.
     len *= ({ truck: 1.6, van: 1.12 })[kind] || 1;
+    // With the player driving, use the version of the art with them at the wheel (far side: American cars are left-hand drive).
     var key = "car-" + (kind || "hatch"), drv = scene.driver && "cab-" + (kind || "hatch") + "-" + scene.driver;
     if (drv && (MT.ART || {})[drv]) key = drv;
     var a = (MT.ART || {})[key], i = img(key);
-    var bounce = reduced() ? 0 : Math.sin(t * 13) * 2.5 * (scene.speed || 1);
-    var hgt = len * (a ? a.h / a.w : 0.42);
-    var spin = (scene.dist || 0) / 40;
-    var wheels = a ? (a.wheels || []) : [[0.2, 0.86, 0.17], [0.8, 0.86, 0.17]];
-    var top = roadY - hgt;
-    if (wheels.length) { var w0 = wheels[0]; top = roadY - (w0[1] * hgt + w0[2] * len / 2); }
-    cx.fillStyle = "rgba(0,0,0,.22)"; cx.beginPath(); cx.ellipse(x, roadY, len * 0.46, 10, 0, 0, 7); cx.fill();
-    // Wheels go behind the body, so they show through the empty wheel wells and the arches overlap their tops.
-    wheels.forEach(function (w) {
-      var wx = x - len / 2 + w[0] * len, wy = top + w[1] * hgt, r = w[2] * len / 2 * 0.94;
-      var wi = img("wheel");
-      cx.save(); cx.translate(wx, wy); cx.rotate(spin);
-      if (wi) cx.drawImage(wi, -r, -r, r * 2, r * 2);
-      else { cx.fillStyle = "#1E1E1E"; cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.fill(); cx.fillStyle = "#BBB"; cx.fillRect(-r * 0.5, -r * 0.1, r, r * 0.2); }
-      cx.restore();
-    });
-    if (i) { cx.drawImage(i, x - len / 2, top + bounce, len, hgt); return; }
+    var hgt = len * (a ? a.h / a.w : 0.42), wh = (a && a.wheels) || [];
+    var low = wh.length ? Math.max.apply(null, wh.map(function (w) { return w[1] * hgt + w[2] * len / 2; })) : hgt;
+    var top = roadY - low, moving = (scene.speed || 0) > 0;
+    var bounce = reduced() || !moving ? 0 : Math.sin(t * 13) * 2 * scene.speed;
+    cx.fillStyle = "rgba(0,0,0,.28)"; cx.beginPath(); cx.ellipse(x, roadY - 2, len * 0.47, 11, 0, 0, 7); cx.fill();
+    if (i) {
+      cx.drawImage(i, x - len / 2, top + bounce, len, hgt);   // the body rides its springs a little
+      // The wheels stay on the road and turn: each is cut out of the same picture and spun in place.
+      var sc2 = i.naturalWidth / a.w;
+      if (moving && !reduced()) wh.forEach(function (w) {
+        var wx = x - len / 2 + w[0] * len, wy = top + w[1] * hgt, r = w[2] * len / 2 * 0.97;
+        var ix = w[0] * a.w * sc2, iy = w[1] * a.h * sc2, ir = w[2] * a.w / 2 * 0.97 * sc2;
+        cx.save(); cx.beginPath(); cx.arc(wx, wy, r, 0, 7); cx.clip();
+        cx.translate(wx, wy); cx.rotate((scene.dist || 0) / (r * 0.6));
+        cx.drawImage(i, ix - ir, iy - ir, ir * 2, ir * 2, -r, -r, r * 2, r * 2);
+        cx.restore();
+      });
+      return;
+    }
     var y = top + bounce;
     cx.fillStyle = kind === "truck" ? "#E8E2D2" : kind === "van" ? "#E0A33A" : "#9DB59A";
     cx.beginPath(); cx.roundRect(x - len / 2, y + hgt * 0.3, len, hgt * 0.5, 14); cx.fill();
@@ -611,6 +623,8 @@
     W: W, H: H,
     init: function (canvas) { cv = canvas; cx = cv.getContext("2d"); resize(); addEventListener("resize", resize); },
     set: function (s) { if (s !== scene) age = 0; scene = s; hots = []; return s; },
+    cast: function (o) { for (var k in o) cast[k] = o[k]; },
+    floors: FLOORS,
     get scene() { return scene; },
     frame: frame, hit: hit, toScene: toScene, img: img, preload: preload, preloadAll: preloadAll,
     get loading() { return curtain > 0; },

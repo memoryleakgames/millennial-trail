@@ -166,6 +166,7 @@
   function hud() {
     var r = run(); if (!r) { $("hud").hidden = true; return; }
     $("hud").hidden = false;
+    MT.stage.cast({ chapter: r.chapter, you: r.you.look, mood: r.sanity < 30 ? "tired" : null });
     $("where").textContent = "Age " + r.age + " · " + MT.CITIES[r.city].name;
     var m = $("mmoney"); m.querySelector("i").textContent = money(r.money).replace("$", ""); m.classList.toggle("neg", r.money < 0);
     m.querySelector("b").textContent = r.money < 0 ? "−$" : "$";
@@ -221,6 +222,7 @@
     return c;
   }
   function apply(fx) {
+    if (fx.sanity >= 3) MT.stage.cast({ until: Date.now() + 2600 });   // a grin after good news
     var r = run(), notes = [];
     if (fx.money) r.money += fx.money;
     if (fx.sanity) r.sanity = clamp(r.sanity + fx.sanity, 0, 100);
@@ -408,6 +410,7 @@
   function cycle(n, i, dir) { return (i + dir + n) % n; }
 
   function setup() {
+    MT.stage.cast({ chapter: 1, you: null, mood: null });
     var r = {
       seed: (Math.random() * 1e9) | 0, rs: 0, chapter: 1, age: START_AGE, city: MT.START_CITY, phase: "live", season: 0,
       money: 600, sanity: 70, burnout: 0, car: 80, pay: MT.CITIES[MT.START_CITY].pay, vehicle: "hatch",

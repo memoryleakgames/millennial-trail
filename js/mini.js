@@ -237,15 +237,14 @@
       this.panel();
     },
     names: function () { return cur.people.concat(["Split it"]); },
-    panel: function (focus) {
-      var c = cur, names = this.names(), left = c.dishes.filter(function (d) { return d.who < 0; }).length;
+    // Everything happens on the table: drag a dish onto a coaster, or tap it to switch who pays. With keys or a
+    // controller, left and right pick a dish (then "Pay up"), and confirm switches who pays. The panel only tells the story.
+    panel: function () {
+      var c = cur, left = c.dishes.filter(function (d) { return d.who < 0; }).length;
       ctx.panel({ title: "Split the bill",
-        text: c.people[1] + " only had the side salad. " + c.people[2] + " had the steak and “one” cocktail. You had the pasta. Everyone picked at the fries and dessert. Drag each dish to whoever ate it, or tap it here to change who pays.",
-        items: c.dishes.map(function (d, i) {
-          return { label: d.n + " · $" + d.p, chips: [[d.who < 0 ? "nobody yet" : names[d.who], d.who < 0 ? "bad" : "good"]], onPick: function () { d.who = (d.who + 1) % 4; ctx.sfx.tick(); BILL.panel(i); } };
-        }),
+        text: c.people[1] + " only had the side salad. " + c.people[2] + " had the steak and “one” cocktail. You had the pasta. Everyone picked at the fries and dessert. Drag each dish to whoever ate it, or tap a dish to switch who pays.",
         actions: [{ label: left ? "Pay up (" + left + " left)" : "Pay up", go: true, disabled: left > 0, onClick: function () { BILL.done(); } }] });
-      if (focus != null) { var b = document.querySelectorAll("#pitems .opt")[focus]; if (b) b.focus({ preventScroll: true }); }
+      ctx.input.menu(null);
     },
     owes: function () { var o = [0, 0, 0]; cur.dishes.forEach(function (d) { if (d.who === 3) o = o.map(function (v) { return v + d.p / 3; }); else if (d.who >= 0) o[d.who] += d.p; }); return o; },
     done: function () {
@@ -254,7 +253,15 @@
       end({ fx: { money: -Math.round(mine), sanity: wrong ? -2 * wrong : 6 },
         text: (wrong ? "Close. " + c.people[1] + " squints at the receipt. You paid $" + Math.round(mine) + ". The group chat will discuss this." : "Perfect split. You paid $" + Math.round(mine) + ". " + c.people[1] + " looked at you like you'd saved their life.") + broke });
     },
-    update: function () {},
+    update: function (input) {
+      var c = cur, n = c.dishes.length, left = c.dishes.filter(function (d) { return d.who < 0; }).length;
+      if (input.pressed("right")) { c.sel = c.sel == null ? 0 : (c.sel + 1) % (n + 1); ctx.sfx.tick(); }
+      if (input.pressed("left")) { c.sel = c.sel == null ? 0 : (c.sel + n) % (n + 1); ctx.sfx.tick(); }
+      if (input.pressed("confirm") && c.sel != null) {
+        if (c.sel < n) { var d = c.dishes[c.sel]; d.who = (d.who + 1) % 4; ctx.sfx.box(); this.panel(); }
+        else if (!left) this.done();
+      }
+    },
     spot: function (i) { return { x: 760 + (i % 3) * 330, y: 280 + Math.floor(i / 3) * 290 }; },
     seat: function (k) { return { x: 700 + k * 310, y: 900 }; },
     onSeat: function (d) {
@@ -294,6 +301,11 @@
         sprite(cx, DISH_ART[d.n], p.x, p.y, sz, sz * a.h / a.w);
         if (d.who < 0) H.tag(d.n + " $" + d.p, p.x, p.y + 140, 24, "#FAF7F0");
       });
+      if (c.sel != null) {   // the keyboard / controller cursor
+        var q = c.sel < c.dishes.length ? (c.dishes[c.sel].who >= 0 ? self.onSeat(c.dishes[c.sel]) : self.spot(c.sel)) : null;
+        if (q) { var rr = c.dishes[c.sel].who >= 0 ? 72 : 135; cx.strokeStyle = "#FFC845"; cx.lineWidth = 8; cx.strokeRect(q.x - rr, q.y - rr, rr * 2, rr * 2); }
+        else H.tag(c.dishes.some(function (d) { return d.who < 0; }) ? "Give every dish to someone first" : "Press confirm to pay up", 1180, 1040, 30, "#FFC845");
+      }
       if (c.drag) { var dd = c.dishes[c.drag.i], da = art(DISH_ART[dd.n]); sprite(cx, DISH_ART[dd.n], c.drag.x, c.drag.y, 230, 230 * da.h / da.w); }
     },
     hitDish: function (p) {

@@ -70,7 +70,7 @@
       }
       if (MT.mini.active()) {
         if (/load shifts/.test(ti)) { var lo = Array.prototype.slice.call(document.querySelectorAll("#pitems .opt")); if (!lo.some(function (b) { return b.classList.contains("on"); })) lo.slice(0, 2).forEach(function (b) { b.click(); }); }
-        if (/Split the bill/.test(ti)) Array.prototype.forEach.call(document.querySelectorAll("#pitems .opt"), function (b) { if (/nobody yet/.test(b.textContent)) b.click(); });
+        if (/Split the bill/.test(ti)) { var bc = MT.mini._test.cur(); if (bc && bc.dishes) { bc.dishes.forEach(function (d) { if (d.who < 0) d.who = d.right; }); MT.mini._test.games().bill.panel(); } }
         window.__minis = (window.__minis || {}); window.__minis[ti.split(" ·")[0]] = 1;
         var sk = Array.prototype.find.call(document.querySelectorAll("#pacts .btn:not([disabled])"), function (b) { return /neighbor|curb|Pay up|Let the rest|Deal|Next buyer|Close up/.test(b.textContent); });
         if (sk) sk.click(); continue;

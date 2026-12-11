@@ -218,6 +218,21 @@
     totes: ["wiggle", "tick", "A tote bag full of tote bags. It's totes all the way down."],
     lanyard: ["wiggle", "tick", "You put it on. You feel mid-level."],
     options: ["wiggle", "cash", "You check the value. Still somewhere between $0 and $2 million."],
+    // Things from your teenage bedroom (easter eggs, js/data.js MT.DECOR).
+    "d-ship": ["wiggle", "tick", "The ship poster from your teenage bedroom. Mom mailed it to you. You didn't ask.", "There was room on that door for two. You will die on this hill."],
+    "d-coderain": ["wiggle", "tick", "You stare at the green code until you see a woman in a red dress. It's just the laundry.", "You took the blue pill. You're doing taxes."],
+    "d-milk": ["wiggle", "tick", "A poster of someone with a milk mustache. You're lactose intolerant now. Growing up is a scam."],
+    "d-boyband": ["notes", "strum", "You had a favorite. You still have a favorite.", "You used to kiss this poster goodnight. You hang it a little higher now."],
+    "d-baby": ["flicker", "strum", "The dancing baby. It's still dancing. It never stopped.", "The baby is dancing faster now. Don't make eye contact."],
+    "d-beanies": ["wiggle", "tick", "The tags are still on. They're your retirement plan. You check them like stocks."],
+    "d-trophies": ["wiggle", "star", "Eleventh place, soccer, 1997. Every trophy says you showed up. You did."],
+    "d-binder": ["wiggle", "tick", "Your trading card binder. The shiny one is still in the front. It's worth $3 now, and everything to you."],
+    "d-folder": ["wiggle", "tick", "A rainbow leopard folder with dolphins on it. Inside: a note folded into a triangle. You don't open it."],
+    "d-caps": ["wiggle", "tick", "Your milk caps and the metal slammer. You won these fair and square in fourth grade. Mostly."],
+    "d-floppy": ["wiggle", "tick", "Floppy disks. One says HOMEWORK. One says DO NOT OPEN. You can't open either. Nothing can."],
+    "d-wagon": ["glow", "tick", "You finally bought the old school computer you wanted as a kid. You died of dysentery in four minutes.", "The ox drowned fording the river. You have to start over. You've never been happier."],
+    "d-lan": ["glow", "tick", "Three computers from the LAN party. Somewhere in there is a game you never finished.", "You hear a modem screech in your head. Then nothing."],
+    "d-y2k": ["wiggle", "tick", "Mom sent you home with the Y2K supplies. The beans expire in 2003.", "You never know, Mom says. You know. It was fine."],
     _: ["wiggle", "tick", "Yep. That's yours."]
   };
   MT.TOUCH_PET = {

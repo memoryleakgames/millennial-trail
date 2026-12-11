@@ -66,7 +66,7 @@ Object.keys(MT.CITIES).forEach(function (c) {
     if (!e.c.some(function (x) { return p === "ask" ? x[1].partner : x[1].step; })) err(w, "no way on from " + p);
   });
 });
-Object.keys(MT.TOUCH).forEach(function (k) { if (k !== "_" && !MT.STUFF[k]) err("touch " + k, "not a thing you own"); MT.TOUCH[k].slice(2).forEach(function (s) { text("touch " + k, s); }); });
+Object.keys(MT.TOUCH).forEach(function (k) { var dec = MT.DECOR && (MT.DECOR.wall[k] || MT.DECOR.other[k]); if (k !== "_" && !MT.STUFF[k] && !dec) err("touch " + k, "not a thing you own"); MT.TOUCH[k].slice(2).forEach(function (s) { text("touch " + k, s); }); });
 [MT.TOUCH_PET, MT.TOUCH_FOLKS].forEach(function (T) { Object.keys(T).forEach(function (k) { T[k].forEach(function (s) { text("touch " + k, s, ["name"]); }); }); });
 
 var leanCount = {}, placeCount = {};
@@ -150,6 +150,11 @@ Object.keys(MT.CITIES).forEach(function (c) { if (!(MT.CITY_GAMES || {})[c]) war
 ["mini.js", "booths.js"].forEach(function (f) {
   (src[f].match(/"(?:[^"\\\n]|\\.)*"/g) || []).forEach(function (q) { var s = q.slice(1, -1); if (/ /.test(s)) text(f, s.replace(/ {2,}/g, " "), ["w"]); });
 });
+// Easter-egg pictures (js/data.js): every decor thing can be tapped, and every year range is in a life (ages 22 to 40).
+if (MT.DECOR) [MT.DECOR.wall, MT.DECOR.other, MT.PASSERS, MT.MARKS_ANY].forEach(function (T) { Object.keys(T).forEach(function (k) {
+  var y = T[k]; if (!(y[0] >= 18 && y[1] <= 60 && y[0] <= y[1])) err("easter egg " + k, "odd ages " + y.join("-"));
+  if ((T === MT.DECOR.wall || T === MT.DECOR.other) && !MT.TOUCH[k]) err("decor " + k, "nothing to say when tapped");
+}); });
 var chatN = 0;
 (function walk(o, w) {
   if (typeof o === "string") { chatN++; text(w, o, ["p", "f", "k"]); return; }

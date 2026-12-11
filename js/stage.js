@@ -488,12 +488,23 @@
     var dx = 40 + scene.date.at * 470 + 420 * 0.72;   // (the doors are laid out after this: 470 apart, 420 wide)
     puppet(scene.date.look, dx, (LANES[scene.city] || LANES._)[0] + 6, 226, -1, 3);
   }
+  function eraPasser() {
+    var age = MT.nowAge ? MT.nowAge() : 22, A = MT.ART || {};
+    var ok = Object.keys(MT.PASSERS || {}).filter(function (k) { return A[k] && MT.inYears(MT.PASSERS[k], age); });
+    return MT.pick ? MT.pick(ok, scene.city + age) : null;
+  }
   function streetLife() {
     var ln = LANES[scene.city] || LANES._;
-    if (reduced()) { passer("sprite-walker", W * 0.46, ln[0], 180, 1); datePerson(); return; }
+    var era = eraPasser(), eh = era && MT.PASSERS[era][2] === "still" ? 170 : 186;
+    if (reduced()) { passer("sprite-walker", W * 0.46, ln[0], 180, 1); if (era) passer(era, W * 0.78, ln[0] + 4, eh, 1); datePerson(); return; }
     var s = (String(scene.city).length * 0.37 + (scene.sel == null ? 0 : 0)) % 1, w = crossing(62, 10, s + 0.3), c = crossing(210, 17, s + 0.1);
     birds(4, 150, s);
     passer("sprite-walker", w, ln[0], 180, 1, Math.abs(Math.sin(t * 5)) * 4);
+    // Someone from another decade (js/data.js MT.PASSERS): walks the other way, or stays put if they're busy planking.
+    if (era) {
+      if (MT.PASSERS[era][2] === "still") passer(era, W * 0.8, ln[0] + 4, eh, 1);
+      else passer(era, crossing(era === "sprite-pass-jogger" ? 34 : 58, 13, s + 0.62), ln[0] + 4, eh, -1, Math.abs(Math.sin(t * (era === "sprite-pass-jogger" ? 2.4 : 5))) * 4);
+    }
     datePerson();   // on the sidewalk too, so the traffic passes in front
     passer("sprite-passcar1", crossing(430, 15, s + 0.55), ln[1], 150, -1, Math.sin(t * 20) * 1.2);
     if (scene.season !== "winter") passer("sprite-cyclist", c, ln[1] + 14, 190, 1, Math.abs(Math.sin(t * 6)) * 2);
@@ -544,7 +555,8 @@
       label(scene.title || "", W / 2, 160, 40, "#7A5A36", "center", 800);
     });
     var L = layout(key, scene);
-    if (scene.items && scene.items.length) roomItems(scene.items, key);
+    var things = scene.items && scene.decor && !scene.arrange ? scene.items.concat(scene.decor) : scene.items;
+    if (things && things.length) roomItems(things, key);
     var tz = [];   // what can be tapped, back to front (js/game.js touched)
     if (scene.plant) { poke("plant", L.plant[0], L.plant[1], function () { var pw = potted(plantKey(scene.plant), L.plant[0], L.plant[1], L.plant[2]); tz.push({ kind: "plant", x: L.plant[0], y: L.plant[1], w: pw || 120, h: L.plant[2] * 125 }); }); }
     if (scene.pet === "fish") poke("pet", L.pet[0], L.pet[1], function () { var fw = potted("potted-fish", L.pet[0], L.pet[1], L.pet[2]); tz.push({ kind: "pet", x: L.pet[0], y: L.pet[1], w: fw || 120, h: L.pet[2] * 125 }); });
@@ -667,10 +679,14 @@
     ficus: ["floor", "h", 150], guitar: ["floor", "h", 108, "home-guitar"], beanbag: ["floor", "w", 88], bike: ["floor", "w", 150], skis: ["floor", "h", 165], leafblower: ["floor", "h", 70], generator: ["floor", "h", 70], canoe: ["floor", "w", 230],
     books: ["shelf", "h", 44, 0], crystal: ["shelf", "h", 38, 0], yearbook: ["shelf", "h", 30, 0], records: ["shelf", "h", 29, 1], console: ["shelf", "w", 46, 1], boots: ["shelf", "h", 28, 2], quilt: ["shelf", "h", 23, 2], yogamat: ["shelf", "w", 44, 2],
     espresso: ["cart", "h", 36, 0], airfryer: ["cart", "h", 36, 0], mug: ["cart", "h", 15, 1], starter: ["cart", "h", 22, 1], knife: ["cart", "w", 30, 1], kitchenbox: ["cart", "h", 30, 2],
-    raincoat: ["pegs", "h", 82], totes: ["pegs", "h", 46], lanyard: ["pegs", "h", 44], poster: ["wall", "h", 75], options: ["wall", "h", 52]
+    raincoat: ["pegs", "h", 82], totes: ["pegs", "h", 46], lanyard: ["pegs", "h", 44], poster: ["wall", "h", 75], options: ["wall", "h", 52],
+    // Things from your teenage bedroom (easter eggs, js/data.js MT.DECOR).
+    "d-ship": ["wall", "h", 70], "d-coderain": ["wall", "h", 70], "d-milk": ["wall", "h", 66], "d-boyband": ["wall", "h", 70],
+    "d-baby": ["shelf", "w", 40, 1], "d-beanies": ["shelf", "w", 52, 0], "d-trophies": ["shelf", "w", 44, 0], "d-binder": ["shelf", "w", 34, 2], "d-folder": ["shelf", "h", 30, 1],
+    "d-caps": ["shelf", "h", 22, 2], "d-floppy": ["shelf", "h", 18, 2], "d-wagon": ["floor", "h", 72], "d-lan": ["floor", "h", 58], "d-y2k": ["floor", "h", 62]
   };
-  var ORDER = ["mattress", "lamp", "dresser", "guitar", "couch", "ficus", "tv", "shelf", "desk", "cart", "beanbag", "bike", "skis", "leafblower", "generator", "canoe"];
-  var FIRST = ["mattress", "shelf", "cart", "couch", "tv", "dresser", "lamp", "desk", "guitar", "ficus", "bike", "beanbag", "canoe", "skis", "generator", "leafblower"];   // who gets the back wall first
+  var ORDER = ["mattress", "lamp", "dresser", "guitar", "couch", "ficus", "tv", "shelf", "desk", "cart", "beanbag", "bike", "skis", "leafblower", "generator", "canoe", "d-wagon", "d-lan", "d-y2k"];
+  var FIRST = ["mattress", "shelf", "cart", "couch", "tv", "dresser", "lamp", "desk", "guitar", "ficus", "bike", "beanbag", "canoe", "skis", "generator", "leafblower", "d-wagon", "d-lan", "d-y2k"];   // who gets the back wall first
   // The shelf, the cart and the pegs: size in cm, how far down each board is and how wide, as fractions of the picture.
   var KIT = {
     shelf: { key: "home-shelf", w: 128, h: 92, boards: [0.045, 0.405, 0.775], in: [0.05, 0.95, 0.16, 0.84] },
@@ -738,18 +754,20 @@
       });
     });
     // On the wall: wherever there's bare wall, not behind something tall.
-    function hang(w, lo, hi) {   // lo, hi: how high off the floor, in cm
+    function hang(w, lo, hi, aim) {   // lo, hi: how high off the floor, in cm. aim: where it would rather be (default the middle)
       var y0 = back - hi * kb, y1 = back - lo * kb, best = null, all = R[4].map(function (b) { return { a: b[0], b: b[1], y0: b[2], y1: b[3] }; }).concat(taken.map(function (z) { return { a: z.x - z.w / 2, b: z.x + z.w / 2, y0: z.y - z.h - (KIT[z.id] ? 46 * kb : 0), y1: z.y }; }));
       for (var x = xl + w / 2 + 8; x <= xr - w / 2 - 8; x += 12) {
-        var hit = all.reduce(function (t2, b) { return t2 + Math.max(0, Math.min(b.b + 10, x + w / 2) - Math.max(b.a - 10, x - w / 2)) * Math.max(0, Math.min(b.y1, y1) - Math.max(b.y0, y0)); }, 0) + Math.abs(x - (xl + xr) / 2) * 0.5;
+        var hit = all.reduce(function (t2, b) { return t2 + Math.max(0, Math.min(b.b + 10, x + w / 2) - Math.max(b.a - 10, x - w / 2)) * Math.max(0, Math.min(b.y1, y1) - Math.max(b.y0, y0)); }, 0) + Math.abs(x - (aim == null ? (xl + xr) / 2 : aim)) * 0.5;
         if (!best || hit < best.hit) best = { x: x, hit: hit };
       }
       if (!best || best.hit > w * (y1 - y0) * 0.06 + 400) return null;
       taken.push({ x: best.x, w: w, y: y1, h: y1 - y0 }); return best.x;
     }
     groups.wall.forEach(function (id) {
-      var c = cm(id), lo = 112, x = hang(c[0] * kb, lo, lo + c[1]);
-      if (x == null) { lo = 150; x = hang(c[0] * kb, lo, lo + c[1]); }
+      // Old posters from your teenage bedroom go off to the left, clear of the panel (on the right on wide screens).
+      // They hang high, above the furniture, where they'd been since you were fifteen.
+      var c = cm(id), old = /^d-/.test(id), aim = old ? xl : null, lo = old ? 150 : 112, x = hang(c[0] * kb, lo, lo + c[1], aim);
+      if (x == null) { lo = old ? 112 : 150; x = hang(c[0] * kb, lo, lo + c[1], aim); }
       if (x != null) at(id, x, back - lo * kb, kb, { wall: 1, z: 0 });
       else at(id, xl + 40, back + 4, kb * 0.8);   // no bare wall: it leans
     });
@@ -967,10 +985,13 @@
     var sg = scene.sign ? signPlace() : null;
     // Landmarks: sprites made for this biome roll past behind the road, about one per screen.
     var marks = Object.keys(MT.ART || {}).filter(function (k) { return k.indexOf("mark-" + bi + "-") === 0; });
+    var nowAge = MT.nowAge ? MT.nowAge() : 22, anyMarks = Object.keys(MT.MARKS_ANY || {}).filter(function (k) { return (MT.ART || {})[k] && MT.inYears(MT.MARKS_ANY[k], nowAge); });
     if (marks.length) {
       var gap = 2300, sp = 0.75, d = scene.dist * sp;
       for (var n = Math.floor(d / gap) - 1; n <= Math.floor((d + W) / gap) + 1; n++) {
-        var key = marks[((n * 7 + v * 3) % marks.length + marks.length) % marks.length], ma = MT.ART[key], mi = img(key);
+        var key = marks[((n * 7 + v * 3) % marks.length + marks.length) % marks.length];
+        if (anyMarks.length && ((n % 6) + 6) % 6 === 4) key = anyMarks[((n * 5 + v) % anyMarks.length + anyMarks.length) % anyMarks.length];   // now and then, one from anywhere
+        var ma = MT.ART[key], mi = img(key);
         var mx = n * gap - d + ((n * 613) % 700), mh = ma ? Math.min(420, ma.h) : 0;
         var mw = ma ? mh * ma.w / ma.h : 0;
         // A roadside sign stands alone: skip any landmark that would end up beside it once the car stops. Those are still

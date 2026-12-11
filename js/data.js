@@ -371,6 +371,35 @@
   MT.YOU_NAMES = ["Sam", "Jess", "Chris", "Taylor", "Jamie", "Riley"];
 
   // Who the passing people are: event id -> [puppet, name]. null means nobody new in the picture.
+  // ---------- Easter eggs, pass 2 (owner, Dec 11): pictures that belong to certain years ----------
+  // Each has the ages it shows up at (age 22 is 2008, age 40 is 2026).
+  MT.inYears = function (range, age) { return !range || (age >= range[0] && age <= (range[1] || 99)); };
+  // Someone from another decade, strolling down your street (one per town and year). still: they don't walk.
+  MT.PASSERS = {
+    "sprite-pass-jogger": [22, 40], "sprite-pass-wizard": [22, 30], "sprite-pass-snake": [22, 25], "sprite-pass-frosted": [22, 26],
+    "sprite-pass-clips": [22, 26], "sprite-pass-bracelets": [22, 28], "sprite-pass-cd": [22, 25], "sprite-pass-bucket": [27, 29],
+    "sprite-pass-plank": [24, 26, "still"], "sprite-pass-tee": [22, 40], "sprite-pass-holster": [22, 28]
+  };
+  // Things from your teenage bedroom that followed you from home to home, until you finally let them go. Two at a time:
+  // one on the wall and one on the shelf or the floor. Each can be tapped (js/dates.js, MT.TOUCH).
+  MT.DECOR = {
+    wall: { "d-ship": [22, 26], "d-coderain": [22, 27], "d-milk": [22, 24], "d-boyband": [22, 25] },
+    other: { "d-baby": [22, 24], "d-beanies": [22, 40], "d-trophies": [22, 40], "d-binder": [22, 30], "d-folder": [22, 24], "d-caps": [22, 25],
+      "d-floppy": [22, 28], "d-wagon": [32, 40], "d-lan": [22, 26], "d-y2k": [22, 23] }
+  };
+  // Roadside landmarks that can turn up in any landscape.
+  MT.MARKS_ANY = { "mark-any-dale": [22, 40], "mark-any-dig": [22, 40], "mark-any-rental": [24, 30], "mark-any-thrift": [27, 40] };
+  // A small, steady number from a few words, so the same town in the same year always shows the same thing.
+  MT.pick = function (list, words) {
+    if (!list.length) return null;
+    var h = 0, s = String(words); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return list[Math.abs(h) % list.length];
+  };
+  MT.decorFor = function (city, age, moves) {
+    function one(T, salt) { return MT.pick(Object.keys(T).filter(function (k) { return MT.inYears(T[k], age); }), city + moves + salt); }
+    return [one(MT.DECOR.wall, "w"), one(MT.DECOR.other, "o")].filter(Boolean);
+  };
+
   MT.FOLK = {
     ht_reunion: ["stranger", "The invite"], ss_hoa: ["buyer2", "The HOA"], ss_lawn: ["gary", "Gary"], ss_cookout: ["gary", "Gary"],
     dw_crystal: ["mystic", "The crystal shop"], dw_retreat: ["mystic", "The crystal shop"], dw_stars: ["mystic", "Everyone"],

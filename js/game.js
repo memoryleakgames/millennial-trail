@@ -422,6 +422,7 @@
     }
     if (Object.keys(fx).length) { RU.apply(r, fx, Math.random); hud(); save(); }
   }
+  MT.nowAge = function () { return data.run ? data.run.age : 22; };   // for pictures that belong to certain years
   function roomScene(key, who, title) {
     var r = run(), actors = [{ look: r.you.look, x: 0.36 }];
     var other = whoLook(who);
@@ -431,6 +432,7 @@
     var home = key.indexOf("home") === 0;
     MT.sfx.door();
     return MT.stage.set({ type: "room", key: key, title: title, actors: actors, focus: 0.5, enter: true, items: home ? r.stuff : null, place: home ? placed() : null,
+      decor: home ? MT.decorFor(r.city, r.age, r.lived.length) : null,
       pet: key.indexOf("home") === 0 || who === "pet" ? r.pet.kind : null,
       plant: key.indexOf("home") === 0 || who === "plant" ? r.plants[0] : null });
   }
@@ -691,7 +693,7 @@
       var actors = [{ look: MT.YOU_LOOKS[c.look].id }];
       var sc = MT.stage.scene;
       if (sc.type === "room" && sc.low && sc.key === "home-hometown") { sc.actors = actors; sc.pet = PK[c.pet]; sc.plant = { kind: PL[c.plant], health: 80 }; return; }
-      MT.stage.set({ type: "room", low: true, key: "home-hometown", items: MT.START_STUFF, title: "Your old room", actors: actors, pet: PK[c.pet], plant: { kind: PL[c.plant], health: 80 } });
+      MT.stage.set({ type: "room", low: true, key: "home-hometown", items: MT.START_STUFF, decor: ["d-boyband", "d-caps"], title: "Your old room", actors: actors, pet: PK[c.pet], plant: { kind: PL[c.plant], health: 80 } });
     }
 
     function stepYou(focusLast) {
@@ -786,7 +788,7 @@
       var g = MT.CITY_GAMES[c]; if (g) keys.push.apply(keys, g.art || []);
     }
     if (what === "city" && r.chapter >= RU.CHAPTERS) add(/^end-|^pup-mystic/);
-    if (what === "city") { cityArt(r.city); keys.push("room-work-" + r.city, "room-hang-" + r.city); add(/^mini-(bill|table)$|^sprite-(coaster|walker|cyclist|bird|passcar)/); }
+    if (what === "city") { cityArt(r.city); keys.push("room-work-" + r.city, "room-hang-" + r.city); add(/^mini-(bill|table)$|^sprite-(coaster|walker|cyclist|bird|passcar|pass-)|^item-d-|^mark-any-/); }
     if (what === "trip" && r.trip) {
       (r.trip.legs || []).forEach(function (l) { add(new RegExp("^road-" + l.biome + "-")); (l.stops || []).forEach(function (s) { keys.push("stop-" + s, s === "couch" ? "sign-town-" + l.biome : "sign-" + s); }); });
       add(/^road-(night|storm|blue|pink)-sky$|^sprite-balloon$/); add(/^mini-pack/); add(/^mini-(truckbox|yard|lot|house)$/);
@@ -1072,7 +1074,7 @@
     var r = run(); r.phase = "pack"; hud();
     var t = r.trip;
     roomScene("home-" + r.city, "you", "Packing up");
-    MT.stage.scene.items = r.stuff; MT.stage.scene.place = placed();
+    MT.stage.scene.items = r.stuff; MT.stage.scene.place = placed(); MT.stage.scene.decor = null;
     MT.stage.scene.actors = [{ look: r.you.look, x: 0.5 }];
     var vanFriend = RU.vanFriend(r);
     panel({ title: "Pick a vehicle", duo: true, text: innerHeight < 780 ? "" : "Your stuff has to fit. People, pets and the plant ride along.",

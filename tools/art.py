@@ -75,7 +75,7 @@ def scene(f, key, q=78):
     im = Image.open(f).convert("RGB").resize((1920, 1080), Image.LANCZOS)
     save(im, key, q)
 
-SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460, "potted": 520, "ride": 300}
+SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460, "potted": 520, "ride": 300, "sign": 660}
 
 def find_wheels(im):
     """Wheel centers and size in a side-view vehicle: the two widest runs of dark tire columns near the bottom.
@@ -141,7 +141,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
             frac = grey.mean(axis=1); rr = np.where(frac > 0.5)[0]
             if len(rr): extra = dict(roadTop=round(rr.min() / strip.height, 3), roadBot=round((rr.max() + 1) / strip.height, 3))
         save(strip, n, 80, **extra)
-    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-", "topme-", "ride-", "sprite-")) or n in ("toptruck", "stereo", "stereo-mini", "topcouch"):
+    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-", "topme-", "ride-", "sign-", "sprite-")) or n in ("toptruck", "stereo", "stereo-mini", "topcouch"):
         src = Image.open(f).convert("RGBA")
         fm = FACE.match(n)
         if fm:

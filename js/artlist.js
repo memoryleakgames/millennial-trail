@@ -1864,6 +1864,86 @@ MT.ART = {
 "src": "art/room-work-office.webp?v=cf42be8b",
 "w": 1920
 },
+"sign-avocado": {
+"h": 660,
+"src": "art/sign-avocado.webp?v=8cd21fd1",
+"w": 266
+},
+"sign-barnwedding": {
+"h": 660,
+"src": "art/sign-barnwedding.webp?v=c6dc3800",
+"w": 556
+},
+"sign-cornmaze": {
+"h": 660,
+"src": "art/sign-cornmaze.webp?v=fa06de60",
+"w": 655
+},
+"sign-diner": {
+"h": 660,
+"src": "art/sign-diner.webp?v=857164d9",
+"w": 461
+},
+"sign-lookout": {
+"h": 660,
+"src": "art/sign-lookout.webp?v=fc564a86",
+"w": 693
+},
+"sign-motel": {
+"h": 660,
+"src": "art/sign-motel.webp?v=e427bd0e",
+"w": 507
+},
+"sign-outlet": {
+"h": 660,
+"src": "art/sign-outlet.webp?v=2e322058",
+"w": 554
+},
+"sign-town-coast": {
+"h": 660,
+"src": "art/sign-town-coast.webp?v=b95d0804",
+"w": 681
+},
+"sign-town-desert": {
+"h": 660,
+"src": "art/sign-town-desert.webp?v=21fecc93",
+"w": 774
+},
+"sign-town-hills": {
+"h": 660,
+"src": "art/sign-town-hills.webp?v=5a319fb9",
+"w": 854
+},
+"sign-town-lakes": {
+"h": 660,
+"src": "art/sign-town-lakes.webp?v=a0104306",
+"w": 736
+},
+"sign-town-mountains": {
+"h": 660,
+"src": "art/sign-town-mountains.webp?v=91fd50df",
+"w": 647
+},
+"sign-town-plains": {
+"h": 660,
+"src": "art/sign-town-plains.webp?v=6acfe6d3",
+"w": 744
+},
+"sign-town-south": {
+"h": 660,
+"src": "art/sign-town-south.webp?v=5adc60a9",
+"w": 697
+},
+"sign-truckstop": {
+"h": 660,
+"src": "art/sign-truckstop.webp?v=eb680c11",
+"w": 356
+},
+"sign-yardsale": {
+"h": 660,
+"src": "art/sign-yardsale.webp?v=34ebd951",
+"w": 380
+},
 "sprite-alien": {
 "h": 420,
 "src": "art/sprite-alien.webp?v=f76e3751",

@@ -10,9 +10,25 @@
   // ---------- Saves ----------
   var store = ML.save.create({ game: "mt", version: 1, build: BUILD, skip: ["_tmp"] });
   var data = { run: null, records: { endings: [], cities: [], best: 0, lives: [] } };
+  // If the save can't be read, try the one before it (grabbed first: loading a broken save overwrites the backup),
+  // and keep the broken one aside in case it can be rescued by hand.
+  var spare = null, saveNote = "";
+  try { spare = localStorage.getItem(store.key + ".bak"); } catch (e) {}
   var loaded = store.load();
-  if (loaded.data) data = loaded.data;
-  if (!data.records) data.records = { endings: [], cities: [], best: 0, lives: [] };
+  if (loaded.status === "corrupt") {
+    try {
+      localStorage.setItem(store.key + ".broken", localStorage.getItem(store.key));
+      store.clear();
+      if (spare) {
+        localStorage.setItem(store.key, spare);
+        loaded = store.load();
+        if (loaded.status === "corrupt") store.clear();
+      }
+    } catch (e) {}
+    saveNote = loaded.data ? "Your last save wouldn't open, so this picks up from the one just before it." : "Your last save wouldn't open. A copy is kept on this device.";
+  }
+  if (loaded.status === "newer") saveNote = "Your save is from a newer version of the game. Reload the page to get it. Until then, nothing here is saved.";
+  data = RU.mendSave(loaded.data);
   var practice = null;   // while practicing mini-games: the real life, kept aside so saving never touches it
   function save() {
     if (!practice) return store.write(data);
@@ -160,8 +176,8 @@
   });
   function loadCode(text) {
     store.fromCode(text).then(function (r) {
-      data = r.data; save(); $("cmsg").textContent = "Loaded."; closeSheet("codes"); showTitle();
-    }).catch(function (e) { $("cmsg").textContent = e.message || "That code didn't work."; });
+      data = RU.mendSave(r.data); saveNote = ""; save(); $("cmsg").textContent = "Loaded."; closeSheet("codes"); showTitle();
+    }).catch(function (e) { $("cmsg").textContent = (e.message || "That code didn't work.").replace(/care card/g, "save code"); });
   }
   $("cload").addEventListener("click", function () { loadCode($("ctext").value); });
   $("cfilein").addEventListener("change", function (e) { var f = e.target.files[0]; if (f) f.text().then(loadCode); });
@@ -333,10 +349,10 @@
     hidePanel(); $("hud").hidden = true; driving = null; MT.mini.stop();
     MT.stage.set({ type: "title", cover: true, full: true });
     $("title").hidden = false;
-    if (data.run && !data.run.you) data.run = null;
     var r = data.run;
     $("tcontinue").hidden = !r;
     $("tsave").textContent = r ? "Life in progress: " + r.you.name + ", age " + r.age + ", in " + MT.CITIES[r.city].name + "." : (store.available ? "" : "Saving is off in this browser, so this life lasts until you close the tab.");
+    if (saveNote) $("tsave").textContent = (saveNote + " " + $("tsave").textContent).trim();
     $("tlives").hidden = !data.records.lives.length;
     $("tminis").hidden = !MT.practiceOn;
     input.menu($("title"));
@@ -562,7 +578,7 @@
     }
     if (what === "city") { cityArt(r.city); keys.push("room-work-office", "room-work-counter", "room-hang-bar"); add(/^mini-(bill|table)$/); }
     if (what === "trip" && r.trip) {
-      (r.trip.legs || []).forEach(function (l) { add(new RegExp("^road-" + l.biome + "-")); (l.stops || []).forEach(function (s) { keys.push("stop-" + s); }); });
+      (r.trip.legs || []).forEach(function (l) { add(new RegExp("^road-" + l.biome + "-")); (l.stops || []).forEach(function (s) { keys.push("stop-" + s, s === "couch" ? "sign-town-" + l.biome : "sign-" + s); }); });
       add(/^room-empty-/); add(/^mini-(truckbox|yard|lot|house)$/);
       cityArt(city);
     }
@@ -841,8 +857,8 @@
     }
     // An old friend's town gets a welcome sign and a thought out loud; other stops put up their own sign.
     function signFor(l) {
-      if (l.stops.indexOf("couch") >= 0) { sc.sign = MT.TOWNS[l.biome] || MT.TOWNS.plains; sc.say = "Hey, doesn't Dev from college live here?"; }
-      else sc.sign = MT.STOPS[l.stops[0]].sign;
+      if (l.stops.indexOf("couch") >= 0) { var tb = MT.TOWNS[l.biome] ? l.biome : "plains"; sc.sign = { key: "sign-town-" + tb, town: MT.TOWNS[tb].town, pop: MT.TOWNS[tb].pop }; sc.say = "Hey, doesn't Dev from college live here?"; }
+      else sc.sign = { key: "sign-" + l.stops[0], text: MT.STOPS[l.stops[0]].sign };
     }
     function stop(s) {
       driving = null;
@@ -868,7 +884,8 @@
       if (k < Math.min(8, r.stuff.length)) { sc.items.push(r.stuff[k++]); MT.sfx.box(); setTimeout(unpack, MT.reducedMotion() ? 0 : 260); }
     })();
     // Unpacking: the things you brought make the place feel like home. The more you love them, the more sanity.
-    var gain = RU.unpack(r);
+    if (t.gain == null) { t.gain = RU.unpack(r); save(); }   // once, even if you reload here
+    var gain = t.gain;
     var fav = r.stuff.slice().sort(function (a, b) { return MT.STUFF[b].joy - MT.STUFF[a].joy; })[0];
     hud();
     panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " " +

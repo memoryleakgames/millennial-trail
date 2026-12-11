@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Save tests</title>
+<!-- Opens every saved life in test/saves.json in the real game and presses Continue. Serve the game folder and open
+     /test/saves.html?go  Your own save is put back afterward. Pass ?go=old to also strip newer fields first. -->
+<style>body{font:16px sans-serif} iframe{width:1280px;height:720px;transform:scale(.4);transform-origin:0 0;border:2px solid}</style>
+<pre id="out">Add ?go to the address to start.</pre><iframe id="f"></iframe>
+<script>
+(async function () {
+  if (!/[?&]go/.test(location.search)) return;
+  var K = "ml.mt.save", mine = localStorage.getItem(K), bak = localStorage.getItem(K + ".bak"), f = document.getElementById("f"), out = document.getElementById("out");
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var saves = await (await fetch("saves.json")).json(), res = window.results = { ok: 0, bad: [], done: false };
+  async function open(name, env, want) {
+    f.src = "about:blank"; await sleep(60); localStorage.setItem(K, typeof env === "string" ? env : JSON.stringify(env));
+    var errs = []; f.src = "../index.html?t=" + Math.random();
+    await new Promise(function (r) { f.onload = r; });
+    var w = f.contentWindow, d = w.document; w.addEventListener("error", function (e) { errs.push(e.message + " " + (e.filename || "").split("/").pop() + ":" + e.lineno); });
+    await sleep(150); var note = d.getElementById("tsave").textContent, c = d.getElementById("tcontinue");
+    if (c.hidden) errs.push("no Continue button"); else { c.click(); await sleep(900); if (d.getElementById("panel").hidden) errs.push("no panel after Continue"); else if (!d.querySelector("#panel button")) errs.push("no buttons"); if (/undefined|NaN|\[object/.test(d.getElementById("panel").textContent + d.getElementById("hud").textContent)) errs.push("odd text: " + d.getElementById("panel").textContent.slice(0, 120)); }
+    if (want && note.indexOf(want) < 0) errs.push("title says: " + note);
+    if (errs.length) res.bad.push(name + ": " + errs.join("; ")); else res.ok++;
+    out.textContent = res.ok + " opened\n" + res.bad.join("\n");
+  }
+  for (var n in saves) {
+    await open(n, saves[n]);
+    var old = JSON.parse(JSON.stringify(saves[n])), r = old.data.run;   // what an early build would have saved
+    ["kids", "lean", "gone", "passed", "offered", "heard", "lastStops"].forEach(function (k) { delete r[k]; });
+    r.friends = []; r.partner = null; delete old.data.records;
+    await open(n + " (old)", old);
+  }
+  var g = JSON.stringify(saves["ch2-drive"]);
+  f.src = "about:blank"; await sleep(60); localStorage.setItem(K + ".bak", g);
+  await open("broken save, good backup", g.slice(0, 500), "just before it");
+  f.src = "about:blank"; await sleep(60);
+  [[K, mine], [K + ".bak", bak]].forEach(function (x) { if (x[1] == null) localStorage.removeItem(x[0]); else localStorage.setItem(x[0], x[1]); });
+  localStorage.removeItem(K + ".broken"); res.done = true; out.textContent += "\nDone.";
+})();
+</script>

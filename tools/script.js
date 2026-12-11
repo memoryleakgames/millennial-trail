@@ -90,6 +90,26 @@ section("items", "Things you own", "<table><tr><th>Item</th><th>Slots</th><th>Jo
   var it = MT.STUFF[k]; return "<tr><td>" + esc(it.name) + "</td><td>" + it.slots + "</td><td>" + it.joy + "</td><td>$" + it.value + "</td><td>" + esc(it.say || "") + "</td></tr>";
 }).join("") + "</table>");
 
+// Who's in it: the looks, the suggested names, the one-liners on the setup dials and the packing screen.
+function people(list) { return "<ul class=lines>" + list.map(function (x) { return "<li><b>" + esc(x.name || x.id) + "</b>" + (x.line ? ". " + t(x.line) : "") + (x.names ? " <i>(" + esc(x.names.join(", ")) + ")</i>" : "") + "</li>"; }).join("") + "</ul>"; }
+function vals(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
+section("people", "People, pets and vehicles", "<h3>You</h3>" + people(MT.YOU_LOOKS) + "<p class=meta>Suggested names: " + esc(MT.YOU_NAMES.join(", ")) + "</p><h3>Friends</h3>" + people(MT.FRIENDS.map(function (f, i) { return { name: "Friend " + (i + 1), line: f.line, names: f.names }; })) +
+  "<h3>Partners and kids</h3>" + people(MT.PARTNERS.map(function (f, i) { return { name: "Partner " + (i + 1), names: f.names }; }).concat(MT.KIDS.map(function (f, i) { return { name: "Kid " + (i + 1), names: f.names }; }))) +
+  "<h3>Pets</h3>" + people(vals(MT.PETS)) + "<h3>Plants</h3>" + people(vals(MT.PLANTS)) + "<h3>Vehicles</h3>" + people(vals(MT.VEHICLES)) + "<h3>Routes</h3>" + people(vals(MT.ROUTES)) +
+  "<h3>Towns on welcome signs</h3>" + people(vals(MT.TOWNS).map(function (w) { return { name: w.town, line: "Pop. " + w.pop }; })));
+
+// Text written in the code rather than the data files: mini-games, the radio, and the screens between. Any quoted
+// text that reads like a sentence. Pieces of one line can show up as separate lines here.
+[["js/mini.js", "Moving and event mini-games"], ["js/booths.js", "Town mini-games"], ["js/radio.js", "The car radio"], ["js/game.js", "Screens, menus and pop-ups"]].forEach(function (F) {
+  var src = fs.readFileSync(path.join(root, F[0]), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""), seen = {}, list = [], m, re = /"((?:[^"\\n]|\.)*)"/g;
+  while ((m = re.exec(src))) {
+    var x = m[1].replace(/\(.)/g, "$1").trim();
+    if (seen[x] || x.length < 14 || x.split(" ").length < 3 || !/^["“A-Z{$]/.test(x) || /[<>;=]|px |rgba?\(|hsl\(/.test(x) || x === "use strict") continue;
+    seen[x] = 1; list.push(x);
+  }
+  if (list.length) section("code-" + path.basename(F[0], ".js"), F[1], "<ul class=lines>" + list.map(function (l) { return "<li>" + t(l) + "</li>"; }).join("") + "</ul>");
+});
+
 var lines = 0;
 body.join("").replace(/<p class=say>|<span class=btn>|<div class=res>|<li>/g, function () { lines++; });
 var html = "<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>" +

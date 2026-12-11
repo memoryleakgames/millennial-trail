@@ -634,8 +634,14 @@
   }
   function roadsideSign(sign, x, verge) {
     if (x - SIGN_HALF > W + 40) return;
+    // Every stop and small town has a sign of its own, as big as fits the space; the painted boards below stand in until it loads.
+    var own = sign.key && (MT.ART || {})[sign.key];
+    if (own) {
+      var oh = Math.min(540, SIGN_HALF * 2 * own.h / own.w), ow = oh * own.w / own.h;
+      if (drawImg(sign.key, x - ow / 2, verge + 4 - oh, ow, oh)) return;
+    }
     var kind = sign.town ? SIGNS.green : SIGNS.wood, a = (MT.ART || {})[kind.key];
-    var w = SIGN_HALF * 2, h = a ? w * a.h / a.w : w * 0.7, l = x - w / 2, top = verge + 14 - h;
+    var w = SIGN_HALF * 2, h = a ? w * a.h / a.w : w * 0.7, l = x - w / 2, top = verge + 4 - h;
     if (!drawImg(kind.key, l, top, w, h)) { cx.fillStyle = sign.town ? "#1F6B3A" : "#E8DCC0"; cx.fillRect(l, top, w, h * 0.55); }
     var f = kind.face, fx = l + w * f.x, fy = top + h * f.y, fw = w * f.w, fh = h * f.h;
     cx.save(); cx.textAlign = "center"; cx.textBaseline = "middle";
@@ -662,7 +668,7 @@
     } else {
       // Wrap to at most three lines and shrink until it fits the board.
       // Two even lines if it fits big enough, else three; shrink until it fits the board.
-      var size, lines, words = String(sign).split(" ");
+      var size, lines, words = String(sign.text || sign).split(" ");
       function wrap(n) {   // split the words into n lines of about equal width
         var total = cx.measureText(words.join(" ")).width, out = [""], k;
         for (k = 0; k < words.length; k++) {

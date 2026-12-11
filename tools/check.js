@@ -108,7 +108,8 @@ Object.keys(MT.CITIES).forEach(function (c) {
     if (!MT.EVENTS.some(function (e) { return e.city === c && e.at === at; })) warn("city " + c, "no " + at + " event of its own");
   });
 });
-Object.keys(MT.STOPS).forEach(function (s) { if (!MT.EVENTS.some(function (e) { return e.at === "stop:" + s; })) err("stop " + s, "has no event"); });
+Object.keys(MT.STOPS).forEach(function (s) { if (!MT.EVENTS.some(function (e) { return e.at === "stop:" + s; })) err("stop " + s, "has no event"); if (s !== "couch" && !MT.ART["sign-" + s]) err("stop " + s, "has no sign picture"); });
+Object.keys(MT.TOWNS).forEach(function (b) { if (!MT.ART["sign-town-" + b]) err("town " + b, "has no sign picture"); });
 
 // ---------- Endings, souvenirs, booths, drive lines ----------
 Object.keys(MT.ENDINGS).forEach(function (id) {

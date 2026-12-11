@@ -313,4 +313,71 @@
     return Math.max(0, Math.round(r.money / 50)) + r.stuff.length * 15 + (r.friends.length + (r.partner ? 1 : 0) + (r.kids || []).length + 1) * 60 +
       Math.round(r.plants.reduce(function (s, p) { return s + p.health; }, 0)) + (100 - r.burnout) * 2;
   };
+  // ---------- Old saves ----------
+  // A saved life may come from an older build, or a save code somebody trimmed by hand: fields that didn't exist yet,
+  // or a town, friend or lamp that has been taken out since. This fills in what's missing and drops what no longer
+  // exists, so the life can carry on. Returns the run, or null if there's nothing to save. Tested by test/saves.js.
+  R.mend = function (r) {
+    if (!r || typeof r !== "object" || !r.you || !r.you.name) return null;
+    var base = R.newRun(1), k;
+    var has = function (map, id) { return typeof id === "string" && Object.prototype.hasOwnProperty.call(map, id); };
+    var ids = function (list) { return function (x) { return x && list.some(function (L) { return L.id === x.look; }); }; };
+    for (k in base) {
+      var b = base[k], v = r[k];
+      if (v === undefined || (Array.isArray(b) && !Array.isArray(v)) || (typeof b === "number" && !isFinite(parseFloat(v))) ||
+        (k === "flags" || k === "lean" ? !v || typeof v !== "object" || Array.isArray(v) : false)) r[k] = b;
+      else if (typeof b === "number") r[k] = +v;
+    }
+    ["sanity", "burnout", "car"].forEach(function (f) { r[f] = clamp(r[f], 0, 100); });
+    r.season = clamp(Math.round(r.season), 0, 3);
+    if (!ids(MT.YOU_LOOKS)(r.you)) r.you.look = MT.YOU_LOOKS[0].id;
+    if (!has(MT.CITIES, r.city)) { r.city = MT.START_CITY; r.trip = null; if (r.phase !== "live") r.phase = "choose"; }
+    if (!has(MT.VEHICLES, r.vehicle)) r.vehicle = "hatch";
+    r.lived = r.lived.filter(function (c) { return has(MT.CITIES, c); });
+    if (!r.lived.length) r.lived = [r.city];
+    r.stuff = r.stuff.filter(function (s) { return has(MT.STUFF, s); });
+    r.friends = r.friends.filter(ids(MT.FRIENDS));
+    r.kids = r.kids.filter(ids(MT.KIDS));
+    r.kids.forEach(function (kd) { if (!isFinite(parseFloat(kd.born))) kd.born = r.age; });
+    if (r.partner && !ids(MT.PARTNERS)(r.partner)) r.partner = null;
+    if (!r.pet || !has(MT.PETS, r.pet.kind)) r.pet = { kind: "cat", name: (r.pet && r.pet.name) || MT.PETS.cat.names[0], mood: 70 };
+    if (!isFinite(parseFloat(r.pet.mood))) r.pet.mood = 70;
+    r.plants = r.plants.filter(function (p) { return p && has(MT.PLANTS, p.kind); });
+    if (!r.plants.length) r.plants = [{ kind: "pothos", name: MT.PLANTS.pothos.names[0], health: 80 }];
+    r.plants.forEach(function (p) { if (!isFinite(parseFloat(p.health))) p.health = 80; });
+    // The drive in progress: if any of it no longer makes sense, go back to the map.
+    var t = r.trip, biomeOK = function (b) { return has(MT.BIOMES, b); }, moving = /^(pack|drive|arrive)$/.test(r.phase);
+    if (t) {
+      if (t.options) {
+        t.options = Array.isArray(t.options) ? t.options.filter(function (o) { return o && has(MT.CITIES, o.to) && Array.isArray(o.biomes) && o.biomes.length && o.biomes.every(biomeOK); }) : [];
+        if (!t.options.length) delete t.options;
+      }
+      var legsOK = Array.isArray(t.legs) && t.legs.length && t.legs.every(function (l) { return l && biomeOK(l.biome) && Array.isArray(l.stops); });
+      if (moving && (!has(MT.CITIES, t.to) || !has(MT.ROUTES, t.route) || !legsOK)) { r.trip = t = null; }
+      else if (moving) {
+        t.legs.forEach(function (l) { l.stops = l.stops.filter(function (s) { return has(MT.STOPS, s); }); });
+        if (!has(MT.PACE, t.pace)) t.pace = "normal";
+        if (!isFinite(parseFloat(t.leg))) t.leg = 0;
+        if (t.said && !Array.isArray(t.said)) delete t.said;
+      }
+    }
+    if (moving && !t) r.phase = "choose";
+    ["heard", "lastStops", "gone"].forEach(function (f) { if (r[f] && !Array.isArray(r[f])) delete r[f]; });
+    ["passed", "offered"].forEach(function (f) { if (r[f] && (typeof r[f] !== "object" || Array.isArray(r[f]))) delete r[f]; });
+    if (["live", "choose", "pack", "drive", "arrive"].indexOf(r.phase) < 0) r.phase = "live";
+    return r;
+  };
+  // The whole save: the life in progress and the record of finished ones.
+  R.mendSave = function (d) {
+    d = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+    d.run = R.mend(d.run);
+    var rec = d.records = d.records && typeof d.records === "object" ? d.records : {};
+    ["endings", "cities", "lives"].forEach(function (k) { if (!Array.isArray(rec[k])) rec[k] = []; });
+    rec.endings = rec.endings.filter(function (e) { return MT.ENDINGS[e]; });
+    rec.cities = rec.cities.filter(function (c) { return MT.CITIES[c]; });
+    rec.lives = rec.lives.filter(function (l) { return l && MT.ENDINGS[l.ending]; });
+    rec.lives.forEach(function (l) { l.cities = (Array.isArray(l.cities) ? l.cities : []).filter(function (c) { return MT.CITIES[c]; }); });
+    if (!isFinite(parseFloat(rec.best))) rec.best = 0;
+    return d;
+  };
 })();

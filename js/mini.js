@@ -24,7 +24,7 @@
     trivia: [500, 150, 1420, 490], shot: [420, 190, 1500, 925], lawn: [150, 40, 1770, 940], lanyard: [250, 120, 1670, 985], storm: [200, 200, 1700, 790],
     icefish: [400, 130, 1920, 985], ski: [280, 100, 1640, 950], latte: [600, 200, 1300, 985], bingo: [330, 190, 1590, 850], corn: [60, 150, 1860, 985] };
   function fold(on) { if (cur && !KEEP[cur.kind]) document.body.classList.toggle("folded", on); }
-  function leave() { document.body.classList.remove("side", "mini", "folded", "keep"); }
+  function leave() { document.body.classList.remove("side", "mini", "folded", "keep", "pad"); }
   function skipBtn(label, res) { return { label: label, onClick: function () { res.skipped = true; end(res); } }; }
   function arrows(fn) {
     return [
@@ -1058,6 +1058,7 @@
       openH = barH = 0; pressed = false; leave();
       document.body.classList.add("side", "mini");   // upright: the panel goes under the game; wide: a bar over it
       if (KEEP[kind]) document.body.classList.add("keep");
+      if (kind === "park" || kind === "couch") document.body.classList.add("pad");   // upright: leaves room under the picture for a thumb
       MT.stage.set({ type: "mini", focus: 0.5 });
       if (kind === "bill" && !c.run.friends.length) { end({ fx: {}, skipped: true, text: "You ate alone and paid for yourself. Simple. Bleak. Simple." }); return; }
       GAMES[kind].start();

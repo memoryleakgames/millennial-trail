@@ -130,7 +130,7 @@
   }
   // The part of the scene that's on screen right now, in scene units.
   function seen() {
-    return { l: Math.max(0, -view.x / view.s), t: Math.max(0, -view.y / view.s), r: Math.min(W, (innerWidth - view.x) / view.s), b: Math.min(H, (innerHeight - view.y) / view.s) };
+    return { l: Math.max(0, (view.ax - view.x) / view.s), t: Math.max(0, (view.ay - view.y) / view.s), r: Math.min(W, (view.ax + view.aw - view.x) / view.s), b: Math.min(H, (view.ay + view.ah - view.y) / view.s) };
   }
   function computeView() {
     if (scene.type === "mini" && sideLayout() && MT.mini.active()) { document.body.classList.remove("inworld"); miniView(); return; }
@@ -169,15 +169,19 @@
     // Rooms and stops go right up under the meters (it's only ceiling and sky there); streets and roads start below them.
     var under = portrait && /^(room|stop|end)$/.test(scene.type);
     if (portrait && !under && hud && !hud.hidden) top = hud.getBoundingClientRect().bottom + 4;
-    if (portrait && document.body.classList.contains("side")) {
-      var p = document.getElementById("panel");  // puzzles on an upright phone sit above their short panel
-      if (p && !p.hidden) bottom = p.getBoundingClientRect().top - 8;
-    }
     if (scene.full) { top = 0; left = 0; right = vw; bottom = vh; }
     var aw = Math.max(50, right - left), ah = Math.max(50, bottom - top);
+    if (scene.type === "mini" && MT.mini.active()) {
+      // Puzzles on an upright phone: zoom in until the part you need fills the width, with the words below.
+      var mr = MT.mini.safe(), mh = Math.max(50, vh * 0.58 - top), ms = Math.max(aw / W, Math.min(aw / (mr[2] - mr[0]), mh / (mr[3] - mr[1])));
+      mh = Math.min(mh, H * ms);
+      view = { x: Math.max(aw - W * ms, Math.min(0, aw / 2 - (mr[0] + mr[2]) / 2 * ms)), y: top + Math.max(mh - H * ms, Math.min(0, mh / 2 - (mr[1] + mr[3]) / 2 * ms)), s: ms, w: W * ms, h: H * ms, ax: 0, ay: top, aw: aw, ah: mh, freeL: 0, freeR: 1 };
+      dock(top + mh, vh);
+      return;
+    }
     // Upright phones: the scene is nearly half the screen tall, cropped at the sides (never past what the scene needs).
     var can = portrait && !/^(mini|map|street|title)$/.test(scene.type), crop = scene.type === "road" ? 0.56 : 0.47;
-    var s = can ? Math.max(Math.min(aw / W, ah / H), Math.min(aw / (W * crop), Math.min(ah, vh * (under ? 0.53 : 0.45)) / H)) : Math.min(aw / W, ah / H);
+    var s = can ? Math.max(Math.min(aw / W, ah / H), Math.min(aw / (W * crop), Math.min(ah, vh * (scene.low ? 0.36 : under ? 0.53 : 0.45)) / H)) : Math.min(aw / W, ah / H);
     if (scene.cover) s = Math.max(aw / W, ah / H);
     var fx = scene.type === "room" ? 0.5 : scene.focus == null ? 0.5 : scene.focus;
     var sw = W * s, sh = H * s;
@@ -186,6 +190,13 @@
     if (sw <= aw) x = left + (aw - sw) / 2;
     var y = portrait ? top : top + (ah - sh) / 2;
     view = { x: x, y: y, s: s, w: sw, h: sh, ax: left, ay: top, aw: aw, ah: ah, freeL: can ? (left - x) / sw : 0, freeR: can ? (right - x) / sw : 1 };
+    if (portrait) dock(y + sh, vh);
+  }
+  // Upright screens: the panel is a sheet that starts where the picture ends, so it never jumps about and nothing shows between.
+  var docked = -1;
+  function dock(y, vh) {
+    y = Math.round(Math.min(y, vh - Math.min(260, vh * 0.45)));
+    if (y !== docked) { docked = y; document.documentElement.style.setProperty("--dock", y + "px"); }
   }
 
   // ---------- Drawing helpers ----------
@@ -1032,6 +1043,11 @@
       cx.save(); cx.shadowColor = "rgba(0,0,0,.45)"; cx.shadowBlur = 28 * dpr; cx.shadowOffsetY = 10 * dpr;
       if (view.board) { var B = MAP_BOARD; cx.fillStyle = "#3A5A70"; cx.fillRect(view.x + B.x * view.s, view.y + B.y * view.s, B.w * view.s, B.h * view.s); }
       cx.restore();
+    } else if (scene.type === "mini" && !sideLayout() && document.body.classList.contains("pad")) {
+      // Under a steering game on an upright phone: a plain place to put your thumb.
+      var py = view.ay + view.ah, pb = document.getElementById("panel").getBoundingClientRect().top;
+      cx.fillStyle = "#4C5966"; cx.fillRect(0, py, innerWidth, innerHeight - py);
+      if (pb - py > 60) { var my = (py + pb) / 2; cx.strokeStyle = "rgba(255,255,255,.35)"; cx.lineWidth = 3; cx.beginPath(); cx.arc(innerWidth / 2, my - 10, 30, 0, 7); cx.stroke(); label("Drag here to steer", innerWidth / 2, my + 38, 15, "#FAF7F0"); }
     } else if ((view.w < innerWidth - 2 || view.h < innerHeight - 2)) {
       if (!amb) { amb = document.createElement("canvas"); amb.width = 96; amb.height = 54; }
       if (ambScene !== scene || (ambT += dt) > 0.4) {

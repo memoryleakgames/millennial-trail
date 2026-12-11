@@ -306,8 +306,14 @@
   // ---------- Events ----------
   function needOK(ev) { return RU.needOK(run(), ev); }
   function findEvent(at) { return RU.findEvent(run(), at, rnd); }
-  function eventFor(id) { return id === "quiet" ? QUIET : RU.eventById(id); }
+  function eventFor(id) { var q = /^quiet(\d*)$/.exec(id || ""); return q ? QUIETS[+q[1] || 0] || QUIET : RU.eventById(id); }
   var QUIET = { id: "quiet", who: "you", say: "A quiet stretch. You did laundry, paid a bill on time and felt like a grown-up.", c: [["Treasure it", { sanity: 3 }, "Nobody saw it, but it happened."]] };
+  var QUIETS = [QUIET,
+    { id: "quiet1", who: "you", say: "Nothing happened. You made soup, and the soup was good.", c: [["Have seconds", { sanity: 3 }, "There was even enough to freeze. You will never find it again."]] },
+    { id: "quiet2", who: "you", say: "You cleaned out the junk drawer. Eleven dead batteries, four mystery keys and a coupon from 2009.", c: [["Keep the keys, just in case", { sanity: 3 }, "The drawer closes now. It's the little things."]] },
+    { id: "quiet3", who: "you", say: "A free afternoon. No plans, no texts, no reason to put on real pants.", c: [["Nap like it's a job", { sanity: 3 }, "You woke up not knowing the year. Perfect."]] }];
+  // When nothing new is left to happen: a different small nothing each time, so the same words never come up twice running.
+  function quiet() { var r = run(); r.flags.quiet = ((r.flags.quiet || 0) + 1) % QUIETS.length; return QUIETS[r.flags.quiet]; }
 
   var ROOM_WORK = { hometown: "counter", collegeville: "office", brickport: "office", rustwater: "office", twangville: "counter", sunsprawl: "office", drywells: "office", capitolflats: "office", saltair: "counter", lakeshore: "counter", pinepeak: "counter", drizzleton: "office", startupbay: "office", nowherejunction: "office" };
   // Towns whose hangout is a coffee shop, a diner or a gas station lunch counter, not a bar.
@@ -377,7 +383,7 @@
     opts = opts || {};
     var r = run();
     if (!opts.again) {
-      if (ev.id !== "quiet" && ev.id !== "mv_reason") r.seen.push(ev.id);
+      if (!/^quiet/.test(ev.id) && ev.id !== "mv_reason") r.seen.push(ev.id);
       RU.offer(r, ev);
     }
     // Remember the scene in progress, so closing the page in the middle brings you back to it, not past it.
@@ -564,8 +570,8 @@
       var actors = [{ look: MT.YOU_LOOKS[c.look].id }];
       if (withFriends) c.f.forEach(function (f) { actors.push({ look: MT.FRIENDS[f.i].id }); });
       var sc = MT.stage.scene;
-      if (sc.type === "room" && sc.key === "home-hometown") { sc.actors = actors; sc.pet = PK[c.pet]; sc.plant = { kind: PL[c.plant], health: 80 }; return; }
-      MT.stage.set({ type: "room", key: "home-hometown", items: MT.START_STUFF, title: "Your old room", actors: actors, pet: PK[c.pet], plant: { kind: PL[c.plant], health: 80 } });
+      if (sc.type === "room" && sc.low && sc.key === "home-hometown") { sc.actors = actors; sc.pet = PK[c.pet]; sc.plant = { kind: PL[c.plant], health: 80 }; return; }
+      MT.stage.set({ type: "room", low: true, key: "home-hometown", items: MT.START_STUFF, title: "Your old room", actors: actors, pet: PK[c.pet], plant: { kind: PL[c.plant], health: 80 } });
     }
 
     function stepYou(focusLast) {
@@ -583,7 +589,7 @@
       panel({ title: "Who are you?", text: "It's the summer you turn 22. You just moved back into your old room, with a pet and a plant.", extra: box,
         actions: [{ label: "Back", back: true, onClick: showTitle },
           { label: "Type names", onClick: function () { typeNames([["you", "Your name", youName()], ["pet", "Pet's name", petName()], ["plant", "Plant's name", plantName()]], stepYou); } },
-          { label: "Next: friends", go: true, def: true, onClick: function () { stepFriends(); } }] });
+          { label: "Next", go: true, def: true, onClick: function () { stepFriends(); } }] });
       box.paint();
     }
 
@@ -711,7 +717,7 @@
     delete r.pending;
     if (r.season === 2 && MT.SOUVENIRS[r.city] && !r.flags["souv_" + r.city]) { clickDoor = null; return souvenir(); }
     panel({ title: c.name + " · " + SEASONS[r.season] + ", year " + (r.season + 1) + " of 3",
-      text: r.season === 0 ? c.blurb : "Where to?",
+      text: r.season > 0 ? "Where to?" : r.chapter === 1 ? c.blurb : "Your first summer here. Where to?",  // (you read the blurb when you pulled in)
       items: doorItems,
       doors: true,  // on wide screens these hide and you click the buildings instead (css: body.inworld)
       actions: r.stuff.length ? [{ label: "Arrange your place", onClick: function () { clickDoor = null; arrange(live); } }] : [],
@@ -737,7 +743,7 @@
     function door(i) {
       clickDoor = null;
       r.done.push(i);
-      var ev = findEvent(ats[i]) || findEvent("life") || QUIET;
+      var ev = findEvent(ats[i]) || findEvent("life") || quiet();
       playEvent(ev, afterDoor, { room: roomFor(ats[i]), title: names[i], tag: "door", x: i });
     }
     function afterDoor() {
@@ -752,13 +758,40 @@
       else payday();
     }
     function payday() {
-      var b = RU.payday(r), pay = b.pay, rent = b.rent, petc = b.petc, life = b.life, net = b.net, perkNotes = b.perkNotes;
+      var s0 = r.sanity, u0 = r.burnout, b = RU.payday(r), pay = b.pay, rent = b.rent, petc = b.petc, life = b.life, net = b.net, perkNotes = b.perkNotes;
       if (b.zeroed) zeroed();
       hud(); save();
       if (burnedOut()) return ending("burned");
       panel({ title: SEASONS[r.season - 1] + " is over",
-        html: (perkNotes.length ? "<small>" + esc(perkNotes.join(" · ")) + "</small><br>" : "") + "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>. Groceries, phone, streaming: <b>−$" + life + "</b>." + (b.care ? " Childcare: <b>−" + money(b.care) + "</b>." : "") + "<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.<br><small>Life took " + Math.abs(b.sanity) + " sanity" + (b.petHappy ? " (" + esc(r.pet.name) + " helped)" : "") + (b.grind ? ", and work added " + b.grind + " burnout" : "") + ".</small>",
+        extra: seasonCard(b, s0, u0),
         actions: [{ label: r.season < 3 ? "Next season" : "Next", go: true, def: true, onClick: r.season === 2 ? souvenir : live }] });
+    }
+    // The season on one card: where it fell in your stay, the money in and out as bars, and what it did to you.
+    function seasonCard(b, s0, u0) {
+      var box = document.createElement("div"), c = MT.CITIES[r.city]; box.className = "tally";
+      var rows = [["Pay", b.pay]];
+      if (b.extra) rows.push(["Your things", b.extra]);
+      rows.push([r.friends.length && c.rent ? "Rent, split" : "Rent", -b.rent], ["Food and bills", -b.life], [r.pet.name + "'s food", -b.petc]);
+      if (b.care) rows.push(["Childcare", -b.care]);
+      var most = rows.reduce(function (m, x) { return Math.max(m, Math.abs(x[1])); }, 1), n = 0;
+      function amt(v) { return v ? (v > 0 ? "+" : "−") + money(Math.abs(v)) : "free"; }
+      function meter(name, from, to, good) {
+        from = Math.round(from); to = Math.round(to);
+        var d = to - from, lo = Math.min(from, to), hi = Math.max(from, to), up = d === 0 ? "" : (d > 0) === good ? "good" : "bad";
+        return "<div class='tm'><b>" + name + "</b><i class='" + (good ? "" : "hot") + "'><u style='width:" + lo + "%'></u><s class='" + up + "' style='left:" + lo + "%;width:" + (hi - lo) + "%'></s></i><span class='" + up + "'>" + (d ? (d > 0 ? "+" : "−") + Math.abs(d) : "same") + "</span></div>";
+      }
+      var pl = r.plants[0], chips = b.perkNotes.map(function (x) { return [x, "good"]; });
+      if (b.petHappy) chips.push([r.pet.name + " cheered you up", "good"]);
+      else if (r.pet.mood < 35) chips.push([r.pet.name + " wants attention", "bad"]);
+      if (pl && pl.health < 40) chips.push([pl.name + " is drooping", "bad"]);
+      box.innerHTML = "<ol class='tseas' aria-hidden='true'>" + SEASONS.map(function (x, k) { return "<li class='" + (k < r.season ? "on" : "") + "'>" + x + "</li>"; }).join("") + "</ol>" +
+        "<div class='trows'>" + rows.map(function (x) {
+          return "<div class='tr'><span>" + esc(x[0]) + "</span><i><u class='" + (x[1] > 0 ? "in" : "out") + "' style='width:" + Math.max(x[1] ? 3 : 0, Math.abs(x[1]) / most * 100) + "%;animation-delay:" + (n++ * 0.14 + 0.15) + "s'></u></i><b>" + amt(x[1]) + "</b></div>"; }).join("") + "</div>" +
+        "<div class='tnet " + (b.net < 0 ? "bad" : "") + "' style='animation-delay:" + (n * 0.14 + 0.25) + "s'><span>" + (b.net < 0 ? "You lost" : "You saved") + "</span><b>" + money(Math.abs(b.net)) + "</b></div>" +
+        "<div class='tms'>" + meter("Sanity", s0, r.sanity, true) + meter("Burnout", u0, r.burnout, false) + "</div>" +
+        (chips.length ? "<div class='chips'>" + chips.map(function (x) { return "<span class='chip " + x[1] + "'>" + esc(x[0]) + "</span>"; }).join("") + "</div>" : "");
+      if (b.net >= 0) MT.sfx.cash(); else MT.sfx.box();
+      return box;
     }
     // Winter: the city hands you its souvenir, wanted or not. It takes up room when you pack.
     function souvenir() {
@@ -778,7 +811,20 @@
     var r = run();
     var ev = RU.eventById("mv_reason");
     roomScene("home-" + r.city, "you", "Three years later");
-    panel({ who: r.you.name, text: fill(ev.say), actions: [{ label: "Look at the map", go: true, def: true, onClick: function () { r.phase = "choose"; r.trip = null; choose(); } }] });
+    panel({ who: r.you.name, text: fill(ev.say), actions: [{ label: "Look at the map", go: true, def: true, onClick: function () { r.phase = "choose"; r.trip = null; choose(); } }]
+      .concat(gameLeft() ? [{ label: MT.CITY_GAMES[r.city].short + " first", onClick: function () { clickCity = null; r.phase = "live"; save(); lastGame(); } }] : []) });
+  }
+  // This city's bonus game, if it hasn't been played in its last season: you can still go back for it before you leave.
+  function gameLeft() { var r = run(), cg = MT.CITY_GAMES[r.city]; return cg && !r.flags["booth" + r.chapter + "_2"]; }
+  function lastGame() {
+    var r = run(), cg = MT.CITY_GAMES[r.city], at = cg.at || "hang";
+    hud(); roomScene(roomFor(at), at === "hang" ? "f1" : "you", "One last round");
+    MT.mini.start(cg.game, mctx(), function (res) {
+      r.flags["booth" + r.chapter + "_2"] = true;
+      var notes = apply(res.fx || {}); save();
+      panel({ html: esc(res.text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
+        actions: [{ label: "Continue", go: true, def: true, onClick: function () { if (burnedOut()) return ending("burned"); moveReason(); } }].concat(res.skipped ? [] : [again()]) });
+    });
   }
 
   // ---------- Choose: the map, then a route ----------
@@ -794,7 +840,7 @@
     var opts = r.trip.options;
     opts.forEach(function (o) { if (!o.path) { var tr = MT.tripTo(r.city, o.to); o.path = tr.path; o.hops = tr.hops; } });  // older saves
     var sc = MT.stage.set({ type: "map", from: r.city, options: opts.map(function (o) { return o.to; }), paths: opts.map(function (o) { return o.path; }), lived: r.lived, sel: 0, focus: MT.CITIES[r.city].x, carAt: r.city });
-    panel({ title: "Where next?", text: "Your three years in " + MT.CITIES[r.city].name + " are up. Postcards on the map say why you might go.",
+    panel({ title: "Where next?", text: "Postcards on the map say why you might go.", actions: gameLeft() ? [{ label: "Back to town", back: true, onClick: moveReason }] : [],
       items: opts.map(function (o, i) {
         var c = MT.CITIES[o.to];
         return { label: c.name, sub: "“" + o.reason + "”", chips: [[c.type, ""], ["rent " + (c.rent ? money(c.rent) : "free"), c.rent > 1500 ? "bad" : ""], ["pay " + money(c.pay), "good"]].concat(r.lived.indexOf(o.to) >= 0 ? [["lived here", ""]] : []),
@@ -921,7 +967,7 @@
       heard.push(lineId(text)); if (heard.length > 120) heard.shift();
       var fr = c[2] || (r.friends[0] && r.friends[0].name) || "Someone";
       text = text.replace(/\{p\}/g, r.partner ? r.partner.name : "").replace(/\{pet\}/g, r.pet ? r.pet.kind : "plant").replace(/\{f\}/g, fr).replace(/\{k\}/g, (r.kids || [])[0] ? pick(r.kids).name : "the baby");
-      sc.chat = { text: text, who: c[1], from: c[1] === "phone" ? fr : null, until: driving.clock + 4.5 };
+      sc.chat = { text: text, who: c[1], from: c[1] === "phone" ? fr : null, until: driving.clock + Math.max(6.5, 3.5 + text.length * 0.065) };
       if (c[1] === "phone") MT.sfx.tick();
     }
     if (!signs) paceUI();
@@ -991,7 +1037,7 @@
       driving = null;
       var st = MT.stage.set({ type: "stop", id: s, biome: lg.biome, focus: 0.5, carKind: r.vehicle, actors: [{ look: r.you.look, x: 0.42 }] });
       var ev = back || findEvent("stop:" + s);
-      if (!ev) ev = MT.EVENTS.filter(function (e) { return e.at === "stop:" + s; })[0] || QUIET;
+      if (!ev) ev = quiet();
       var other = whoLook(speaker(ev));
       if (other) st.actors.push({ look: other, x: 0.48 });
       if (!back) RU.stopPerks(r, s).forEach(function (id) { toast(MT.STUFF[id].name + ": " + MT.STUFF[id].say + "."); hud(); });

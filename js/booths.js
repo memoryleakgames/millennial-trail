@@ -714,14 +714,36 @@
           good ? "One real " + (r.indexOf("fern") >= 0 ? "fern" : "heart") + "! You photograph it from eleven angles before it goes cold." :
           "Two blobs. The barista calls them 'a fern' and 'a different fern.' You drink them both in the rain, content." });
     },
+    heart: function (cx) {
+      var x = this.CX, y = this.CY;
+      [["#F1E4C8", 1], ["#FBF4E4", 0.86]].forEach(function (q) {
+        var k = q[1] * 150; cx.fillStyle = q[0]; cx.beginPath(); cx.moveTo(x, y + k);
+        cx.bezierCurveTo(x - k * 1.7, y, x - k * 0.95, y - k * 1.25, x, y - k * 0.5);
+        cx.bezierCurveTo(x + k * 0.95, y - k * 1.25, x + k * 1.7, y, x, y + k); cx.fill();
+      });
+    },
+    fern: function (cx) {
+      // Leaves stacked up a stem that narrows to the tip.
+      var x = this.CX, y = this.CY;
+      cx.strokeStyle = "#FBF4E4"; cx.lineCap = "round";
+      cx.lineWidth = 10; cx.beginPath(); cx.moveTo(x, y + 175); cx.lineTo(x, y - 150); cx.stroke();
+      for (var k = 0; k < 7; k++) {
+        var w = 150 - k * 17, yy = y + 105 - k * 40; cx.lineWidth = 31 - k * 2.4;
+        cx.beginPath(); cx.moveTo(x - w, yy - w * 0.35); cx.quadraticCurveTo(x - w * 0.35, yy + w * 0.12, x, yy + 18); cx.quadraticCurveTo(x + w * 0.35, yy + w * 0.12, x + w, yy - w * 0.35); cx.stroke();
+      }
+      cx.fillStyle = "#FBF4E4"; cx.beginPath(); cx.arc(x, y - 158, 22, 0, 7); cx.fill();
+    },
     draw: function (cx, W, Hh) {
       var c = cur(), self = this;
       cover(cx, "mini-latte", W, Hh);
       cx.save(); cx.beginPath(); cx.arc(this.CX, this.CY, this.R, 0, 7); cx.clip();
+      // Served: what you poured settles into the real thing, all in milk.
+      var got = c.served ? c.results[c.results.length - 1] : "", art = got === "heart" || got === "fern" ? clamp((1.6 - c.wait) / 0.5, 0, 1) : 0;
+      cx.globalAlpha = 1 - art;
       c.pour.forEach(function (p) { cx.fillStyle = "#F1E4C8"; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); });
       c.pour.forEach(function (p) { cx.fillStyle = "#FBF4E4"; cx.beginPath(); cx.arc(p.x, p.y, p.r * 0.72, 0, 7); cx.fill(); });
-      if (c.served && (c.say || "").indexOf("heart") >= 0) { cx.strokeStyle = "#9A6A3E"; cx.lineWidth = 8; cx.beginPath(); cx.moveTo(this.CX, this.CY - 150); cx.lineTo(this.CX, this.CY + 150); cx.stroke(); }
-      if (c.served && (c.say || "").indexOf("fern") >= 0) { cx.strokeStyle = "#9A6A3E"; cx.lineWidth = 6; for (var k = -3; k <= 3; k++) { cx.beginPath(); cx.moveTo(this.CX - 110 + Math.abs(k) * 20, this.CY + k * 40); cx.quadraticCurveTo(this.CX, this.CY + k * 40 - 30, this.CX + 110 - Math.abs(k) * 20, this.CY + k * 40); cx.stroke(); } }
+      cx.globalAlpha = art;
+      if (art) this[got](cx);
       cx.restore();
       if (!c.served) sprite(cx, "sprite-pitcher", c.ax + 120, c.ay - 120, 260, 260);
       if (c.say && c.served) H.tag(c.say, 960, 950, 40, "#FAF7F0");

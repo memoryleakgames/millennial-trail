@@ -97,12 +97,17 @@
   };
 
   // Roadside stops. biome: where they appear ("any" = everywhere).
+  // Small towns you pass through, one per landscape, for the welcome signs.
+  MT.TOWNS = {
+    plains: { town: "Corncrib", pop: "1,204" }, hills: { town: "Maple Notch", pop: "3,310" },
+    south: { town: "Possum Bend", pop: "912" }, desert: { town: "Dusty Gulch", pop: "418" }
+  };
   MT.STOPS = {
     avocado: { name: "The Giant Avocado", biome: "desert", sign: "GIANT AVOCADO 2 MI" },
     motel: { name: "The Sleepy Pines Motel", biome: "any", sign: "MOTEL · VACANCY · ICE" },
     diner: { name: "Dot's Diner", biome: "any", sign: "PIE · COFFEE · PIE" },
     truckstop: { name: "Big Rig Oasis", biome: "plains", sign: "SHOWERS · JERKY · FAITH" },
-    couch: { name: "A friend's couch", biome: "any", sign: "Your college roommate lives near here" },
+    couch: { name: "Dev's couch", biome: "any", sign: "Your college roommate lives here, you think" },
     yardsale: { name: "A yard sale", biome: "south", sign: "YARD SALE → EVERYTHING MUST GO" },
     lookout: { name: "Scenic lookout", biome: "hills", sign: "SCENIC VIEW · 1/2 MI" },
     outlet: { name: "The outlet mall", biome: "hills", sign: "OUTLETS · 40 STORES · NO CLOCKS" },

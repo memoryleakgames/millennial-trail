@@ -241,7 +241,7 @@
       c: [["Take the shower", { money: -12, sanity: 8 }, "You feel like a whole new person. A person who smells of truck stop soap."],
           ["Buy weird jerky", { money: -9, sanity: 3 }, "Maple-chipotle-ranch. You regret it, and you'll buy it again."]] },
     { id: "st_couch", at: "stop:couch", who: "stranger",
-      say: "Your old college roommate has a couch, a baby and a lot of opinions about sourdough.",
+      say: "Dev, your old college roommate, has a couch, a baby and a lot of opinions about sourdough.",
       c: [["Stay the night", { sanity: 6, burnout: -3 }, "The baby slept better than you did. The sourdough was very good."],
           ["Just a quick coffee", { sanity: 2 }, "You caught up on ten years in forty minutes. Easy."]] },
     { id: "st_yardsale", at: "stop:yardsale", who: "stranger",

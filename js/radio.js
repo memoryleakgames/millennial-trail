@@ -5,6 +5,15 @@
   "use strict";
   var MT = (window.MT = window.MT || {});
   var LO = 88, HI = 108;
+  // Where the display window and the button row sit on the compact radio art, as fractions of its size.
+  var D = { x: 0.267, y: 0.302, w: 0.488, h: 0.332 }, B = { x: 0.3, y: 0.72, w: 0.4, h: 0.14 };
+  // Seek: -1 the next station down, +1 the next one up, 0 the next station playing a song.
+  function seek(dir) {
+    var n = STATIONS.length, i = STATIONS.indexOf(nearest());
+    if (dir) { var near = Math.abs(STATIONS[i].f - st.f) < 0.15; i = dir > 0 ? (near || STATIONS[i].f < st.f ? i + 1 : i) : (near || STATIONS[i].f > st.f ? i - 1 : i); }
+    else { do { i = (i + 1) % n; } while (STATIONS[i].kind !== "song"); }
+    st.f = STATIONS[(i + n) % n].f;
+  }
   var STATIONS = [
     { f: 88.5, kind: "talk", lines: ["Caller: is rent a feeling?", "Today: should you text back?", "A man calls in about his lawn. For an hour."] },
     { f: 91.9, kind: "song", key: 0, lines: ["♪ Soft hits your parents liked", "♪ That one from the mall"] },
@@ -89,26 +98,28 @@
     stop: function () { play(false); },
     // Drawn by the road scene, bottom-left of whatever part of the scene is on screen.
     draw: function (cx, H, leftX, helpers) {
-      var w = 520, a = (MT.ART || {}).stereo || { w: 800, h: 251 }, h = w * a.h / a.w, x = leftX + 30, y = H - h - 26;
+      // The compact dash radio: a power knob on the left, the display, three buttons (seek down, songs, seek up).
+      var w = 380, a = (MT.ART || {})["stereo-mini"] || { w: 800, h: 248 }, h = w * a.h / a.w, x = leftX + 30, y = H - h - 26;
       st.rect = { x: x, y: y, w: w, h: h };
-      if (!helpers.drawImg("stereo", x, y, w, h)) { cx.fillStyle = "#1E1E1E"; cx.fillRect(x, y, w, h); }
-      var lx = x + w * 0.457, ly = y + h * 0.153, lw = w * 0.376, lh = h * 0.445;
+      if (!helpers.drawImg("stereo-mini", x, y, w, h)) { cx.fillStyle = "#1E1E1E"; cx.fillRect(x, y, w, h); }
+      var lx = x + w * D.x, ly = y + h * D.y, lw = w * D.w, lh = h * D.h;
       cx.save(); cx.beginPath(); cx.rect(lx, ly, lw, lh); cx.clip();
       if (!st.on) {
         cx.fillStyle = "rgba(4,20,8,.78)"; cx.fillRect(lx, ly, lw, lh);
-        helpers.label("tap for radio", lx + lw / 2, ly + lh / 2, 20, "rgba(150,230,140,.7)", "center", 700);
+        helpers.label("tap for radio", lx + lw / 2, ly + lh / 2, 18, "rgba(150,230,140,.75)", "center", 700);
       } else {
         var s = nearest(), c = clarity(s), lines = c < 0.4 ? ["~ static ~"] : s === mine() ? ["♪ THIS IS YOUR SONG"] : s.lines;
-        helpers.label(st.f.toFixed(1), lx + 12, ly + lh * 0.3, 36, "#0B2A10", "left", 800);
-        helpers.label("FM", lx + lw - 10, ly + lh * 0.3, 18, "#0B2A10", "right", 800);
+        helpers.label(st.f.toFixed(1) + " FM", lx + 8, ly + lh * 0.3, 18, "#0B2A10", "left", 800);
         var text = lines[st.cap % lines.length];
-        cx.font = "700 22px Rubik, system-ui, sans-serif";
-        var tw = cx.measureText(text).width, off = tw > lw - 20 ? (st.capT * 60) % (tw + 40) : 0;
-        helpers.label(text, lx + 10 - off, ly + lh * 0.75, 22, "#0B2A10", "left", 700);
-        if (off) helpers.label(text, lx + 10 - off + tw + 40, ly + lh * 0.75, 22, "#0B2A10", "left", 700);
-        cx.fillStyle = "#0B2A10"; cx.fillRect(lx + (st.f - LO) / (HI - LO) * lw - 1, ly + lh - 8, 3, 8);
+        cx.font = "700 14px Rubik, system-ui, sans-serif";
+        var tw = cx.measureText(text).width, off = tw > lw - 16 ? (st.capT * 50) % (tw + 40) : 0;
+        helpers.label(text, lx + 8 - off, ly + lh * 0.75, 14, "#0B2A10", "left", 700);
+        if (off) helpers.label(text, lx + 8 - off + tw + 40, ly + lh * 0.75, 14, "#0B2A10", "left", 700);
       }
       cx.restore();
+      if (st.on) {   // little marks on the three buttons
+        ["◀", "♪", "▶"].forEach(function (g, i) { helpers.label(g, x + w * (B.x + B.w * (i + 0.5) / 3), y + h * (B.y + B.h / 2), 14, "rgba(230,225,210,.8)", "center", 700); });
+      }
     },
     // Returns true when the tap was on the stereo (so nothing else takes it).
     pointer: function (type, p) {
@@ -118,8 +129,10 @@
         var rx = (p.x - r.x) / r.w, ry = (p.y - r.y) / r.h;
         MT.sfx.unlock();
         if (!st.on) { st.on = true; MT.sfx.tick(); return true; }
-        if (rx < 0.12) { st.on = false; MT.sfx.tick(); return true; }
-        if (ry > 0.66 && rx > 0.15 && rx < 0.85) { var i = Math.min(5, Math.floor((rx - 0.15) / (0.7 / 6))); st.f = STATIONS[i].f; st.cap = 0; MT.sfx.tick(); return true; }
+        if (rx < D.x - 0.04) { st.on = false; MT.sfx.tick(); return true; }
+        if (ry > B.y - 0.05 && rx > B.x - 0.03 && rx < B.x + B.w + 0.03) {
+          var i = Math.max(0, Math.min(2, Math.floor((rx - B.x) / (B.w / 3)))); seek(i === 0 ? -1 : i === 2 ? 1 : 0); st.cap = 0; MT.sfx.tick(); return true;
+        }
         st.drag = { x: p.x, f: st.f }; return true;
       }
       if (type === "move" && st.drag) { st.f = Math.max(LO, Math.min(HI, st.drag.f + (p.x - st.drag.x) / r.w * 10)); return true; }

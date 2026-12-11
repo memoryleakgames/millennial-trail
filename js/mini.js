@@ -15,7 +15,7 @@
   // Ending a mini-game puts back the scene it interrupted (the road, the room), never the title art.
   var before = null;
   function end(res) { var f = finish; cur = null; document.body.classList.remove("side"); if (before) MT.stage.set(before); if (f) f(res); }
-  function skipBtn(label, res) { return { label: label, onClick: function () { end(res); } }; }
+  function skipBtn(label, res) { return { label: label, onClick: function () { res.skipped = true; end(res); } }; }
   function arrows(fn) {
     return [
       { label: "←", onClick: function () { fn(-1, 0); } }, { label: "↑", onClick: function () { fn(0, -1); } },
@@ -51,11 +51,18 @@
     var c = Math.cos(ang), s = Math.sin(ang), hx = L / 2, hy = Wd / 2;
     return [[x + c * hx - s * hy, y + s * hx + c * hy], [x - c * hx - s * hy, y - s * hx + c * hy], [x - c * hx + s * hy, y - s * hx - c * hy], [x + c * hx + s * hy, y + s * hx - c * hy]];
   }
+  // Vehicles seen from above have rounded corners, so their hit shapes are boxes with the corners cut off
+  // (an octagon); square corners crunched across a visible gap.
+  function rounded(x, y, ang, L, Wd, cut) {
+    var c = Math.cos(ang), s = Math.sin(ang), hx = L / 2, hy = Wd / 2, k = Math.min(hx, hy) * (cut == null ? 0.45 : cut);
+    var local = [[hx, hy - k], [hx - k, hy], [-hx + k, hy], [-hx, hy - k], [-hx, -hy + k], [-hx + k, -hy], [hx - k, -hy], [hx, -hy + k]];
+    return local.map(function (p) { return [x + c * p[0] - s * p[1], y + s * p[0] + c * p[1]]; });
+  }
   function rectPts(r) { return [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]; }
-  function overlap(A, B) {   // separating axis test for two convex quads
+  function overlap(A, B) {   // separating axis test for two convex polygons
     var polys = [A, B];
-    for (var p = 0; p < 2; p++) for (var i = 0; i < 4; i++) {
-      var a = polys[p][i], b = polys[p][(i + 1) % 4], nx = b[1] - a[1], ny = a[0] - b[0];
+    for (var p = 0; p < 2; p++) for (var i = 0; i < polys[p].length; i++) {
+      var a = polys[p][i], b = polys[p][(i + 1) % polys[p].length], nx = b[1] - a[1], ny = a[0] - b[0];
       var minA = 1e9, maxA = -1e9, minB = 1e9, maxB = -1e9;
       A.forEach(function (q) { var d = q[0] * nx + q[1] * ny; minA = Math.min(minA, d); maxA = Math.max(maxA, d); });
       B.forEach(function (q) { var d = q[0] * nx + q[1] * ny; minB = Math.min(minB, d); maxB = Math.max(maxB, d); });
@@ -79,11 +86,11 @@
           actions: [{ label: "Start over", onClick: function () { GAMES[c.kind].start(c.lvl); } }, skipBtn(def.skip[0], def.skip[1])] });
         ctx.input.menu(null);
       },
-      body: function (x, y, ang) { return obb(x, y, ang, def.size[0] * 0.92, def.size[1] * 0.86); },
+      body: function (x, y, ang) { return def.model === "car" ? rounded(x, y, ang, def.size[0] * 0.95, def.size[1] * 0.9) : obb(x, y, ang, def.size[0] * 0.92, def.size[1] * 0.86); },
       hits: function (x, y, ang) {
         var me = this.body(x, y, ang), L = cur.L;
         return L.walls.some(function (r) { return overlap(me, rectPts(r)); }) ||
-          L.cars.some(function (o) { return overlap(me, obb(o.x, o.y, o.ang, o.l * 0.94, o.w * 0.86)); });
+          L.cars.some(function (o) { return overlap(me, rounded(o.x, o.y, o.ang, o.l * 0.96, o.w * 0.9, 0.6)); });
       },
       update: function (input, dt) {
         var c = cur; if (!c || !dt) return;
@@ -656,17 +663,37 @@
     }
   };
 
+  var last = null;
+  // Put an object back to an earlier copy of itself in place, so anything holding a piece of it (the trip,
+  // the stuff list) still sees the same objects.
+  function restore(dst, src) {
+    if (Array.isArray(dst) && Array.isArray(src)) { dst.length = 0; src.forEach(function (v) { dst.push(v); }); return; }
+    Object.keys(dst).forEach(function (k) { if (!(k in src)) delete dst[k]; });
+    Object.keys(src).forEach(function (k) {
+      var d = dst[k], v = src[k];
+      if (d && v && typeof d === "object" && typeof v === "object" && Array.isArray(d) === Array.isArray(v)) restore(d, v); else dst[k] = v;
+    });
+  }
   var GAMES = { park: PARK, couch: COUCH, bill: BILL, load: LOAD, pack: PACK, yard: YARD };
   MT.mini = {
     start: function (kind, c, done) {
+      // Remember the life as it was, so "Try again" can undo whatever this attempt cost or earned.
+      last = { kind: kind, c: c, done: done, run: JSON.stringify(c.run) };
       ctx = c; finish = done; t = 0;
       before = MT.stage.scene;
       document.body.classList.add("side");  // puzzles get the panel beside them, not over them
       MT.stage.set({ type: "mini", focus: 0.5 });
-      if (kind === "bill" && !c.run.friends.length) { end({ fx: {}, text: "You ate alone and paid for yourself. Simple. Bleak. Simple." }); return; }
+      if (kind === "bill" && !c.run.friends.length) { end({ fx: {}, skipped: true, text: "You ate alone and paid for yourself. Simple. Bleak. Simple." }); return; }
       GAMES[kind].start();
     },
     stop: function () { cur = null; },
+    // Play the last mini-game again from the start, with the life put back the way it was before it.
+    retry: function () {
+      if (!last) return;
+      restore(last.c.run, JSON.parse(last.run));
+      if (last.c.hud) last.c.hud();
+      MT.mini.start(last.kind, last.c, last.done);
+    },
     active: function () { return !!cur; },
     update: function (dt, input) { t += dt; if (cur) GAMES[cur.kind].update(input, dt); },
     pointer: function (type, e) { if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },

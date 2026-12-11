@@ -306,7 +306,7 @@
     function choose(ch) {
       var fx = ch[1];
       if (fx.partner) { meetPartner(function () { after(ch); }); return; }
-      if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); result(res.text, notes); }); return; }
+      if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); result(res.text, notes, !res.skipped); }); return; }
       after(ch);
     }
     function after(ch) {
@@ -314,12 +314,14 @@
       if (!ch[2]) { save(); done(); return; }
       result(fill(ch[2]), notes);
     }
-    function result(text, notes) {
+    function result(text, notes, mini) {
       panel({ html: esc(text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
-        actions: [{ label: "Continue", go: true, def: true, onClick: function () { save(); if (burnedOut()) return ending("burned"); done(); } }] });
+        actions: [{ label: "Continue", go: true, def: true, onClick: function () { save(); if (burnedOut()) return ending("burned"); done(); } }].concat(mini ? [again()] : []) });
     }
   }
-  function mctx() { return { run: run(), panel: panel, hidePanel: hidePanel, toast: toast, rnd: rnd, stage: MT.stage, input: input, fill: fill, sfx: MT.sfx }; }
+  // After a mini-game, win or lose: play it again. The life goes back to how it was before the attempt.
+  function again() { return { label: "Try again", onClick: function () { MT.mini.retry(); } }; }
+  function mctx() { return { run: run(), hud: hud, panel: panel, hidePanel: hidePanel, toast: toast, rnd: rnd, stage: MT.stage, input: input, fill: fill, sfx: MT.sfx }; }
 
   function meetPartner(done) {
     var r = run(), look = null;
@@ -650,7 +652,7 @@
       panel({ title: "What about the rest?", text: left.map(function (id) { return MT.STUFF[id].name; }).join(", ") + ".",
         items: [{ label: "Yard sale", sub: "Strangers haggle over your past. Worth about " + money(sell) + " if you hold firm.", chips: [["haggle", "good"]], onPick: function () {
                   var c = mctx(); c.opts = { left: left };
-                  MT.mini.start("yard", c, function (res) { r.sanity = clamp(r.sanity + ((res.fx && res.fx.sanity) || 0), 0, 100); hud(); panel({ text: res.text, actions: [{ label: "Hit the road", go: true, def: true, onClick: function () { go(res.earned || 0); } }] }); });
+                  MT.mini.start("yard", c, function (res) { r.sanity = clamp(r.sanity + ((res.fx && res.fx.sanity) || 0), 0, 100); hud(); panel({ text: res.text, actions: [{ label: "Hit the road", go: true, def: true, onClick: function () { go(res.earned || 0); } }].concat(res.skipped ? [] : [again()]) }); });
                 } },
                 { label: "Leave it on the curb", sub: "Someone will want it. Someone always does.", chips: [["free", ""], ["+2 sanity", "good"]], onPick: function () { r.sanity = clamp(r.sanity + 2, 0, 100); go(0); } }] });
     }
@@ -716,7 +718,10 @@
       }
       if (!lg.stops.length) { panel({ text: notes.join(" · "), actions: [{ label: "Keep driving", go: true, def: true, onClick: drive }] }); return; }
       // Roadside signs ahead.
-      sc.sign = MT.STOPS[lg.stops[0]].sign; sc.signT = 0.5;
+      // An old friend's town gets a welcome sign and a thought out loud; other stops put up their own billboard.
+      if (lg.stops.indexOf("couch") >= 0) {
+        sc.sign = MT.TOWNS[lg.biome] || MT.TOWNS.plains; sc.say = "Hey, doesn't Dev from college live here?";
+      } else sc.sign = MT.STOPS[lg.stops[0]].sign;
       panel({ title: "Signs ahead", text: notes.join(" · "),
         items: lg.stops.map(function (s) {
           return { label: MT.STOPS[s].name, sub: MT.STOPS[s].sign, onPick: function () { stop(s); } };
@@ -767,7 +772,7 @@
       if (kind === "park") t.parked = true; else t.couched = true;
       MT.mini.start(kind, mctx(), function (res) {
         var notes = apply(res.fx || {});
-        panel({ text: res.text + (notes.length ? " " + notes.join(" · ") : ""), actions: [{ label: "Continue", go: true, def: true, onClick: minis }] });
+        panel({ text: res.text + (notes.length ? " " + notes.join(" · ") : ""), actions: [{ label: "Continue", go: true, def: true, onClick: minis }].concat(res.skipped ? [] : [again()]) });
       });
     }
     function chapterEnd() {

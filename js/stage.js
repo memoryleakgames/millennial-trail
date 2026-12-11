@@ -416,7 +416,7 @@
         cx.drawImage(i, ix - ir, iy - ir, ir * 2, ir * 2, -r, -r, r * 2, r * 2);
         cx.restore();
       });
-      return;
+      return { x: x, top: top, len: len };
     }
     var y = top + bounce;
     cx.fillStyle = kind === "truck" ? "#E8E2D2" : kind === "van" ? "#E0A33A" : "#9DB59A";
@@ -424,6 +424,7 @@
     cx.beginPath(); cx.roundRect(x - len * 0.3, y, len * 0.55, hgt * 0.4, 18); cx.fill();
     cx.fillStyle = "#BFD8E8"; cx.fillRect(x - len * 0.24, y + hgt * 0.07, len * 0.42, hgt * 0.24);
     cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(x - len / 2, y + hgt * 0.3, len, hgt * 0.5);
+    return { x: x, top: top, len: len };
   }
   // Each leg looks different: a time of day, a mirrored or shifted backdrop, and landmarks rolling past.
   var LIGHT = {
@@ -457,13 +458,22 @@
       for (var n = Math.floor(d / gap) - 1; n <= Math.floor((d + W) / gap) + 1; n++) {
         var key = marks[((n * 7 + v * 3) % marks.length + marks.length) % marks.length], ma = MT.ART[key], mi = img(key);
         var mx = n * gap - d + ((n * 613) % 700), mh = ma ? Math.min(420, ma.h) : 0;
-        var signX = scene.sign ? W + 400 - scene.signT * (W + 800) : -1e9;
+        var signX = scene.sign ? signSpot() : -1e9;
         if (mi && n % 3 !== 2 && Math.abs(mx + (mh * ma.w / ma.h) / 2 - signX) > 520) { var mw = mh * ma.w / ma.h; cx.drawImage(mi, mx, road - 70 - mh, mw, mh); }
       }
     }
     scene.dist = saved;
-    if (scene.sign) roadSign(scene.sign, W + 400 - scene.signT * (W + 800), road - 64);
-    car(W * 0.42, road, 470, scene.carKind);
+    // A sign ahead: the car drops back to the left so the sign stands clear in front of it.
+    // A sign ahead: the car drops back so the sign stands clear in front of it. If the window is too narrow
+    // for both, the sign is drawn over the car so it can always be read.
+    var sx = signSpot(), fl = (view.freeL || 0) * W, clen = 470 * (({ truck: 1.6, van: 1.12 })[scene.carKind] || 1);
+    var carX = scene.sign ? Math.max(fl + clen / 2 + 20, Math.min(W * 0.42, sx - SIGN_HALF - 40 - clen / 2)) : W * 0.42;
+    var clash = scene.sign && carX + clen / 2 > sx - SIGN_HALF;
+    function drawSign() { if (scene.sign.town) welcomeSign(scene.sign, sx, road - 64); else roadSign(scene.sign, sx, road - 64); }
+    if (scene.sign && !clash) drawSign();
+    var me = car(carX, road, 470, scene.carKind);
+    if (scene.sign && clash) drawSign();
+    if (scene.say && me) bubble(scene.say, me.x + me.len * 0.3, me.top - 30, scene.sign ? sx - SIGN_HALF - 20 : null);
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
@@ -473,8 +483,8 @@
   // A hand-painted wooden sign on two posts, planted on the verge behind the road, like the landmarks.
   function roadSign(text, x, base) {
     cx.save();
-    cx.font = "700 40px Rubik, system-ui, sans-serif";
-    var words = text.split(" "), lines = [""], maxW = 520;
+    cx.font = '46px "Caveat Brush", Rubik, cursive';
+    var words = text.split(" "), lines = [""], maxW = 380;
     words.forEach(function (w) { var tl = lines[lines.length - 1]; if (tl && cx.measureText(tl + " " + w).width > maxW) lines.push(w); else lines[lines.length - 1] = tl ? tl + " " + w : w; });
     var bw = Math.max.apply(null, lines.map(function (l) { return cx.measureText(l).width; })) + 70, bh = lines.length * 50 + 44;
     var top = base - 190 - bh, l = x - bw / 2;
@@ -487,6 +497,43 @@
     cx.strokeStyle = "#5A3A1E"; cx.lineWidth = 8; cx.strokeRect(l + 4, top + 4, bw - 8, bh - 8);
     cx.fillStyle = "#3A2412"; cx.textAlign = "center"; cx.textBaseline = "middle";
     lines.forEach(function (ln, n) { cx.fillText(ln, x, top + 22 + 25 + n * 50); });
+    cx.restore();
+  }
+  // Where a sign stands: ahead of the car, clear of the menu card.
+  var SIGN_HALF = 270;   // about half a sign's width
+  function signSpot() { return Math.min(W * 0.74, (view.freeR || 1) * W - SIGN_HALF - 40); }
+  // A green highway sign on two steel posts: WELCOME TO, the town, its population.
+  function welcomeSign(s, x, base) {
+    cx.save();
+    cx.font = '800 64px Overpass, Rubik, sans-serif';
+    var bw = Math.max(380, cx.measureText(s.town.toUpperCase()).width + 80), bh = 210, top = base - 170 - bh, l = x - bw / 2;
+    ground(x, base, bw * 0.4, 0.5);
+    [-0.3, 0.3].forEach(function (f) { cx.fillStyle = "#8A9096"; cx.fillRect(x + f * bw - 7, top + bh - 10, 14, base - top - bh + 10); cx.fillStyle = "rgba(0,0,0,.2)"; cx.fillRect(x + f * bw + 2, top + bh - 10, 5, base - top - bh + 10); });
+    cx.fillStyle = "rgba(0,0,0,.25)"; cx.fillRect(l + 8, top + 10, bw, bh);
+    cx.fillStyle = "#1F6B3A"; cx.fillRect(l, top, bw, bh);
+    cx.strokeStyle = "#F4F1E8"; cx.lineWidth = 6; cx.strokeRect(l + 10, top + 10, bw - 20, bh - 20);
+    cx.fillStyle = "#F4F1E8"; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.font = '800 30px Overpass, Rubik, sans-serif'; cx.fillText("WELCOME TO", x, top + 46);
+    cx.font = '800 64px Overpass, Rubik, sans-serif'; cx.fillText(s.town.toUpperCase(), x, top + 104);
+    cx.font = '800 28px Overpass, Rubik, sans-serif'; cx.fillText("POP. " + s.pop, x, top + 162);
+    cx.restore();
+  }
+  // A speech bubble over the car, its tail pointing down at the driver's window.
+  function bubble(text, x, y, maxR) {
+    cx.save();
+    cx.font = '44px "Caveat Brush", Rubik, cursive';
+    var words = text.split(" "), lines = [""];
+    words.forEach(function (w) { var tl = lines[lines.length - 1]; if (tl && cx.measureText(tl + " " + w).width > 420) lines.push(w); else lines[lines.length - 1] = tl ? tl + " " + w : w; });
+    var bw = Math.max.apply(null, lines.map(function (l) { return cx.measureText(l).width; })) + 56, bh = lines.length * 46 + 34;
+    var l = Math.max((view.freeL || 0) * W + 30, Math.min(x - bw * 0.35, (maxR || (view.freeR || 1) * W - 40) - bw)), top = y - bh;
+    x = Math.max(l + 40, Math.min(x, l + bw - 40));
+    cx.fillStyle = "#000"; cx.beginPath(); cx.roundRect(l + 6, top + 6, bw, bh, 26); cx.fill();
+    cx.fillStyle = "#FFFFFF"; cx.strokeStyle = "#000"; cx.lineWidth = 4;
+    cx.beginPath(); cx.roundRect(l, top, bw, bh, 26); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.moveTo(x - 18, top + bh - 3); cx.lineTo(x + 6, top + bh + 34); cx.lineTo(x + 22, top + bh - 3); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(x - 18, top + bh); cx.lineTo(x + 6, top + bh + 34); cx.lineTo(x + 22, top + bh); cx.stroke();
+    cx.fillStyle = "#1E2328"; cx.textAlign = "center"; cx.textBaseline = "middle";
+    lines.forEach(function (ln, n) { cx.fillText(ln, l + bw / 2, top + 17 + 23 + n * 46); });
     cx.restore();
   }
   // The trip so far: the two cities, a little road between them with a notch per leg and a dot per stop,
@@ -582,7 +629,9 @@
       cx.fillStyle = "#FAF7F0"; cx.fillRect(-160, -110, 320, 220);
       if (!drawImg("street-" + id, -148, -98, 296, 150)) { cx.fillStyle = "#D9C29A"; cx.fillRect(-148, -98, 296, 150); }
       cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(-160, -110, 320, 220);
-      label("Greetings from " + c.name, 0, 82, 24, "#1E2328", "center", 800);
+      var fs = 40; cx.font = fs + 'px "Caveat Brush", Rubik, cursive';
+      while (fs > 22 && cx.measureText("Greetings from " + c.name).width > 290) { fs -= 2; cx.font = fs + 'px "Caveat Brush", Rubik, cursive'; }
+      cx.fillStyle = "#2A2A3A"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("Greetings from " + c.name, 0, 84);
       cx.restore();
     });
   };
@@ -669,7 +718,11 @@
 
   var api = MT.stage = {
     W: W, H: H,
-    init: function (canvas) { cv = canvas; cx = cv.getContext("2d"); resize(); addEventListener("resize", resize); },
+    init: function (canvas) {
+      cv = canvas; cx = cv.getContext("2d"); resize(); addEventListener("resize", resize);
+      // In-world lettering (signs, postcards, speech) uses painted and highway faces; the canvas needs them loaded first.
+      if (document.fonts && document.fonts.load) { document.fonts.load('40px "Caveat Brush"'); document.fonts.load('800 40px Overpass'); }
+    },
     set: function (s) { if (s !== scene) age = 0; scene = s; hots = []; computeView(); return s; },
     cast: function (o) { for (var k in o) cast[k] = o[k]; },
     floors: FLOORS,

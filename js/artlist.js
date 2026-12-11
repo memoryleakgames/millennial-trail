@@ -1215,6 +1215,11 @@ MT.ART = {
 "src": "art/stereo.webp",
 "w": 800
 },
+"stereo-mini": {
+"h": 259,
+"src": "art/stereo-mini.webp",
+"w": 800
+},
 "stop-avocado": {
 "h": 1080,
 "src": "art/stop-avocado.webp",

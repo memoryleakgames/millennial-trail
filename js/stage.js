@@ -650,24 +650,38 @@
       cx.quadraticCurveTo((a.x + b.x) / 2 + 30, (a.y + b.y) / 2 - 30, b.x, b.y); cx.stroke();
     });
     cx.setLineDash([]);
-    Object.keys(MT.CITIES).forEach(function (id) {
+    // Flags first, then every label on top, so a neighbor's flag never covers a name. Labels that would
+    // overlap one already placed move down below it.
+    var ids = Object.keys(MT.CITIES);
+    ids.forEach(function (id) {
       var c = MT.CITIES[id], p = mapXY(c);
-      var opt = scene.options ? scene.options.indexOf(id) : -1;
-      var lived = scene.lived && scene.lived.indexOf(id) >= 0;
-      var here = id === scene.from;
+      var opt = scene.options ? scene.options.indexOf(id) : -1, lived = scene.lived && scene.lived.indexOf(id) >= 0, here = id === scene.from;
       cx.fillStyle = "#000"; cx.fillRect(p.x - 3, p.y - 70, 6, 70);
       cx.fillStyle = here ? "#22AA3A" : opt >= 0 ? "#E0392B" : lived ? "#3DA5F4" : "#9C8C7A";
       cx.beginPath(); cx.moveTo(p.x + 3, p.y - 70); cx.lineTo(p.x + 60, p.y - 55); cx.lineTo(p.x + 3, p.y - 40); cx.fill();
       cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke();
       cx.fillStyle = "#1E2328"; cx.beginPath(); cx.arc(p.x, p.y, 9, 0, 7); cx.fill();
-      var r = tag(c.name, p.x, p.y + 38, opt >= 0 || here ? 34 : 26, opt === scene.sel && opt >= 0 ? "#FFC845" : here ? "#CFF1D5" : "#FAF7F0");
-      if (opt >= 0) { r.id = opt; r.x -= 20; r.y -= 110; r.w += 40; r.h += 120; hots.push(r); }
     });
+    // Your car parked by the city you're in (the vehicle you moved in last; your hatchback otherwise).
     if (scene.carAt) {
-      var cp = mapXY(MT.CITIES[scene.carAt]);
-      cx.fillStyle = "#FFC845"; cx.strokeStyle = "#000"; cx.lineWidth = 3;
-      cx.fillRect(cp.x - 26, cp.y - 120, 52, 26); cx.strokeRect(cp.x - 26, cp.y - 120, 52, 26);
+      var cp = mapXY(MT.CITIES[scene.carAt]), ck = "car-" + (scene.carKind && (MT.ART || {})["car-" + scene.carKind] ? scene.carKind : "hatch"), ca = (MT.ART || {})[ck];
+      var cw = 130, ch = ca ? cw * ca.h / ca.w : 60;
+      if (!drawImg(ck, cp.x - cw - 6, cp.y - ch + 6, cw, ch)) { cx.fillStyle = "#9CB08A"; cx.fillRect(cp.x - cw - 6, cp.y - 40, cw, 34); }
     }
+    var placed = [], order = ids.slice().sort(function (a, b) { return (a === scene.from ? -1 : 0) - (b === scene.from ? -1 : 0); });
+    order.forEach(function (id) {
+      var c = MT.CITIES[id], p = mapXY(c);
+      var opt = scene.options ? scene.options.indexOf(id) : -1, here = id === scene.from, size = opt >= 0 || here ? 34 : 26;
+      cx.font = "800 " + size + "px Rubik, system-ui, sans-serif";
+      var tw = cx.measureText(c.name).width + size * 0.9, th = size * 1.6, ly = p.y + 38;
+      for (var tries = 0; tries < 4; tries++) {
+        var clash = placed.filter(function (q) { return Math.abs(q.x - p.x) < (q.w + tw) / 2 + 6 && Math.abs(q.y - ly) < (q.h + th) / 2 + 4; })[0];
+        if (!clash) break; ly = clash.y + (clash.h + th) / 2 + 6;
+      }
+      placed.push({ x: p.x, y: ly, w: tw, h: th });
+      var r = tag(c.name, p.x, ly, size, opt === scene.sel && opt >= 0 ? "#FFC845" : here ? "#CFF1D5" : "#FAF7F0");
+      if (opt >= 0) { r.id = opt; r.x -= 20; r.y -= 110 + (ly - p.y - 38); r.w += 40; r.h += 120 + (ly - p.y - 38); hots.push(r); }
+    });
   };
 
   // The end: the ending scene with a collage of postcards from every city you lived in.

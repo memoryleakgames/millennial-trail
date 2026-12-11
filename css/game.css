@@ -194,6 +194,12 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
   .panel #pacts { margin: auto -16px 0; padding: 10px 16px calc(max(12px, env(safe-area-inset-bottom)) + var(--safe)); bottom: 0; }
   .panel #pitems:not(:empty) { margin-bottom: 12px; }
   .acts .btn { flex: 1 1 auto; text-align: center; }
+  /* The street's four doors: two by two, so they all show without scrolling. */
+  .items.doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-top: 8px; }
+  .items.doors .opt { padding: .35em .5em; justify-content: flex-start; overflow-wrap: anywhere; }
+  .items.doors .l { line-height: 1.15; } .items.doors .s { font-size: .8em; line-height: 1.2; } .items.doors .chip { font-size: .7em; line-height: 1.4; }
+  .panel:has(.items.doors) { padding-top: 10px; }
+  .panel:has(.items.doors) #pacts { padding-top: 8px; }
   /* Steering games keep a strip under the picture free for your thumb. */
   body.pad .panel { top: auto; max-height: calc(100vh - var(--dock) - 150px); max-height: calc(100dvh - var(--dock) - 150px); }
 }
@@ -289,4 +295,6 @@ body.inworld .panel:has(.items.doors) #pacts { grid-column: 2; grid-row: 1 / spa
 @media (orientation: landscape) and (max-height: 520px) {
   .tally { gap: 5px; font-size: .9em; } .trows { gap: 2px; } .tnet b { font-size: 1.2em; }
 }
+@media (max-aspect-ratio: 1/1) and (max-height: 680px) { .items.doors .s { display: none; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 520px) { .panel:has(.items.doors) h2 { font-size: 1.05em; } .panel:has(.items.doors) p { font-size: 1em; } }
 .liveshere { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; grid-column: 1 / -1; font-size: .92em; }

@@ -585,10 +585,11 @@
       for (var n = Math.floor(d / gap) - 1; n <= Math.floor((d + W) / gap) + 1; n++) {
         var key = marks[((n * 7 + v * 3) % marks.length + marks.length) % marks.length], ma = MT.ART[key], mi = img(key);
         var mx = n * gap - d + ((n * 613) % 700), mh = ma ? Math.min(420, ma.h) : 0;
-        var signX = sg ? sg.x : -1e9;
-        // Landmarks near a roadside sign fade out so the sign stands alone.
-        var mw = ma ? mh * ma.w / ma.h : 0, fade = Math.max(0, Math.min(1, (Math.abs(mx + mw / 2 - signX) - 450) / 450));
-        if (mi && n % 3 !== 2 && fade > 0) { cx.globalAlpha = fade; cx.drawImage(mi, mx, road - 70 - mh, mw, mh); cx.globalAlpha = 1; }
+        var mw = ma ? mh * ma.w / ma.h : 0;
+        // A roadside sign stands alone: skip any landmark that would end up beside it once the car stops. Those are still
+        // off screen when the sign is announced, so nothing pops or turns see-through.
+        var toGo = sg ? Math.max(0, scene.signX || 0) : 0, near = sg && Math.abs(mx - toGo * sp + mw / 2 - (sg.x - toGo)) < SIGN_HALF + mw / 2 + 140;
+        if (mi && n % 3 !== 2 && !near) cx.drawImage(mi, mx, road - 70 - mh, mw, mh);
       }
     }
     scene.dist = saved;

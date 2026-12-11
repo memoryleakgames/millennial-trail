@@ -101,9 +101,9 @@ section("people", "People, pets and vehicles", "<h3>You</h3>" + people(MT.YOU_LO
 // Text written in the code rather than the data files: mini-games, the radio, and the screens between. Any quoted
 // text that reads like a sentence. Pieces of one line can show up as separate lines here.
 [["js/mini.js", "Moving and event mini-games"], ["js/booths.js", "Town mini-games"], ["js/radio.js", "The car radio"], ["js/game.js", "Screens, menus and pop-ups"]].forEach(function (F) {
-  var src = fs.readFileSync(path.join(root, F[0]), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""), seen = {}, list = [], m, re = /"((?:[^"\\n]|\.)*)"/g;
+  var src = fs.readFileSync(path.join(root, F[0]), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""), seen = {}, list = [], m, re = /"((?:[^"\\\n]|\\.)*)"/g;
   while ((m = re.exec(src))) {
-    var x = m[1].replace(/\(.)/g, "$1").trim();
+    var x = m[1].replace(/\\(.)/g, "$1").trim();
     if (seen[x] || x.length < 14 || x.split(" ").length < 3 || !/^["“A-Z{$]/.test(x) || /[<>;=]|px |rgba?\(|hsl\(/.test(x) || x === "use strict") continue;
     seen[x] = 1; list.push(x);
   }

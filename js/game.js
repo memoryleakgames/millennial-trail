@@ -646,7 +646,7 @@
   // Now and then a mini-game loads like an old console: you blow on the cartridge first. It works. It always works.
   MT.cartridge = {
     want: function (kind, c) {
-      var r = c && c.run; if (!r || practice || kind === "pack") return false;
+      var r = c && c.run; if (!r || practice || kind === "pack" || kind === "commute") return false;   // (an arcade cabinet has no cartridge)
       if (!r.flags.cart) { r.flags.cart = true; return true; }
       return Math.random() < 0.12;
     },
@@ -667,7 +667,7 @@
   var PRACTICE = [
     ["park", "Park the truck", "Every move", /^(mini-lot|top)/], ["couch", "Carry the couch", "Moves to a walk-up", /^(mini-house|top)/],
     ["pack", "Pack the car", "Every move", /^item-/], ["yard", "Yard sale", "What didn't fit", /^(mini-yard|item-|pup-buyer|pup-stranger)/],
-    ["bill", "Split the bill", "From events", /^(mini-bill|mini-table|food-)/], ["load", "The load shifts", "From road events", /^(mini-truckbox|item-)/], ["captcha", "Captcha toll booth", "From a road event", /^prop-cap-/]
+    ["bill", "Split the bill", "From events", /^(mini-bill|mini-table|food-)/], ["load", "The load shifts", "From road events", /^(mini-truckbox|item-)/], ["commute", "Commute Crossing (arcade)", "Diner and truck stop", /^$/], ["captcha", "Captcha toll booth", "From a road event", /^prop-cap-/]
   ].concat(Object.keys(MT.CITY_GAMES).map(function (c) { var g = MT.CITY_GAMES[c]; return [g.game, g.name, MT.CITIES[c].name + " hangout", null, c]; }));
   function practiceRun(city) {
     var r = RU.newRun((Math.random() * 1e9) | 0), fr = MT.FRIENDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2);

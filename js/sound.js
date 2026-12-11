@@ -48,6 +48,8 @@
     meow: function () { tone(620, 0.16, "triangle", 0.08, 0, 880); tone(880, 0.3, "triangle", 0.08, 0.15, 520); },
     blub: function () { [300, 420, 360].forEach(function (f, i) { tone(f, 0.09, "sine", 0.12, i * 0.13, f * 1.8); }); },
     strum: function () { [196, 247, 294, 392, 494].forEach(function (f, i) { tone(f, 0.9, "triangle", 0.06, i * 0.035); }); },
+    hop: function () { tone(523, 0.05, "square", 0.025, 0, 880); },                                                    // the arcade cabinet's chirp
+    coin: function () { tone(988, 0.07, "square", 0.035); tone(1319, 0.28, "square", 0.035, 0.07); },
     star: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, 0.5, "sine", 0.05, i * 0.07); }); }
   };
   ["pointerdown", "keydown"].forEach(function (e) { addEventListener(e, function () { ctx(); }, true); });

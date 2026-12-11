@@ -31,7 +31,7 @@
   var SAFE = { park: [0, 100, 1820, 915], couch: [120, 170, 1900, 930], pack: [20, 90, 1890, 935], bill: [60, 60, 1740, 1000], load: [300, 500, 1740, 950],
     yard: [340, 420, 1640, 970], darts: [500, 150, 1420, 850], bowl: [180, 300, 1890, 780], gallery: [80, 250, 1840, 880], claw: [150, 120, 1800, 960],
     trivia: [500, 150, 1420, 490], shot: [420, 190, 1500, 925], lawn: [150, 40, 1770, 940], lanyard: [250, 120, 1670, 985], storm: [200, 200, 1700, 790],
-    icefish: [400, 130, 1920, 985], ski: [280, 100, 1640, 950], latte: [600, 200, 1300, 985], bingo: [330, 190, 1590, 850], corn: [60, 150, 1860, 985], captcha: [560, 40, 1370, 1045] };
+    icefish: [400, 130, 1920, 985], ski: [280, 100, 1640, 950], latte: [600, 200, 1300, 985], bingo: [330, 190, 1590, 850], corn: [60, 150, 1860, 985], captcha: [560, 40, 1370, 1045], commute: [500, 40, 1420, 1040] };
   function fold(on) { if (cur && !KEEP[cur.kind]) document.body.classList.toggle("folded", on); }
   function leave() { document.body.classList.remove("side", "mini", "folded", "keep", "pad"); }
   function skipBtn(label, res) { return { label: label, onClick: function () { res.skipped = true; end(res); } }; }
@@ -1101,7 +1101,7 @@
       MT.mini.begin(last.kind, last.c, last.done);
     },
     active: function () { return !!cur; },
-    flat: function () { return (shown() || {}).kind === "captcha" ? "#2C343D" : null; },   // its backdrop color, for the strip under a game drawn as a flat card
+    flat: function () { var k = (shown() || {}).kind; return k === "captcha" ? "#2C343D" : k === "commute" ? "#1A1426" : null; },   // its backdrop color, for the strip under a game drawn as a flat card
     showing: function () { return !!shown(); },   // also the frozen end of one, behind its result card
     update: function (dt, input) {
       t += dt;

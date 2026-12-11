@@ -246,6 +246,7 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
 @media (orientation: landscape) and (max-height: 320px) {
   body.inworld .panel:has(.items.doors) p { display: none; }
   body.inworld .panel:has(.items.doors) { width: auto; padding: 4px 12px; }
+  body.inworld .panel:has(.items.doors) #ptitle { white-space: nowrap; }
 }
 
 /* The street's card: its words on the left, its one button on the right. */

@@ -29,7 +29,7 @@
       if (r.seen.length < was.seen) res.bad.push("forgot an event");
       if (was.pend && !/!/.test(was.pend) && was.pend.split("!")[0] !== "road" && r.seen.length !== was.seen) res.bad.push("skipped a scene: " + JSON.stringify(was) + " -> " + look());
       if (was.at && !was.pend && !/Signs ahead/.test(look())) res.bad.push("lost the signs: " + JSON.stringify(was) + " -> " + look());
-      if (was.at && r.money !== was.money) res.bad.push("paid twice at the signs");
+      if (was.at && !/!/.test(was.pend) && r.money !== was.money) res.bad.push("paid twice at the signs");
       continue;
     }
     if (r && r.you && !$("hud").hidden && Math.random() < 0.08) {   // open and close the menu

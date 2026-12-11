@@ -514,7 +514,7 @@ MT.ART = {
 },
 "mini-ski": {
 "h": 1080,
-"src": "art/mini-ski.webp?v=2b588187",
+"src": "art/mini-ski.webp?v=d3bce576",
 "w": 1920
 },
 "mini-storm": {

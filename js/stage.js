@@ -482,12 +482,19 @@
   }
   // Each street's sidewalk, far lane and near lane (scene y, where feet and wheels touch).
   var LANES = { _: [928, 996, 1034], brickport: [944, 1020, 1066], hometown: [938, 1010, 1058], drywells: [826, 884, 924], sunsprawl: [862, 950, 1034], twangville: [906, 988, 1054], rustwater: [926, 1000, 1046] };
+  // The person you could be dating, standing outside wherever they always are (their tag is drawn with the doors).
+  function datePerson() {
+    if (!scene.date) return;
+    var dx = 40 + scene.date.at * 470 + 420 * 0.72;   // (the doors are laid out after this: 470 apart, 420 wide)
+    puppet(scene.date.look, dx, (LANES[scene.city] || LANES._)[0] + 6, 226, -1, 3);
+  }
   function streetLife() {
     var ln = LANES[scene.city] || LANES._;
-    if (reduced()) { passer("sprite-walker", W * 0.46, ln[0], 180, 1); return; }
+    if (reduced()) { passer("sprite-walker", W * 0.46, ln[0], 180, 1); datePerson(); return; }
     var s = (String(scene.city).length * 0.37 + (scene.sel == null ? 0 : 0)) % 1, w = crossing(62, 10, s + 0.3), c = crossing(210, 17, s + 0.1);
     birds(4, 150, s);
     passer("sprite-walker", w, ln[0], 180, 1, Math.abs(Math.sin(t * 5)) * 4);
+    datePerson();   // on the sidewalk too, so the traffic passes in front
     passer("sprite-passcar1", crossing(430, 15, s + 0.55), ln[1], 150, -1, Math.sin(t * 20) * 1.2);
     if (scene.season !== "winter") passer("sprite-cyclist", c, ln[1] + 14, 190, 1, Math.abs(Math.sin(t * 6)) * 2);
     passer("sprite-passcar2", crossing(380, 19, s + 0.8), ln[2], 162, 1, Math.sin(t * 19) * 1.2);
@@ -520,7 +527,6 @@
     // The person you could be dating, standing outside wherever they always are.
     if (scene.date) {
       var dr = hots[scene.date.at], dx2 = dr.x + dr.w * 0.72, df = (LANES[scene.city] || LANES._)[0] + 6;
-      puppet(scene.date.look, dx2, df, 226, -1, 3);
       var dty = Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + (scene.bonus && scene.bonusAt === scene.date.at ? 112 : 58);
       tag("♥ " + scene.date.name, dr.x + dr.w / 2, dty, 26, "#FFD3DC");
     }

@@ -81,7 +81,7 @@ FACE = re.compile(r"^pup-(.+?)-(blink|happy|tired)$")
 for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
     n = name_of(f)
     if n.startswith(("x_", "b1", "b2", "old")): continue
-    if n.startswith(("street-", "stop-", "end-", "mini-")) or n in ("map", "title"):
+    if n.startswith(("street-", "stop-", "end-", "mini-")) or n in ("map", "map-table", "title"):
         scene(f, n)
     elif n.startswith("room-"):
         scene(f, n[5:] if False else n.replace("room-", "room-", 1))

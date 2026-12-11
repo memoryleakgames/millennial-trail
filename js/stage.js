@@ -52,9 +52,11 @@
   // On roomy wide screens (laptops, monitors, TVs) the scene fills the whole window, edge to edge, and the
   // menu card floats over its right side. Rooms keep their people out from under the card. The table-top
   // mini-games and the map still fit whole, since nothing on them may be cut off.
+  // Where the board sits inside the map art, past its wood rim (scene units).
+  var MAP_BOARD = { x: 64, y: 34, w: 1792, h: 1014 };
   function coverLayout() {
     var vw = innerWidth, vh = innerHeight;
-    return vh > 520 && vw / vh >= 1.2 && vw / vh <= 2.4 && !scene.full && !/^(mini|map)$/.test(scene.type);
+    return vh > 520 && vw / vh >= 1.2 && vw / vh <= 2.4 && !scene.full && !/^(mini)$/.test(scene.type);
   }
   function computeView() {
     var inworld = coverLayout() && scene.type === "street";
@@ -70,6 +72,16 @@
         // soft copy fills any space above), and on very wide screens trim a little sky, then a little road.
         cs = cw / W; csw = cw; csh = H * cs;
         view = { x: 0, y: csh <= ch ? ch - csh : Math.max(ch - csh, -0.12 * csh), s: cs, w: csw, h: csh, ax: 0, ay: 0, aw: cw, ah: ch, freeL: 0, freeR: 1 };
+      }
+      if (scene.type === "map") {
+        // The whole map has to be seen: it lies on the table, fitted into the space left of the card and
+        // below the meters; the table fills the rest of the window.
+        var hudEl = document.getElementById("hud"), topM = hudEl && !hudEl.hidden ? hudEl.getBoundingClientRect().bottom + 10 : 20, m = 24;
+        // Fit the board itself (the map art's wood rim is cut off), then place the scene around it.
+        var B = MAP_BOARD;
+        cs = Math.min((free - 2 * m) / B.w, (ch - topM - m) / B.h); csw = W * cs; csh = H * cs;
+        view = { x: m + (free - 2 * m - B.w * cs) / 2 - B.x * cs, y: topM + (ch - topM - m - B.h * cs) / 2 - B.y * cs, s: cs, w: csw, h: csh, ax: 0, ay: 0, aw: cw, ah: ch, freeL: 0, freeR: 1, board: true };
+        return;
       }
       if (scene.type === "room" && scene.actors && scene.actors.length) {
         cxv = place(layout(scene.key, scene).mid, free / 2);
@@ -716,7 +728,15 @@
     cx.fillStyle = "#2B2420"; cx.fillRect(0, 0, innerWidth, innerHeight);
     // Behind the panel column and any bars: a soft, dim copy of the scene. It's drawn small into a
     // tiny canvas a few times a second, then stretched, which blurs it for free.
-    if (scene.type !== "mini" && (view.w < innerWidth - 2 || view.h < innerHeight - 2)) {
+    // The map lies on a wooden table that fills the window, with a soft shadow under it.
+    var table = scene.type === "map" && img("map-table");
+    if (table && (view.w < innerWidth - 2 || view.h < innerHeight - 2)) {
+      var ts = Math.max(innerWidth / W, innerHeight / H);
+      cx.drawImage(table, (innerWidth - W * ts) / 2, (innerHeight - H * ts) / 2, W * ts, H * ts);
+      cx.save(); cx.shadowColor = "rgba(0,0,0,.45)"; cx.shadowBlur = 28 * dpr; cx.shadowOffsetY = 10 * dpr;
+      if (view.board) { var B = MAP_BOARD; cx.fillStyle = "#3A5A70"; cx.fillRect(view.x + B.x * view.s, view.y + B.y * view.s, B.w * view.s, B.h * view.s); }
+      cx.restore();
+    } else if (scene.type !== "mini" && (view.w < innerWidth - 2 || view.h < innerHeight - 2)) {
       if (!amb) { amb = document.createElement("canvas"); amb.width = 96; amb.height = 54; }
       if (ambScene !== scene || (ambT += dt) > 0.4) {
         ambScene = scene; ambT = 0;
@@ -742,7 +762,7 @@
     cx.save();
     cx.beginPath(); cx.rect(view.ax, view.ay, view.aw, view.ah); cx.clip();
     cx.translate(view.x, view.y); cx.scale(view.s, view.s);
-    cx.beginPath(); cx.rect(0, 0, W, H); cx.clip();
+    cx.beginPath(); if (view.board) cx.rect(MAP_BOARD.x, MAP_BOARD.y, MAP_BOARD.w, MAP_BOARD.h); else cx.rect(0, 0, W, H); cx.clip();
     waiting = 0;
     (draw[scene.type] || draw.title)();
     cx.restore();

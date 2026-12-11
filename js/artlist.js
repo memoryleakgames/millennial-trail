@@ -309,6 +309,11 @@ MT.ART = {
 "src": "art/map.webp",
 "w": 1920
 },
+"map-table": {
+"h": 1080,
+"src": "art/map-table.webp",
+"w": 1920
+},
 "mark-desert-1": {
 "h": 460,
 "src": "art/mark-desert-1.webp",

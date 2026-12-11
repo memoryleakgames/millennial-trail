@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Millennial Trail · MemoryLeak Games</title>
-<meta name="description" content="A life told in moves. Pack the hatchback, pick a city, and drive a cardboard country from 22 to 31 with two friends, a pet and a plant. Nobody dies; you might burn out. Free in your browser.">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="A life told in moves. Pack the hatchback, pick a city, and drive a cardboard country from 22 to 40 with two friends, a pet and a plant. Nobody dies; you might burn out. Free in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E9DCC0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -30,9 +30,9 @@
   <div id="where" class="where"></div>
   <div class="meters">
     <span class="m" id="mmoney" title="Money"><b>$</b><i></i></span>
-    <span class="m bar" id="msanity" title="Sanity"><b>Sanity</b><i><u></u></i></span>
-    <span class="m bar hot" id="mburn" title="Burnout"><b>Burnout</b><i><u></u></i></span>
-    <span class="m bar" id="mcar" title="Car"><b>Car</b><i><u></u></i></span>
+    <span class="m bar" id="msanity" title="Sanity" role="meter" aria-valuemin="0" aria-valuemax="100"><b>Sanity</b><i><u></u></i></span>
+    <span class="m bar hot" id="mburn" title="Burnout" role="meter" aria-valuemin="0" aria-valuemax="100"><b>Burnout</b><i><u></u></i></span>
+    <span class="m bar" id="mcar" title="Car" role="meter" aria-valuemin="0" aria-valuemax="100"><b>Car</b><i><u></u></i></span>
   </div>
   <button id="menub" type="button" class="btn small">Menu</button>
 </div>
@@ -67,7 +67,7 @@
 </section>
 
 <!-- Menu -->
-<section id="menu" class="sheet" hidden aria-label="Menu">
+<section id="menu" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Menu">
   <div class="phead"><h2>Paused</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="menu">×</button></div>
   <div class="acts col">
     <button id="mresume" type="button" class="btn go">Resume</button>
@@ -76,26 +76,28 @@
     <button id="mcode" type="button" class="btn">Save code (move to another device)</button>
     <button id="mquit" type="button" class="btn">Quit to title</button>
   </div>
+  <p id="mstats" class="fine"></p>
   <p class="fine">The game saves at every stop.</p>
 </section>
 
 <!-- How to play -->
-<section id="help" class="sheet wide" hidden aria-label="How to play">
+<section id="help" class="sheet wide" hidden role="dialog" aria-modal="true" aria-label="How to play">
   <div class="phead"><h2>How to play</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="help">×</button></div>
-  <p>Live a life from 22 to 31, three years at a time. Each chapter: live in a city, pick where to move next, pack the car, drive there, unpack.</p>
+  <p>Live a life from 22 to 40, three years at a time. Each chapter: live in a city, pick where to move next, pack the car, drive there, unpack.</p>
   <ul class="tips">
     <li><b>Live:</b> each season, pick a door on your street. Things happen. Life also happens on its own.</li>
     <li><b>Choices</b> show what they'll likely cost before you pick them.</li>
     <li><b>Money</b> can go negative. Your credit card has been informed.</li>
     <li><b>Sanity</b> goes up and down. When it hits zero, <b>burnout</b> grows, and burnout never really goes away. A full burnout meter ends the life: you have burned out, and your friends drive you home.</li>
     <li><b>Drive pace:</b> push is quick but hard on the car and everyone in it. Chill is slow and nice.</li>
-    <li>Nothing is timed. Take your time.</li>
+    <li><b>Meters:</b> tap one to see its number.</li>
+    <li>Nothing rushes you. A few mini-games take good timing, but you can skip any of them.</li>
   </ul>
   <div id="htable"></div>
 </section>
 
 <!-- Settings -->
-<section id="settings" class="sheet wide" hidden aria-label="Settings">
+<section id="settings" class="sheet wide" hidden role="dialog" aria-modal="true" aria-label="Settings">
   <div class="phead"><h2>Settings</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="settings">×</button></div>
   <p class="fine">These settings are shared by every MemoryLeak game.</p>
   <div id="spanel"></div>
@@ -103,7 +105,7 @@
 </section>
 
 <!-- Save code -->
-<section id="codes" class="sheet wide" hidden aria-label="Save code">
+<section id="codes" class="sheet wide" hidden role="dialog" aria-modal="true" aria-label="Save code">
   <div class="phead"><h2>Save code</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="codes">×</button></div>
   <p id="cintro" class="fine">Copy this code to carry your life to another device, then paste it there with "Load a save code."</p>
   <textarea id="ctext" rows="4" spellcheck="false" autocomplete="off"></textarea>

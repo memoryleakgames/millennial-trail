@@ -22,8 +22,23 @@
       e.onerror = function () { e._bad = true; setTimeout(function () { if (imgs[key] === e) delete imgs[key]; }, 5000); };   // a dropped connection: try again
       e.src = a.src;
     }
-    if (!e._ok && !e._bad) waiting++;
+    if (drawing) { e._seen = clock; if (!e._ok && !e._bad) waiting++; }
     return e._ok ? e : null;
+  }
+  // Phones run out of memory if every picture of a life stays unpacked (about 8 MB for each full-screen one). Past
+  // KEEP_MB, let go of the ones that haven't been on screen lately; they come back from the browser's cache when needed.
+  var drawing = false, clock = 0, tidyAt = 0, KEEP_MB = 160;
+  function tidy() {
+    if (clock < tidyAt) return;
+    tidyAt = clock + 3000;
+    var A = MT.ART || {}, sum = 0, keys = Object.keys(imgs).filter(function (k) { return imgs[k]._seen && imgs[k]._ok && A[k]; });
+    keys.forEach(function (k) { sum += A[k].w * A[k].h * 4 / 1e6; });
+    if (sum < KEEP_MB) return;
+    keys.sort(function (a, b) { return imgs[a]._seen - imgs[b]._seen; });
+    for (var i = 0; i < keys.length && sum > KEEP_MB * 0.7; i++) {
+      var k = keys[i], e = imgs[k]; if (clock - e._seen < 8000) break;
+      sum -= A[k].w * A[k].h * 4 / 1e6; e.onload = e.onerror = null; delete imgs[k]; e.removeAttribute("src");
+    }
   }
   var waiting = 0, age = 0, curtain = 0;
   function preload(keys) { keys.forEach(function (k) { img(k); }); }
@@ -852,6 +867,11 @@
 
   // ---------- Frame ----------
   function frame(dt) {
+    clock = performance.now(); drawing = true;
+    try { paint(dt); } finally { drawing = false; }
+    tidy();
+  }
+  function paint(dt) {
     t += dt;
     computeView();
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -948,6 +968,7 @@
     cast: function (o) { for (var k in o) cast[k] = o[k]; },
     floors: FLOORS,
     get scene() { return scene; },
+    reset: resize, get memory() { return Object.keys(imgs).filter(function (k) { return imgs[k]._seen && imgs[k]._ok; }).reduce(function (s, k) { return s + MT.ART[k].w * MT.ART[k].h * 4 / 1e6; }, 0); },
     frame: frame, hit: hit, toScene: toScene, img: img, preload: preload, want: want,
     get loading() { return curtain > 0; },
     side: sideLayout,

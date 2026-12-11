@@ -362,6 +362,7 @@
       }
     }
     if (moving && !t) r.phase = "choose";
+    if (r.pending && (typeof r.pending !== "object" || Array.isArray(r.pending) || typeof r.pending.id !== "string" || (r.pending.tag === "stop" && !has(MT.STOPS, r.pending.x)))) delete r.pending;
     ["heard", "lastStops", "gone"].forEach(function (f) { if (r[f] && !Array.isArray(r[f])) delete r[f]; });
     ["passed", "offered"].forEach(function (f) { if (r[f] && (typeof r[f] !== "object" || Array.isArray(r[f]))) delete r[f]; });
     if (["live", "choose", "pack", "drive", "arrive"].indexOf(r.phase) < 0) r.phase = "live";
@@ -376,8 +377,8 @@
     rec.endings = rec.endings.filter(function (e) { return MT.ENDINGS[e]; });
     rec.cities = rec.cities.filter(function (c) { return MT.CITIES[c]; });
     rec.lives = rec.lives.filter(function (l) { return l && MT.ENDINGS[l.ending]; });
-    rec.lives.forEach(function (l) { l.cities = (Array.isArray(l.cities) ? l.cities : []).filter(function (c) { return MT.CITIES[c]; }); });
-    if (!isFinite(parseFloat(rec.best))) rec.best = 0;
+    rec.lives.forEach(function (l) { l.score = +l.score || 0; l.cities = (Array.isArray(l.cities) ? l.cities : []).filter(function (c) { return MT.CITIES[c]; }); });
+    rec.best = +rec.best || 0;
     return d;
   };
 })();

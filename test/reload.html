@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>Reload tests</title>
+<!-- Plays whole lives while closing and reopening the page, and opening and closing the menu, at random moments.
+     Serve the game folder and open /test/reload.html?go  Your own save is put back afterward. window.results has the tally. -->
+<style>body{font:16px sans-serif} iframe{width:1024px;height:620px;transform:scale(.5);transform-origin:0 0;border:2px solid}</style>
+<pre id="out">Add ?go to the address to start.</pre><iframe id="f"></iframe>
+<script>
+(async function () {
+  if (!/[?&]go/.test(location.search)) return;
+  var K = "ml.mt.save", mine = localStorage.getItem(K), f = document.getElementById("f"), out = document.getElementById("out");
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var res = window.results = { clicks: 0, reloads: 0, menus: 0, back: {}, bad: [], ended: 0, done: false }, w, d, $;
+  async function load() {
+    f.src = "../index.html?t=" + Math.random(); await new Promise(function (r) { f.onload = r; });
+    w = f.contentWindow; d = w.document; $ = function (id) { return d.getElementById(id); };
+    w.addEventListener("error", function (e) { res.bad.push(e.message + " " + e.lineno); }); w.console.error = function (e) { res.bad.push("caught: " + (e && e.stack || e)); };
+    w.MT.timeScale = 25; await sleep(120);
+  }
+  var look = function () { var p = $("panel"); return p.hidden ? "" : ($("ptitle").textContent + "|" + $("ptext").textContent.slice(0, 40)); };
+  f.src = "about:blank"; await sleep(50); localStorage.removeItem(K); await load();
+  $("tnew").click(); await sleep(400);
+  while (res.clicks < 1500 && res.ended < 1) {
+    await sleep(60);
+    var r = w.MT.debug.run();
+    if (!$("title").hidden) { if ($("tcontinue").hidden) { if (r) res.bad.push("no Continue"); res.ended++; break; } $("tcontinue").click(); await sleep(150); continue; }
+    if (r && r.you && Math.random() < 0.05) {   // close the page and come back
+      var was = { money: r.money, season: r.season, age: r.age, leg: r.trip && r.trip.leg, at: r.trip && r.trip.at, pend: r.pending && r.pending.tag + (r.pending.over ? "!" : ""), seen: r.seen.length, text: look() };
+      w.MT.debug.save(); f.src = "about:blank"; await sleep(60); await load(); $("tcontinue").click(); await sleep(250); r = w.MT.debug.run(); res.reloads++;
+      var key = was.pend || was.at || r.phase; res.back[key] = (res.back[key] || 0) + 1;
+      if (r.seen.length < was.seen) res.bad.push("forgot an event");
+      if (was.pend && !/!/.test(was.pend) && was.pend.split("!")[0] !== "road" && r.seen.length !== was.seen) res.bad.push("skipped a scene: " + JSON.stringify(was) + " -> " + look());
+      if (was.at && !was.pend && !/Signs ahead/.test(look())) res.bad.push("lost the signs: " + JSON.stringify(was) + " -> " + look());
+      if (was.at && r.money !== was.money) res.bad.push("paid twice at the signs");
+      continue;
+    }
+    if (r && r.you && !$("hud").hidden && Math.random() < 0.08) {   // open and close the menu
+      var m0 = [r.money, r.trip && r.trip.leg, look()]; var wasSigns = /Signs ahead/.test(m0[2]);
+      $("menub").click(); await sleep(80); $("mresume").click(); await sleep(150); res.menus++;
+      if (wasSigns && (r.money !== m0[0] || r.trip.leg !== m0[1])) res.bad.push("the menu changed the trip");
+      continue;
+    }
+    var b = Array.prototype.filter.call(d.querySelectorAll("#pitems .opt:not([disabled]), #pitems button:not([disabled]), #pacts .btn:not([disabled])"), function (x) { return !/Back|Try again|Start over|Type names|Turn it|Undo|different vehicle|^\?$/i.test(x.textContent); });
+    if (w.MT.mini.active()) { var a = Array.prototype.filter.call(d.querySelectorAll("#pacts .btn"), function (x) { return x.id !== "pmore" && !/Start over|Try again|Turn it|Auto|Change/i.test(x.textContent); }); b = a.length && Math.random() < .8 ? [a[a.length - 1]] : b; }
+    if (b.length) { b[Math.floor(Math.random() * b.length)].click(); res.clicks++; }
+    out.textContent = JSON.stringify(res, null, 1).slice(0, 1500) + "\n" + (r && r.age) + " " + look();
+  }
+  f.src = "about:blank"; await sleep(60); if (mine == null) localStorage.removeItem(K); else localStorage.setItem(K, mine);
+  res.done = true;
+})();
+</script>

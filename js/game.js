@@ -1,5 +1,5 @@
 /* Millennial Trail: the life loop. Live (3 seasons) → Choose (map, route) → Pack → Drive (legs, stops) → Arrive.
- * Three chapters in v1, age 22 to 31. The game saves at every step under ml.mt.save. */
+ * Six chapters, age 22 to 40. The game saves at every step under ml.mt.save. */
 (function () {
   "use strict";
   var MT = (window.MT = window.MT || {});
@@ -34,7 +34,8 @@
     if (!practice) return store.write(data);
     var keep = data.run; data.run = practice.run; store.write(data); data.run = keep;
   }
-  addEventListener("visibilitychange", function () { if (document.hidden) save(); });
+  addEventListener("visibilitychange", function () { if (document.hidden) { save(); if (MT.radio) MT.radio.stop(); } });
+  addEventListener("pagehide", function () { save(); });
   var run = function () { return data.run; };
 
   // ---------- Random (seeded, so a resumed life stays the same life) ----------
@@ -62,6 +63,8 @@
   MT.input = input;
   addEventListener("keydown", function (e) {
     document.documentElement.classList.add("kb");
+    // Holding Enter down doesn't race through a whole conversation.
+    if (e.repeat && e.key === "Enter" && e.target && e.target.tagName === "BUTTON") e.preventDefault();
     var n = +e.key;
     if (n >= 1 && n <= 9 && !$("panel").hidden && openSheets() === 0 && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) {
       var opts = $("pitems").querySelectorAll(".opt:not([disabled])");
@@ -69,11 +72,25 @@
     }
   });
   addEventListener("pointerdown", function () { document.documentElement.classList.remove("kb"); }, true);
+  // A long press or a right click is just a press: no browser menus over the game (except where you type or copy text).
+  function typingIn(e) { return e.target && e.target.closest && e.target.closest("input, textarea"); }
+  addEventListener("contextmenu", function (e) { if (!typingIn(e)) e.preventDefault(); });
+  addEventListener("dragstart", function (e) { if (!typingIn(e)) e.preventDefault(); });
+  addEventListener("selectstart", function (e) { var n = e.target; if (n && n.nodeType === 3) n = n.parentElement; if (!n || !n.closest("input, textarea")) e.preventDefault(); });
+  $("c").addEventListener("touchstart", function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });   // iPhone's magnifier
+
+  // New buttons ignore taps for a moment, so a double-tap can't pick something you haven't read yet.
+  var calmUntil = 0, lastTitle = null;
+  $("panel").addEventListener("click", function (e) {
+    if (performance.now() < calmUntil && !(e.target.closest && e.target.closest("#pmore"))) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
 
   // ---------- The panel ----------
   var panelFocus = null;
   function panel(o) {
-    var p = $("panel");
+    var p = $("panel"), same = !p.hidden && o.title && o.title.replace(/\d/g, "") === lastTitle;   // the same list redrawn, like packing boxes
+    if (!same) calmUntil = performance.now() + 350;
+    lastTitle = o.title ? o.title.replace(/\d/g, "") : null;
     p.hidden = false;
     $("pwho").hidden = !o.who; $("pwho").textContent = o.who || "";
     $("ptitle").textContent = o.title || "";
@@ -121,15 +138,24 @@
   function hidePanel() { $("panel").hidden = true; input.menu(null); }
   function toast(msg) {
     var t = $("toast"); t.textContent = msg; t.hidden = false;
-    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2600);
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, Math.max(2600, msg.length * 75));
   }
 
   // ---------- Sheets (menu, help, settings, codes) ----------
   var sheetStack = [];
   function openSheets() { return sheetStack.length; }
+  // While a sheet is open the world stops (the loop checks openSheets) and everything under it is out of reach.
+  function underSheets() {
+    var top = sheetStack[sheetStack.length - 1];
+    ["title", "panel", "hud"].forEach(function (id) { $(id).inert = !!top; });
+    document.querySelectorAll(".sheet").forEach(function (s) { s.inert = sheetStack.indexOf(s.id) >= 0 && s.id !== top; });
+  }
+  var cameFrom = {};
   function openSheet(id) {
-    if (driving) driving.paused = true;
+    cameFrom[id] = document.activeElement;
     $(id).hidden = false; sheetStack.push(id);
+    underSheets();
+    if (id === "menu") $("mstats").textContent = stats();
     input.menu($(id));
     var f = $(id).querySelector(".btn.go, .btn, input, select");
     if (f) f.focus({ preventScroll: true });
@@ -137,14 +163,17 @@
   }
   function closeSheet(id) {
     $(id).hidden = true; sheetStack = sheetStack.filter(function (s) { return s !== id; });
+    underSheets();
     var top = sheetStack[sheetStack.length - 1];
     if (top) input.menu($(top));
     else {
-      if (driving) driving.paused = false;
       if (!$("title").hidden) input.menu($("title"));
       else if (!$("panel").hidden) input.menu($("panel"));
       else input.menu(null);
     }
+    // Back to the button you were on.
+    var f = cameFrom[id]; delete cameFrom[id];
+    if (f && f.isConnected && f !== document.body && f.offsetParent !== null) f.focus({ preventScroll: true });
   }
   document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { closeSheet(b.getAttribute("data-close")); }); });
   $("menub").addEventListener("click", function () { openSheet("menu"); });
@@ -195,7 +224,15 @@
       var el = $(x[0]); el.querySelector("u").style.width = clamp(x[1], 0, 100) + "%";
       if (x[0] !== "mburn") el.classList.toggle("low", x[1] < 25);
       el.title = el.querySelector("b").textContent + ": " + Math.round(x[1]) + " of 100";
+      el.setAttribute("aria-label", el.querySelector("b").textContent); el.setAttribute("aria-valuenow", Math.round(x[1])); el.setAttribute("aria-valuetext", Math.round(x[1]) + " of 100");
     });
+    m.title = "Money: " + money(r.money);
+  }
+  // The numbers behind the meters: tap one, or open the menu.
+  ["mmoney", "msanity", "mburn", "mcar"].forEach(function (id) { $(id).addEventListener("click", function () { if (run()) toast($(id).title); }); });
+  function stats() {
+    var r = run(); if (!r) return "";
+    return "Money " + money(r.money) + " · Sanity " + Math.round(r.sanity) + " · Burnout " + Math.round(r.burnout) + " · Car " + Math.round(r.car) + " (each out of 100)";
   }
 
   // ---------- Words ----------
@@ -259,6 +296,7 @@
   // ---------- Events ----------
   function needOK(ev) { return RU.needOK(run(), ev); }
   function findEvent(at) { return RU.findEvent(run(), at, rnd); }
+  function eventFor(id) { return id === "quiet" ? QUIET : RU.eventById(id); }
   var QUIET = { id: "quiet", who: "you", say: "A quiet stretch. You did laundry, paid a bill on time and felt like a grown-up.", c: [["Treasure it", { sanity: 3 }, "Nobody saw it, but it happened."]] };
 
   var ROOM_WORK = { hometown: "counter", collegeville: "office", brickport: "office", rustwater: "office", twangville: "counter", sunsprawl: "office", drywells: "office", capitolflats: "office", saltair: "counter", lakeshore: "counter", pinepeak: "counter", drizzleton: "office", startupbay: "office", nowherejunction: "office" };
@@ -287,8 +325,14 @@
   function playEvent(ev, done, opts) {
     opts = opts || {};
     var r = run();
-    if (ev.id !== "quiet" && ev.id !== "mv_reason") r.seen.push(ev.id);
-    RU.offer(r, ev);
+    if (!opts.again) {
+      if (ev.id !== "quiet" && ev.id !== "mv_reason") r.seen.push(ev.id);
+      RU.offer(r, ev);
+    }
+    // Remember the scene in progress, so closing the page in the middle brings you back to it, not past it.
+    if (opts.tag) { r.pending = { id: ev.id, tag: opts.tag }; if (opts.x != null) r.pending.x = opts.x; save(); }
+    function over() { if (r.pending) r.pending.over = true; }
+    function finish() { delete r.pending; save(); if (burnedOut()) return ending("burned"); done(); }
     if (!opts.keepScene) roomScene(opts.room || "home-" + r.city, ev.who, opts.title);
     panel({
       who: whoName(ev.who), text: fill(ev.say), choices: true,
@@ -299,17 +343,18 @@
     function choose(ch) {
       var fx = ch[1];
       if (fx.partner) { meetPartner(function () { after(ch); }); return; }
-      if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); result(res.text, notes, !res.skipped); }); return; }
+      if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); over(); result(res.text, notes, !res.skipped); }); return; }
       after(ch);
     }
     function after(ch) {
-      var notes = apply(ch[1]);
-      if (!ch[2]) { save(); done(); return; }
+      var notes = apply(ch[1]); over();
+      if (!ch[2]) return finish();
+      save();
       result(fill(ch[2]), notes);
     }
     function result(text, notes, mini) {
       panel({ html: esc(text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
-        actions: [{ label: "Continue", go: true, def: true, onClick: function () { save(); if (burnedOut()) return ending("burned"); done(); } }].concat(mini ? [again()] : []) });
+        actions: [{ label: "Continue", go: true, def: true, onClick: finish }].concat(mini ? [again()] : []) });
     }
   }
   // After a mini-game, win or lose: play it again. The life goes back to how it was before the attempt.
@@ -344,6 +389,7 @@
   }
 
   // ---------- Title ----------
+  var APPLE_WEB = (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
   function showTitle() {
     if (practice) { data.run = practice.run; practice = null; }
     hidePanel(); $("hud").hidden = true; driving = null; MT.mini.stop();
@@ -353,6 +399,8 @@
     $("tcontinue").hidden = !r;
     $("tsave").textContent = r ? "Life in progress: " + r.you.name + ", age " + r.age + ", in " + MT.CITIES[r.city].name + "." : (store.available ? "" : "Saving is off in this browser, so this life lasts until you close the tab.");
     if (saveNote) $("tsave").textContent = (saveNote + " " + $("tsave").textContent).trim();
+    // Safari clears a site's saves after about a week away, unless it was opened from the home screen.
+    if (r && APPLE_WEB) $("tsave").textContent += " Safari can erase saves you haven't played for a week, so keep a save code: Menu, then Save code.";
     $("tlives").hidden = !data.records.lives.length;
     $("tminis").hidden = !MT.practiceOn;
     input.menu($("title"));
@@ -540,6 +588,7 @@
       r.plants = [{ kind: PL[c.plant], name: plantName(), health: 80 }];
       r.friends = c.f.map(function (f, k) { var F = MT.FRIENDS[f.i]; return { look: F.id, name: friendName(k), quirk: F.quirk }; });
       data.run = r; save(); MT.sfx.good(); live();
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}   // ask the browser to keep the save
     }
   }
 
@@ -603,6 +652,16 @@
       return { label: n, sub: subs[i], chips: (r.done.indexOf(i) >= 0 ? [["been there", ""]] : []).concat(i === gameAt && !played ? [["bonus: " + cg.short.toLowerCase(), "good"]] : []), onPick: function () { i === gameAt && !played ? hangout() : door(i); } };
     });
     MT.stage.setHots([]);
+    // Closed the page in the middle of something? Carry on from there.
+    var pend = r.pending;
+    if (pend && /^(door|life|checkin)$/.test(pend.tag)) {
+      var pe = eventFor(pend.id), next = pend.tag === "door" ? afterDoor : payday, di = pend.x || 0;
+      clickDoor = null;
+      if (!pe || pend.over) { delete r.pending; return next(); }
+      return playEvent(pe, next, pend.tag === "door" ? { room: roomFor(ats[di]), title: names[di], tag: "door", x: di, again: true } : { room: "home-" + r.city, title: "Meanwhile, at home", tag: pend.tag, again: true });
+    }
+    delete r.pending;
+    if (r.season === 2 && MT.SOUVENIRS[r.city] && !r.flags["souv_" + r.city]) { clickDoor = null; return souvenir(); }
     panel({ title: c.name + " · " + SEASONS[r.season] + ", year " + (r.season + 1) + " of 3",
       text: r.season === 0 ? c.blurb : "Where to?",
       items: doorItems,
@@ -630,17 +689,17 @@
       clickDoor = null;
       r.done.push(i);
       var ev = findEvent(ats[i]) || findEvent("life") || QUIET;
-      playEvent(ev, afterDoor, { room: roomFor(ats[i]), title: names[i] });
+      playEvent(ev, afterDoor, { room: roomFor(ats[i]), title: names[i], tag: "door", x: i });
     }
     function afterDoor() {
       // Life also happens on its own. Past 60 burnout, a friend checks in first (once a chapter).
       if (r.burnout >= RU.CHECKIN_AT && !r.flags["checkin" + r.chapter]) {
         r.flags["checkin" + r.chapter] = true;
         var ck = RU.eventById("burn_checkin");
-        if (ck) return playEvent(ck, payday, { room: "home-" + r.city, title: "Meanwhile, at home" });
+        if (ck) return playEvent(ck, payday, { room: "home-" + r.city, title: "Meanwhile, at home", tag: "checkin" });
       }
       var ev = rnd() < RU.LIFE_CHANCE ? findEvent("life") : null;
-      if (ev) playEvent(ev, payday, { room: "home-" + r.city, title: "Meanwhile, at home" });
+      if (ev) playEvent(ev, payday, { room: "home-" + r.city, title: "Meanwhile, at home", tag: "life" });
       else payday();
     }
     function payday() {
@@ -675,7 +734,7 @@
 
   // ---------- Choose: the map, then a route ----------
   function choose() {
-    var r = run(); r.phase = "choose"; save(); hud();
+    var r = run(); r.phase = "choose"; delete r.pending; save(); hud();
     if (!r.trip || !r.trip.options) {
       // Every other city is on offer, nearest first. Farther moves cross more roads: more legs, gas and stops.
       var nb = Object.keys(MT.CITIES).filter(function (id) { return id !== r.city; }).map(function (id) { return MT.tripTo(r.city, id); })
@@ -767,15 +826,21 @@
   function drive() {
     var r = run(), t = r.trip; r.phase = "drive"; hud(); wantArt("trip");
     if (t.leg >= t.legs.length) return arrive();
-    var lg = t.legs[t.leg], R = MT.ROUTES[t.route];
+    // Closed the page while stopped at the roadside signs? That leg is driven and paid for: show the signs again.
+    var signs = t.at === "signs" && t.leg > 0 && t.legs[t.leg - 1].stops.length > 0, n = signs ? t.leg - 1 : t.leg;
+    if (!signs) delete t.at;
+    var pend = r.pending || {}, pendEv = pend.over ? null : eventFor(pend.id);
+    if (pend.over && signs) { signs = false; n = t.leg; delete t.at; }   // that stop is done
+    if (pend.over || !pendEv || !/^(road|stop)$/.test(pend.tag) || (pend.tag === "stop") !== signs) { delete r.pending; pendEv = null; }
+    var lg = t.legs[n], R = MT.ROUTES[t.route];
     var lights = t.legs.length > 3 ? ["morning", "day", "golden", "dusk"] : ["morning", "day", "golden"];
     var stopLegs = []; t.legs.forEach(function (l, k) { if (l.stops.length && k < t.legs.length - 1) stopLegs.push(k); });
-    var sc = MT.stage.set({ type: "road", radio: true, biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: lights[t.leg % lights.length], focus: 0.42,
-      variant: t.leg + (t.to.length % 3), driver: r.you.look,
+    var sc = MT.stage.set({ type: "road", radio: true, biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: lights[n % lights.length], focus: 0.42,
+      variant: n + (t.to.length % 3), driver: r.you.look,
       riders: riding(r), 
-      trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: t.leg, frac: 0, stops: stopLegs } });
+      trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: n, frac: signs ? 1 : 0, stops: stopLegs } });
     MT.stage.preload(["road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
-    driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: false, paused: false, sc: sc, clock: 0, chatAt: 2.5 };
+    driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: pendEv ? 0 : rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: t.evLeg === n && !pendEv, paused: signs, done: signs, sc: sc, clock: 0, chatAt: 2.5 };
     // A short stand-in for a line, so the save stays small.
     function lineId(s) { for (var h = 7, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 46655; return h.toString(36); }
     // Somebody in the car always has something to say, every few seconds, and the group chat checks in.
@@ -803,7 +868,7 @@
       sc.chat = { text: text, who: c[1], from: c[1] === "phone" ? fr : null, until: driving.clock + 4.5 };
       if (c[1] === "phone") MT.sfx.tick();
     }
-    paceUI();
+    if (!signs) paceUI();
     function paceUI() {
       var P = MT.PACE;
       panel({ row: true, title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace. The radio works, mostly: tap the stereo (or Q and E).",
@@ -815,7 +880,7 @@
     }
     driving.paceUI = paceUI;
     driving.tick = function (dt) {
-      if (driving.paused || openSheets()) return;
+      if (driving.paused || driving.done || openSheets()) return;
       var p = MT.PACE[t.pace];
       driving.t += dt / driving.secs; sc.trip.frac = driving.t;
       sc.speed = p.speed; sc.dist += dt * 520 * p.speed;
@@ -823,9 +888,9 @@
       if (sc.chat && driving.clock > sc.chat.until) sc.chat = null;
       if (!sc.chat && driving.clock > driving.chatAt) { chatter(); driving.chatAt = driving.clock + 7 + rnd() * 4; }
       if (!driving.evDone && driving.t >= driving.eventAt) {
-        driving.evDone = true; driving.paused = true; sc.chat = null;
-        var ev = findEvent("road");
-        if (ev) { MT.sfx.honk(); playEvent(ev, function () { MT.stage.set(sc); driving.paused = false; paceUI(); }, { keepScene: true }); }
+        driving.evDone = true; driving.paused = true; sc.chat = null; t.evLeg = n;
+        var ev = pendEv || findEvent("road"), seenIt = !!pendEv; pendEv = null;
+        if (ev) { MT.sfx.honk(); playEvent(ev, function () { MT.stage.set(sc); driving.paused = false; paceUI(); }, { keepScene: true, tag: "road", again: seenIt }); }
         else driving.paused = false;
       }
       // Near the end of a leg with stops, the sign rolls in with the roadside and arrives as the leg ends.
@@ -833,11 +898,12 @@
         var left = Math.max(0, 1 - driving.t) * driving.secs * 520 * p.speed;
         if (left < 2600) { if (!sc.sign) signFor(lg); sc.signX = left; }
       }
-      if (driving.t >= 1) { driving.paused = true; sc.signX = 0; legDone(); }
+      if (driving.t >= 1) { driving.paused = true; driving.done = true; sc.signX = 0; legDone(); }
     };
     function legDone() {
       var o = RU.legDone(r, t, lg, rnd);
       var notes = ["Gas: −" + money(o.gas)];
+      if (t.leg < t.legs.length && lg.stops.length) t.at = "signs";
       if (o.broke) { notes.push("Something broke in the back: " + MT.STUFF[o.broke].name); MT.sfx.thump(); }
       if (o.zeroed) zeroed();
       hud(); save();
@@ -849,26 +915,31 @@
         return;
       }
       if (!lg.stops.length) { panel({ text: notes.join(" · "), actions: [{ label: "Keep driving", go: true, def: true, onClick: drive }] }); return; }
+      signsUp(notes.join(" · "));
+    }
+    function signsUp(text) {
       if (!sc.sign) signFor(lg);
-      panel({ title: "Signs ahead", text: notes.join(" · "),
+      panel({ title: "Signs ahead", text: text,
         items: lg.stops.map(function (s) {
           return { label: MT.STOPS[s].name, sub: MT.STOPS[s].sign, onPick: function () { stop(s); } };
-        }).concat([{ label: "Keep driving", sub: "Make good time.", onPick: function () { driving = null; drive(); } }]) });
+        }).concat([{ label: "Keep driving", sub: "Make good time.", onPick: function () { delete t.at; driving = null; drive(); } }]) });
     }
     // An old friend's town gets a welcome sign and a thought out loud; other stops put up their own sign.
     function signFor(l) {
       if (l.stops.indexOf("couch") >= 0) { var tb = MT.TOWNS[l.biome] ? l.biome : "plains"; sc.sign = { key: "sign-town-" + tb, town: MT.TOWNS[tb].town, pop: MT.TOWNS[tb].pop }; sc.say = "Hey, doesn't Dev from college live here?"; }
       else sc.sign = { key: "sign-" + l.stops[0], text: MT.STOPS[l.stops[0]].sign };
     }
-    function stop(s) {
+    if (signs && pendEv) stop(pend.x, pendEv);
+    else if (signs) { signFor(lg); sc.signX = 0; sc.speed = 0; signsUp(""); }
+    function stop(s, back) {
       driving = null;
       var st = MT.stage.set({ type: "stop", id: s, biome: lg.biome, focus: 0.5, carKind: r.vehicle, actors: [{ look: r.you.look, x: 0.42 }] });
-      var ev = findEvent("stop:" + s);
+      var ev = back || findEvent("stop:" + s);
       if (!ev) ev = MT.EVENTS.filter(function (e) { return e.at === "stop:" + s; })[0] || QUIET;
       var other = whoLook(ev.who);
       if (other) st.actors.push({ look: other, x: 0.48 });
-      RU.stopPerks(r, s).forEach(function (id) { toast(MT.STUFF[id].name + ": " + MT.STUFF[id].say + "."); hud(); });
-      playEvent(ev, drive, { keepScene: true });
+      if (!back) RU.stopPerks(r, s).forEach(function (id) { toast(MT.STUFF[id].name + ": " + MT.STUFF[id].say + "."); hud(); });
+      playEvent(ev, function () { delete t.at; drive(); }, { keepScene: true, tag: "stop", x: s, again: !!back });
     }
   }
 
@@ -956,6 +1027,8 @@
   // ---------- Pointer: doors and cities on the diorama ----------
   $("c").addEventListener("pointerdown", function (e) {
     MT.sfx.unlock();
+    if (e.button || !e.isPrimary) return;   // the first finger, or the main mouse button
+    try { $("c").setPointerCapture(e.pointerId); } catch (err) {}   // keep following a thumb that slides over the panel
     if (MT.mini.active()) { MT.mini.pointer("down", e); return; }
     if (MT.stage.scene.radio && MT.radio && MT.radio.pointer("down", MT.stage.toScene(e.clientX, e.clientY))) return;
     var id = MT.stage.hit(e.clientX, e.clientY);
@@ -965,15 +1038,17 @@
     if (s === "map" && clickCity) clickCity(id);
     if (s === "room" && pickActor) pickActor(id);
   });
-  $("c").addEventListener("pointermove", function (e) { if (MT.mini.active()) MT.mini.pointer("move", e); else if (MT.radio) MT.radio.pointer("move", MT.stage.toScene(e.clientX, e.clientY)); });
-  addEventListener("pointerup", function (e) { if (MT.mini.active()) MT.mini.pointer("up", e); else if (MT.radio) MT.radio.pointer("up", MT.stage.toScene(e.clientX, e.clientY)); });
+  $("c").addEventListener("pointermove", function (e) { if (!e.isPrimary) return; if (MT.mini.active()) MT.mini.pointer("move", e); else if (MT.radio) MT.radio.pointer("move", MT.stage.toScene(e.clientX, e.clientY)); });
+  ["pointerup", "pointercancel"].forEach(function (up) { addEventListener(up, function (e) { if (!e.isPrimary) return; if (MT.mini.active()) MT.mini.pointer("up", e); else if (MT.radio) MT.radio.pointer("up", MT.stage.toScene(e.clientX, e.clientY)); }); });
 
   // ---------- Loop ----------
   var last = performance.now();
+  var oops = 0;
   function loop(now) {
     var dt = Math.min(0.05, (now - last) / 1000) * (MT.timeScale || 1); last = now;
-    step(dt);
-    requestAnimationFrame(loop);
+    requestAnimationFrame(loop);   // first, so one bad frame can't stop the game
+    try { step(dt); oops = 0; }
+    catch (e) { if (oops++ === 0) { console.error(e); MT.stage.reset(); } }
   }
   function step(dt) {
     input.update();

@@ -357,7 +357,7 @@
     ["park", "Park the truck", "Every move", /^(mini-lot|top)/], ["couch", "Carry the couch", "Moves to a walk-up", /^(mini-house|top)/],
     ["pack", "Pack the car", "Every move", /^item-/], ["yard", "Yard sale", "What didn't fit", /^(mini-yard|item-|pup-buyer|pup-stranger)/],
     ["bill", "Split the bill", "From events", /^(mini-bill|mini-table|food-)/], ["load", "The load shifts", "From road events", /^(mini-truckbox|item-)/]
-  ].concat(Object.keys(MT.CITY_GAMES).map(function (c) { var g = MT.CITY_GAMES[c]; return [g.game, g.name, MT.CITIES[c].name + " booth", null, c]; }));
+  ].concat(Object.keys(MT.CITY_GAMES).map(function (c) { var g = MT.CITY_GAMES[c]; return [g.game, g.name, MT.CITIES[c].name + " hangout", null, c]; }));
   function practiceRun(city) {
     var r = RU.newRun((Math.random() * 1e9) | 0), fr = MT.FRIENDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2);
     r.you = { look: MT.YOU_LOOKS[0].id, name: "Sam" };
@@ -380,7 +380,7 @@
     if (!practice) practice = { run: data.run };
     $("title").hidden = true;
     var r = practiceRun(p[4]); data.run = r; hud();
-    var A = Object.keys(MT.ART || {}), first = p[4] ? [MT.CITY_GAMES[p[4]].booth].concat(MT.CITY_GAMES[p[4]].art || []) : A.filter(function (k) { return p[3].test(k); });
+    var A = Object.keys(MT.ART || {}), first = p[4] ? MT.CITY_GAMES[p[4]].art || [] : A.filter(function (k) { return p[3].test(k); });
     MT.stage.want(first.concat(A.filter(function (k) { return /^pup-(you1|f\d|stranger|buyer\d)$/.test(k); })));
     var c = mctx();
     if (p[0] === "pack") c.opts = { vehicle: "truck", stuff: r.stuff, take: null, seats: 0 };
@@ -555,7 +555,7 @@
     var city = what === "trip" && r.trip && r.trip.to ? r.trip.to : r.city;
     function cityArt(c) {
       add(new RegExp("^street-" + c + "(-|$)")); keys.push("room-home-" + c, "room-odd-" + c);
-      var g = MT.CITY_GAMES[c]; if (g) keys.push.apply(keys, [g.booth].concat(g.art || []));
+      var g = MT.CITY_GAMES[c]; if (g) keys.push.apply(keys, g.art || []);
     }
     if (what === "city") { cityArt(r.city); keys.push("room-work-office", "room-work-counter", "room-hang-bar"); add(/^mini-(bill|table)$/); }
     if (what === "trip" && r.trip) {
@@ -576,28 +576,33 @@
     var c = MT.CITIES[r.city];
     var cg = MT.CITY_GAMES[r.city], boothKey = "booth" + r.chapter + "_" + r.season, played = cg && r.flags[boothKey];
     var sc = MT.stage.set({ type: "street", city: r.city, season: SEASONS[r.season].toLowerCase(), sel: 0, focus: 0.15, done: r.done,
-      booth: cg ? { key: cg.booth, label: cg.short, played: !!played } : null });
+      bonus: cg && !played ? cg.short : null });
     var names = MT.doorNames(r.city), ats = ["home", "work", "hang", "odd"];
     var subs = ["Where your stuff lives", r.chapter === 1 ? "A job, technically" : "Pays the rent, mostly", "Friends, drinks, vibes", "Only in " + c.name];
     var doorItems = names.map(function (n, i) {
-      return { label: n, sub: subs[i], chips: r.done.indexOf(i) >= 0 ? [["been there", ""]] : [], onPick: function () { door(i); } };
+      return { label: n, sub: subs[i], chips: (r.done.indexOf(i) >= 0 ? [["been there", ""]] : []).concat(i === 2 && cg && !played ? [["bonus: " + cg.short.toLowerCase(), "good"]] : []), onPick: function () { i === 2 && cg && !played ? hangout() : door(i); } };
     });
-    if (cg) doorItems.push({ label: cg.name, sub: played ? "Played this season" : "A bonus game, once a season", disabled: !!played,
-      chips: [[played ? "played" : "bonus", played ? "" : "good"]], onPick: booth });
     MT.stage.setHots([]);
     panel({ title: c.name + " · " + SEASONS[r.season] + ", year " + (r.season + 1) + " of 3",
       text: r.season === 0 ? c.blurb : "Where to?",
       items: doorItems,
       doors: true,  // on wide screens these hide and you click the buildings instead (css: body.inworld)
-      onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85, 0.5][i]; } });
-    // The booth: the city's own game, as a bonus. It doesn't use up the season's door.
-    function booth() {
+      onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85][i]; } });
+    // Inside the Hangout: the town's own game, as a bonus, or the season's visit itself. The game doesn't use up the visit.
+    function hangout() {
       clickDoor = null;
+      roomScene(roomFor("hang"), "f1", names[2]);
+      panel({ title: names[2], text: cg.lead, choices: true, items: [
+        { label: cg.name, sub: "A bonus game, once a season", chips: [["bonus", "good"]], onPick: townGame },
+        { label: r.friends.length ? "Hang out with your friends" : "Just hang out", sub: "Spends this season's outing", onPick: function () { door(2); } }
+      ], actions: [{ label: "Back to the street", back: true, onClick: live }] });
+    }
+    function townGame() {
       MT.mini.start(cg.game, mctx(), function (res) {
         r.flags[boothKey] = true;
         var notes = apply(res.fx || {}); save(); hud();
         panel({ html: esc(res.text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
-          actions: [{ label: "Back to the street", go: true, def: true, onClick: live }].concat(res.skipped ? [] : [again()]) });
+          actions: [{ label: "Stay and hang out", go: true, def: true, onClick: function () { door(2); } }, { label: "Back to the street", onClick: live }].concat(res.skipped ? [] : [again()]) });
       });
     }
     clickDoor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };

@@ -60,7 +60,7 @@ Object.keys(MT.CITIES).forEach(function (c) {
   var h = "<p class=blurb>" + t(C.blurb) + "</p><p class=meta>Rent $" + C.rent + " · pay $" + C.pay + " a season · oddity: " + esc(C.oddity) + "</p>" +
     "<p class=meta>Reasons to move here: " + (C.reasons || []).map(function (r) { return "“" + t(r) + "”"; }).join(" · ") + "</p>" +
     (sv ? "<p class=meta>Souvenir: <b>" + esc(MT.STUFF[sv[0]].name) + "</b>. " + t(sv[1]) + (MT.STUFF[sv[0]].say ? " <i>(" + esc(MT.STUFF[sv[0]].say) + ")</i>" : "") + "</p>" : "") +
-    (g ? "<p class=meta>Booth game: <b>" + esc(g.name) + "</b></p>" : "");
+    (g ? "<p class=meta>Game inside the hangout: <b>" + esc(g.name) + "</b>. " + t(g.lead) + "</p>" : "");
   ["home", "work", "hang", "odd"].forEach(function (at) {
     var list = evs.filter(function (e) { return e.at === at; });
     h += "<h3>" + PLACE[at] + "</h3>" + (list.length ? list.map(event).join("") : "<p class=gap>No event of its own yet.</p>");

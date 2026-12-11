@@ -127,7 +127,7 @@ Object.keys(MT.STUFF).forEach(function (id) { var it = MT.STUFF[id]; text("item 
 Object.keys(MT.CITY_GAMES || {}).forEach(function (c) {
   var g = MT.CITY_GAMES[c], w = "booth " + c;
   if (MINIS.indexOf(g.game) < 0) err(w, "unknown mini-game " + g.game);
-  if (!MT.ART[g.booth]) err(w, "no booth art " + g.booth);
+  text(w, g.lead);
   (g.art || []).forEach(function (k) { if (!MT.ART[k]) err(w, "no art " + k); });
 });
 Object.keys(MT.CITIES).forEach(function (c) { if (!(MT.CITY_GAMES || {})[c]) warn("city " + c, "no booth game"); });

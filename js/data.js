@@ -237,11 +237,23 @@
     options: { name: "Stock options, framed", slots: 1, kind: "souvenir", value: 0, joy: 1, say: "might pay out big someday", perk: { chapter: { chance: 0.2, money: 2500 } } },
     starter: { name: "Gerald, the sourdough starter", slots: 1, kind: "souvenir", value: 0, joy: 4, say: "costs $10 a season, +3 sanity", perk: { season: { money: -10, sanity: 3 } } }
   };
-  // City booth games (owner, Dec 10): a bonus on the street, once a season. More cities to come.
+  // City booth games (owner, Dec 10): a bonus on the street, once a season. One per city (table on the branch whiteboard).
+  // art: the pictures the game needs, loaded with the city.
   MT.CITY_GAMES = {
-    brickport: { game: "darts", booth: "booth-darts", name: "Darts at the pub", short: "Darts" },
-    rustwater: { game: "bowl", booth: "booth-bowling", name: "League night bowling", short: "Bowling" },
-    drywells: { game: "gallery", booth: "booth-gallery", name: "The shooting gallery", short: "Shooting gallery" }
+    hometown: { game: "claw", booth: "booth-claw", name: "The claw machine", short: "Claw machine", art: ["mini-claw", "sprite-claw", "sprite-plush", "sprite-alien", "sprite-duck", "sprite-retainer"] },
+    collegeville: { game: "trivia", booth: "booth-trivia", name: "Trivia night", short: "Trivia", art: ["mini-trivia"] },
+    brickport: { game: "darts", booth: "booth-darts", name: "Darts at the pub", short: "Darts", art: ["mini-darts", "sprite-dartboard"] },
+    rustwater: { game: "bowl", booth: "booth-bowling", name: "League night bowling", short: "Bowling", art: ["mini-bowling"] },
+    twangville: { game: "shot", booth: "booth-shot", name: "Salt, shot, lime", short: "Salt, shot, lime", art: ["mini-shot", "sprite-salt", "sprite-shotglass", "sprite-lime"] },
+    sunsprawl: { game: "lawn", booth: "booth-lawn", name: "Mow the stripes", short: "Mow the stripes", art: ["mini-lawn", "sprite-mower", "sprite-gnome", "sprite-birdbath"] },
+    drywells: { game: "gallery", booth: "booth-gallery", name: "The shooting gallery", short: "Shooting gallery", art: ["mini-gallery", "sprite-tincan", "sprite-cactus", "sprite-tumbleweed"] },
+    capitolflats: { game: "lanyard", booth: "booth-lanyard", name: "Untangle the lanyards", short: "Lanyards", art: ["mini-lanyard", "sprite-badge"] },
+    saltair: { game: "storm", booth: "booth-storm", name: "Board up for the storm", short: "Board up", art: ["mini-storm", "sprite-plywood"] },
+    lakeshore: { game: "icefish", booth: "booth-icefish", name: "Ice fishing", short: "Ice fishing", art: ["mini-icefish", "sprite-walleye", "sprite-boot", "sprite-thermos", "sprite-bobber"] },
+    pinepeak: { game: "ski", booth: "booth-ski", name: "Ski the slalom", short: "Slalom", art: ["mini-ski", "sprite-skier", "sprite-gate", "sprite-pine", "sprite-crash"] },
+    drizzleton: { game: "latte", booth: "booth-latte", name: "Latte art", short: "Latte art", art: ["mini-latte", "sprite-pitcher"] },
+    startupbay: { game: "bingo", booth: "booth-bingo", name: "Buzzword bingo", short: "Buzzword bingo", art: ["mini-bingo", "pup-stranger"] },
+    nowherejunction: { game: "corn", booth: "booth-cornhole", name: "Cornhole at the gas station", short: "Cornhole", art: ["mini-cornhole", "sprite-cornboard", "sprite-bag"] }
   };
   // Drive chatter (owner, Dec 10): who's in the car talks. {p} partner, {pet} pet, {f} a friend back home.
   // "me" lines work from you or your partner; "you" lines only make sense from the driver.

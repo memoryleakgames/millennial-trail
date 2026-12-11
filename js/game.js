@@ -13,7 +13,11 @@
   var loaded = store.load();
   if (loaded.data) data = loaded.data;
   if (!data.records) data.records = { endings: [], cities: [], best: 0, lives: [] };
-  function save() { store.write(data); }
+  var practice = null;   // while practicing mini-games: the real life, kept aside so saving never touches it
+  function save() {
+    if (!practice) return store.write(data);
+    var keep = data.run; data.run = practice.run; store.write(data); data.run = keep;
+  }
   addEventListener("visibilitychange", function () { if (document.hidden) save(); });
   var run = function () { return data.run; };
 
@@ -317,6 +321,7 @@
 
   // ---------- Title ----------
   function showTitle() {
+    if (practice) { data.run = practice.run; practice = null; }
     hidePanel(); $("hud").hidden = true; driving = null; MT.mini.stop();
     MT.stage.set({ type: "title", cover: true, full: true });
     $("title").hidden = false;
@@ -325,6 +330,7 @@
     $("tcontinue").hidden = !r;
     $("tsave").textContent = r ? "Life in progress: " + r.you.name + ", age " + r.age + ", in " + MT.CITIES[r.city].name + "." : (store.available ? "" : "Saving is off in this browser, so this life lasts until you close the tab.");
     $("tlives").hidden = !data.records.lives.length;
+    $("tminis").hidden = !MT.practiceOn;
     input.menu($("title"));
     delete $("tnew").dataset.sure; $("tnew").textContent = "New life";
     var f = r ? $("tcontinue") : $("tnew"); f.focus({ preventScroll: true });
@@ -337,6 +343,52 @@
     delete b.dataset.sure; b.textContent = "New life";
     $("title").hidden = true; setup();
   });
+  // ---------- Mini-game practice (playtest only) ----------
+  // Every mini-game from a list, on a throwaway life, so testing one doesn't mean playing a whole life to reach it.
+  // Hidden on the live site unless the address has ?minis. A link straight to one: ?mini=claw (or #mini=claw).
+  MT.practiceOn = !/(^|\.)memoryleakgames\.com$/.test(location.hostname) || /[?&#]minis?/.test(location.href);
+  var PRACTICE = [
+    ["park", "Park the truck", "Every move", /^(mini-lot|top)/], ["couch", "Carry the couch", "Moves to a walk-up", /^(mini-house|top)/],
+    ["pack", "Pack the car", "Every move", /^item-/], ["yard", "Yard sale", "What didn't fit", /^(mini-yard|item-|pup-buyer|pup-stranger)/],
+    ["bill", "Split the bill", "From events", /^(mini-bill|mini-table|food-)/], ["load", "The load shifts", "From road events", /^(mini-truckbox|item-)/]
+  ].concat(Object.keys(MT.CITY_GAMES).map(function (c) { var g = MT.CITY_GAMES[c]; return [g.game, g.name, MT.CITIES[c].name + " booth", null, c]; }));
+  function practiceRun(city) {
+    var r = RU.newRun((Math.random() * 1e9) | 0), fr = MT.FRIENDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+    r.you = { look: MT.YOU_LOOKS[0].id, name: "Sam" };
+    r.pet = { kind: "dog", name: "Pancake", mood: 70 };
+    r.plants = [{ kind: "pothos", name: "Lord Vine", health: 80 }];
+    r.friends = fr.map(function (F) { return { look: F.id, name: F.names[0], quirk: F.quirk }; });
+    r.city = city || "hometown"; r.vehicle = "truck"; r.lived = [r.city];
+    return r;
+  }
+  function practiceMenu() {
+    if (!practice) practice = { run: data.run };
+    $("title").hidden = true; $("hud").hidden = true; MT.mini.stop();
+    data.run = null;
+    MT.stage.set({ type: "title", cover: true, full: true });
+    panel({ title: "Mini-game practice", text: "Every mini-game, on a throwaway life. Your saved life isn't touched. (This list is for playtesting and won't be in the released game.)",
+      items: PRACTICE.map(function (p) { return { label: p[1], sub: p[2], onPick: function () { practicePlay(p); } }; }),
+      actions: [{ label: "Back to the title", onClick: showTitle }] });
+  }
+  function practicePlay(p) {
+    if (!practice) practice = { run: data.run };
+    $("title").hidden = true;
+    var r = practiceRun(p[4]); data.run = r; hud();
+    var A = Object.keys(MT.ART || {}), first = p[4] ? [MT.CITY_GAMES[p[4]].booth].concat(MT.CITY_GAMES[p[4]].art || []) : A.filter(function (k) { return p[3].test(k); });
+    MT.stage.want(first.concat(A.filter(function (k) { return /^pup-(you1|f\d|stranger|buyer\d)$/.test(k); })));
+    var c = mctx();
+    if (p[0] === "pack") c.opts = { vehicle: "truck", stuff: r.stuff, take: null, seats: 0 };
+    if (p[0] === "yard") c.opts = { left: r.stuff.slice(0, 6) };
+    MT.stage.set({ type: "room", room: "home-" + r.city });
+    MT.mini.start(p[0], c, function (res) {
+      if (res.change) return practicePlay(p);
+      var notes = res.fx ? apply(res.fx) : [];
+      panel({ title: p[1], text: res.text + (notes && notes.length ? " " + notes.join(" · ") : ""),
+        actions: [{ label: "Play again", go: true, def: true, onClick: function () { practicePlay(p); } }, { label: "All mini-games", onClick: practiceMenu }, { label: "Title", onClick: showTitle }] });
+    });
+  }
+  $("tminis").addEventListener("click", practiceMenu);
+
   $("tlives").addEventListener("click", function () {
     $("title").hidden = true;
     var rec = data.records;
@@ -493,11 +545,11 @@
     // The people in this life, at every age, plus the extras (boss, mom, strangers).
     var looks = [r.you.look].concat(r.friends.map(function (f) { return f.look; }), r.partner ? [r.partner.look] : []);
     A.forEach(function (k) { var m = k.match(LOOKS); if (!m || looks.indexOf(m[1]) >= 0) { if (/^pup-/.test(k)) keys.push(k); } });
-    add(/^(car|cab|top\w*|stereo|wheel|item|food|mark|map|sprite)(-|$)/);
+    add(/^(car|cab|top\w*|stereo|wheel|item|food|mark|map)(-|$)/);
     var city = what === "trip" && r.trip && r.trip.to ? r.trip.to : r.city;
     function cityArt(c) {
       add(new RegExp("^street-" + c + "(-|$)")); keys.push("room-home-" + c, "room-odd-" + c);
-      var g = MT.CITY_GAMES[c]; if (g) { keys.push(g.booth); add(new RegExp("^mini-" + ({ bowl: "bowling" }[g.game] || g.game) + "$")); }
+      var g = MT.CITY_GAMES[c]; if (g) keys.push.apply(keys, [g.booth].concat(g.art || []));
     }
     if (what === "city") { cityArt(r.city); keys.push("room-work-office", "room-work-counter", "room-hang-bar"); add(/^mini-(bill|table)$/); }
     if (what === "trip" && r.trip) {
@@ -912,6 +964,8 @@
       navigator.serviceWorker.register("sw.js").catch(function () {});
   } catch (e) {}
   MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); }, pack: function () { pack(); }, arrive: function () { arrive(); }, event: function (id) { var e = RU.eventById(id); if (e) playEvent(e, live, { room: "home-" + run().city }); } };
-  showTitle();
+  var direct = (location.search + location.hash).match(/[?&#]mini=(\w+)/);
+  var directP = direct && MT.practiceOn && PRACTICE.filter(function (p) { return p[0] === direct[1] || p[4] === direct[1]; })[0];
+  if (directP) practicePlay(directP); else showTitle();
   requestAnimationFrame(loop);
 })();

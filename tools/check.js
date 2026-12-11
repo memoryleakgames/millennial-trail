@@ -7,7 +7,7 @@ var root = path.join(__dirname, "..");
 var ctx = { console: console, Math: Math }; ctx.window = ctx; vm.createContext(ctx);
 ["js/data.js", "js/events.js", "js/rules.js", "js/artlist.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
 var MT = ctx.MT, src = {};
-["game.js", "rules.js", "mini.js", "stage.js"].forEach(function (f) { src[f] = fs.readFileSync(path.join(root, "js", f), "utf8"); });
+["game.js", "rules.js", "mini.js", "stage.js", "booths.js"].forEach(function (f) { src[f] = fs.readFileSync(path.join(root, "js", f), "utf8"); });
 
 var errors = [], warns = [];
 function err(where, msg) { errors.push(where + ": " + msg); }
@@ -19,7 +19,8 @@ var FX = ["money", "sanity", "burnout", "car", "plant", "pet", "add", "lose", "f
 var NEEDS = ["partner", "nopartner", "friends", "twofriends", "truck", "kids", "nokids", "baby", "bigkid", "room", "cat"];
 var WHO = ["you", "f1", "f2", "pet", "plant", "partner", "mom", "boss", "landlord", "stranger"];
 var PLACES = ["home", "work", "hang", "odd", "life", "road", "kids", "move", "never"];
-var MINIS = (src["mini.js"].match(/var GAMES = \{([^}]*)\}/) || [, ""])[1].split(",").map(function (s) { return s.split(":")[0].trim(); }).filter(Boolean);
+var MINIS = (src["mini.js"].match(/var GAMES = \{([^}]*)\}/) || [, ""])[1].split(",").map(function (s) { return s.split(":")[0].trim(); }).filter(Boolean)
+  .concat((src["booths.js"].match(/K\.add\("(\w+)"/g) || []).map(function (m) { return m.slice(7, -1); }));
 // Flags the engine sets or reads by itself (not through an event's flag).
 var ENGINE_FLAGS = /^(vanTrip|parent|kids_maybe|kids_no|checkin\d|booth\d_\d|souv_\w+|paid_\w+|green|parks)$/;
 // Real brands, products and services that must not appear in player-facing text (studio rule).
@@ -127,6 +128,12 @@ Object.keys(MT.CITY_GAMES || {}).forEach(function (c) {
   var g = MT.CITY_GAMES[c], w = "booth " + c;
   if (MINIS.indexOf(g.game) < 0) err(w, "unknown mini-game " + g.game);
   if (!MT.ART[g.booth]) err(w, "no booth art " + g.booth);
+  (g.art || []).forEach(function (k) { if (!MT.ART[k]) err(w, "no art " + k); });
+});
+Object.keys(MT.CITIES).forEach(function (c) { if (!(MT.CITY_GAMES || {})[c]) warn("city " + c, "no booth game"); });
+// The words inside the mini-games (written in code, not data): brands, spelling.
+["mini.js", "booths.js"].forEach(function (f) {
+  (src[f].match(/"(?:[^"\\\n]|\\.)*"/g) || []).forEach(function (q) { var s = q.slice(1, -1); if (/ /.test(s)) text(f, s.replace(/ {2,}/g, " "), ["w"]); });
 });
 var chatN = 0;
 (function walk(o, w) {

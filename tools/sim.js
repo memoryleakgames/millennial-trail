@@ -18,7 +18,9 @@ var BRIEF = process.argv.indexOf("--brief") >= 0;
 // Typical mini-game results (rough middle of each game's outcomes, from js/mini.js).
 var MINI = {
   park: { money: -20, sanity: 3 }, couch: { money: -30, sanity: 3 }, bill: { money: -40, sanity: 2 }, load: { sanity: 2 },
-  darts: { sanity: 6, money: 10 }, bowl: { sanity: 6, money: 8 }, gallery: { sanity: 5, money: 6 }
+  darts: { sanity: 6, money: 10 }, bowl: { sanity: 6, money: 8 }, gallery: { sanity: 5, money: 6 },
+  claw: { sanity: 4 }, trivia: { sanity: 5, money: 10 }, shot: { sanity: 6, money: 5 }, lawn: { sanity: 5, money: 5 }, lanyard: { sanity: 6, money: 5 },
+  storm: { sanity: 4, money: -10 }, icefish: { sanity: 5 }, ski: { sanity: 6, money: 5 }, latte: { sanity: 5, money: 4 }, bingo: { sanity: 5, money: 8 }, corn: { sanity: 5, money: 5 }
 };
 
 function Life(policy, seed) {

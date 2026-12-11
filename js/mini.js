@@ -990,6 +990,10 @@
     update: function (dt, input) { t += dt; if (cur) GAMES[cur.kind].update(input, dt); },
     pointer: function (type, e) { if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },
     draw: function (cx, W, Hh, tt) { if (cur) GAMES[cur.kind].draw(cx, W, Hh, tt); },
-    _test: { games: function () { return GAMES; }, cur: function () { return cur; } }
+    _test: { games: function () { return GAMES; }, cur: function () { return cur; } },
+    // For js/booths.js: the city booth games live in their own file and plug in here.
+    kit: { add: function (kind, g) { GAMES[kind] = g; }, begin: function (state) { cur = state; return cur; }, cur: function () { return cur; },
+      ctx: function () { return ctx; }, t: function () { return t; }, end: end, skipBtn: skipBtn, cover: cover, sprite: sprite,
+      reticle: reticle, aimMove: aimMove, money: money }
   };
 })();

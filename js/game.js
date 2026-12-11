@@ -553,7 +553,8 @@
     // The people in this life, at every age, plus the extras (boss, mom, strangers).
     var looks = [r.you.look].concat(r.friends.map(function (f) { return f.look; }), r.partner ? [r.partner.look] : []);
     A.forEach(function (k) { var m = k.match(LOOKS); if (!m || looks.indexOf(m[1]) >= 0) { if (/^pup-/.test(k)) keys.push(k); } });
-    add(/^(car|cab|top\w*|stereo|wheel|item|food|mark|map)(-|$)/);
+    looks.forEach(function (k) { keys.push("ride-" + k); }); add(/^(pet|plant)-|^potted-fish$/);
+    add(/^(car|top\w*|stereo|wheel|item|food|mark|map)(-|$)/);
     var city = what === "trip" && r.trip && r.trip.to ? r.trip.to : r.city;
     function cityArt(c) {
       add(new RegExp("^street-" + c + "(-|$)")); keys.push("room-home-" + c, "room-odd-" + c);
@@ -741,6 +742,12 @@
 
   // ---------- Drive: legs on the diorama road ----------
   var driving = null;
+  // Who's in the car: your partner up front, or the friend whose van it is; otherwise the pet calls shotgun.
+  function riding(r) {
+    var vf = r.vehicle === "van" ? r.friends.filter(function (f) { return f.quirk === "van"; })[0] : null;
+    return { front: r.partner ? r.partner.look : vf ? vf.look : null, pet: r.pet ? r.pet.kind : null, plant: r.plants[0] ? r.plants[0].kind : null,
+      kids: (r.kids || []).map(function (k) { return RU.kidLook(r, k); }) };
+  }
   function drive() {
     var r = run(), t = r.trip; r.phase = "drive"; hud(); wantArt("trip");
     if (t.leg >= t.legs.length) return arrive();
@@ -749,7 +756,7 @@
     var stopLegs = []; t.legs.forEach(function (l, k) { if (l.stops.length && k < t.legs.length - 1) stopLegs.push(k); });
     var sc = MT.stage.set({ type: "road", radio: true, biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: lights[t.leg % lights.length], focus: 0.42,
       variant: t.leg + (t.to.length % 3), driver: r.you.look,
-      riders: { partner: r.partner ? r.partner.look : null, pet: r.pet ? r.pet.kind : null },
+      riders: riding(r), 
       trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: t.leg, frac: 0, stops: stopLegs } });
     MT.stage.preload(["road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
     driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: false, paused: false, sc: sc, clock: 0, chatAt: 2.5 };

@@ -19,7 +19,7 @@
       e = imgs[key] = new Image();
       e.decoding = "async";
       e.onload = function () { e._ok = true; };
-      e.onerror = function () { e._bad = true; };
+      e.onerror = function () { e._bad = true; setTimeout(function () { if (imgs[key] === e) delete imgs[key]; }, 5000); };   // a dropped connection: try again
       e.src = a.src;
     }
     if (!e._ok && !e._bad) waiting++;
@@ -466,38 +466,62 @@
     cx.save(); cx.translate(-(off % W), 0); fallback(); cx.translate(W, 0); fallback(); cx.restore();
     return null;
   }
-  // Who rides along, seen through the side windows (fractions of the car picture, measured from the art).
-  // The truck's cab only has room for the driver in the picture, so riders there are heard, not seen.
-  var WINDOWS = { hatch: { win: [[0.16, 0.37, 0.36, 0.54]], you: 0.46 }, van: { win: [[0.42, 0.23, 0.64, 0.41], [0.08, 0.23, 0.36, 0.41]], you: 0.75 }, truck: { win: [], you: 0.72 } };
+  // Who rides along, seen through the side windows. The car drives to the right, so this is its passenger side:
+  // you're on the far side at the wheel, someone rides in the near front seat, and the rest are in back.
+  // front, back: the glass, as points in fractions of the car picture (measured from the art).
+  var WINDOWS = {
+    hatch: { front: [[0.393, 0.362], [0.54, 0.362], [0.575, 0.42], [0.603, 0.49], [0.615, 0.565], [0.393, 0.565]],
+      back: [[0.135, 0.552], [0.185, 0.4], [0.225, 0.362], [0.355, 0.362], [0.355, 0.555]] },
+    van: { front: [[0.693, 0.232], [0.838, 0.232], [0.845, 0.405], [0.693, 0.408]], back: [[0.13, 0.235], [0.365, 0.235], [0.365, 0.405], [0.13, 0.405]] },
+    truck: { front: [[0.674, 0.372], [0.728, 0.372], [0.755, 0.41], [0.778, 0.47], [0.778, 0.55], [0.676, 0.55]], back: null }
+  };
   function riders(kind, x0, y0, len, hgt, out) {
-    var R = scene.riders || {}, wins = (WINDOWS[kind] || WINDOWS.hatch).win, A = MT.ART || {};
-    out.you = [x0 + (WINDOWS[kind] || WINDOWS.hatch).you * len, y0 + hgt * 0.3];
-    if (!wins.length) { out.partner = out.pet = out.you; return; }
-    var spots = [];   // [window, from, to] as parts of a window's width
-    if (wins.length > 1) { if (R.partner) spots.push(["partner", wins[0], 0.1, 0.9]); if (R.pet) spots.push(["pet", wins[1], 0.3, 0.9]); }
-    else { if (R.partner) spots.push(["partner", wins[0], R.pet ? 0.42 : 0.2, 1]); if (R.pet) spots.push(["pet", wins[0], 0, R.partner ? 0.5 : 0.9]); }
-    spots.forEach(function (s) {
-      var w = s[1], rx = x0 + w[0] * len, ry = y0 + w[1] * hgt, rw = (w[2] - w[0]) * len, rh = (w[3] - w[1]) * hgt;
-      var cxm = rx + rw * (s[2] + s[3]) / 2;
-      out[s[0]] = [cxm, ry];
-      cx.save(); cx.beginPath(); cx.rect(rx, ry, rw, rh); cx.clip();
-      if (s[0] === "partner") {
-        var key = frameOf(R.partner, 2), a = A[key], im = img(key);
-        if (im && a) { var ph = rh * 2.5, pw = ph * a.w / a.h; cx.drawImage(im, cxm - pw / 2, ry + rh * 0.08, pw, ph); }
-      } else {
-        var pk = R.pet === "fish" ? "potted-fish" : "pet-" + R.pet, pa = A[pk], pi = img(pk);
-        if (pi && pa) { var hh = rh * (R.pet === "fish" ? 0.75 : 0.95), ww = hh * pa.w / pa.h; cx.drawImage(pi, cxm - ww / 2, ry + rh * 1.02 - hh, ww, hh); }
-      }
-      cx.restore();
+    var R = scene.riders || {}, WN = WINDOWS[kind] || WINDOWS.hatch, A = MT.ART || {};
+    function pane(pts, fn) {
+      var xs = pts.map(function (p) { return x0 + p[0] * len; }), ys = pts.map(function (p) { return y0 + p[1] * hgt; });
+      var l = Math.min.apply(null, xs), top = Math.min.apply(null, ys), w = Math.max.apply(null, xs) - l, h = Math.max.apply(null, ys) - top;
+      cx.save(); cx.beginPath(); pts.forEach(function (p, n) { cx[n ? "lineTo" : "moveTo"](xs[n], ys[n]); }); cx.closePath(); cx.clip();
+      fn(l, top, w, h); cx.restore();
+    }
+    // A picture with the point (ax, ay) of it, as fractions, placed at (px, py).
+    function put(key, px, py, h, ax, ay, dim) {
+      var a = A[key], im = img(key); if (!a || !im) return;
+      var w = h * a.w / a.h;
+      if (dim) cx.filter = "brightness(" + dim + ")";
+      cx.drawImage(im, px - w * ax, py - h * ay, w, h); cx.filter = "none";
+    }
+    function animal(px, top, h, big) {
+      if (R.pet === "dog") put("pet-dog", px, top + h * 0.12, h * 1.8 * big, 0.83, 0.02);
+      else if (R.pet === "cat") put("pet-cat", px, top + h * 0.1, h * 1.2 * big, 0.6, 0.02);
+      else if (R.pet === "fish") put("potted-fish", px, top + h, h * 0.75, 0.5, 1);
+      out.pet = [px, top];
+    }
+    var petUp = R.pet && !R.front;   // nobody else up there, so the pet calls shotgun
+    if (WN.back) pane(WN.back, function (l, top, w, h) {
+      var seats = [];
+      if (R.pet && !petUp) seats.push("pet");
+      (R.kids || []).slice(0, 2).forEach(function (k) { seats.unshift(k); });
+      seats.forEach(function (k, n) {
+        var px = l + w * (seats.length === 1 ? 0.68 : seats.length === 2 ? 0.4 + n * 0.4 : 0.3 + n * 0.27);
+        if (k === "pet") return animal(px, top, h, 0.95);
+        var baby = /-baby$/.test(k);
+        put("pup-" + k, px, top + h * (baby ? 0.2 : 0.14), h * (baby ? 1.5 : /-toddler$/.test(k) ? 1.8 : 2.1), 0.5, 0.01);
+      });
     });
+    pane(WN.front, function (l, top, w, h) {
+      if (R.plant) put("plant-" + R.plant, l + w * (kind === "truck" ? 0.82 : 0.9), top + h * 1.02, h * 0.62, 0.5, 1, 0.85);
+      put("ride-" + (scene.driver || "you1"), l + w * 0.64, top + h * 0.2, h * 1.35, 0.45, 0, 0.82);   // far side, in the shade
+      out.you = [l + w * 0.64, top];
+      if (R.front) { put("ride-" + R.front, l + w * 0.24, top + h * 0.1, h * 1.65, 0.5, 0); out.partner = [l + w * 0.27, top]; }
+      else if (petUp) animal(l + w * 0.32, top, h, R.pet === "dog" ? 0.72 : 0.95);
+    });
+    out.partner = out.partner || out.you; out.pet = out.pet || out.you;
   }
   function car(x, roadY, len, kind) {
     if (MT.ART && !MT.ART["car-" + (kind || "hatch")]) kind = "hatch";   // shipping pods: you still drive your own car
     // True to size: a box truck is about 1.6 hatchbacks long, a camper van a bit longer than a hatch.
     len *= ({ truck: 1.6, van: 1.12 })[kind] || 1;
-    // With the player driving, use the version of the art with them at the wheel (far side: American cars are left-hand drive).
-    var key = "car-" + (kind || "hatch"), drv = scene.driver && "cab-" + (kind || "hatch") + "-" + scene.driver;
-    if (drv && (MT.ART || {})[drv]) key = drv;
+    var key = "car-" + (kind || "hatch");
     var a = (MT.ART || {})[key], i = img(key);
     var hgt = len * (a ? a.h / a.w : 0.42), wh = (a && a.wheels) || [];
     var low = wh.length ? Math.max.apply(null, wh.map(function (w) { return w[1] * hgt + w[2] * len / 2; })) : hgt;
@@ -702,6 +726,8 @@
   }
   // The trip so far: the two cities, a little road between them with a notch per leg and a dot per stop,
   // and a tiny copy of your vehicle where you are on it.
+  // Where the "Age 25 · Town" tag ends, in page pixels.
+  function underTag() { var w = document.getElementById("where"); return w ? w.getBoundingClientRect().bottom : 0; }
   function tripBar(tr) {
     cx.save();
     cx.font = "800 38px Rubik, system-ui, sans-serif";
@@ -710,7 +736,7 @@
     var fl = (view.freeL || 0) * W + 30, fr = Math.min(W, (view.freeR || 1) * W) - 30;
     var track = Math.max(220, Math.min(640, fr - fl - (pad * 2 + wA + wB + gap * 2)));
     var bw = pad + wA + gap + track + gap + wB + pad, bh = 100;
-    var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(fl, Math.min(fr - bw, mid - bw / 2)), by = Math.max(60 + Math.max(0, -view.y / view.s), sideLayout() && innerHeight <= 520 ? (54 - view.y) / view.s : 0);   // clear of the arcade link on phones
+    var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(fl, Math.min(fr - bw, mid - bw / 2)), by = Math.max(60 + Math.max(0, -view.y / view.s), sideLayout() ? ((innerHeight <= 520 ? 54 : underTag() + 12) - view.y) / view.s : 0);   // clear of the arcade link and the age tag
     cx.fillStyle = "#000"; cx.fillRect(bx + 6, by + 6, bw, bh);
     cx.fillStyle = "#FAF7F0"; cx.fillRect(bx, by, bw, bh);
     cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(bx, by, bw, bh);
@@ -726,7 +752,7 @@
     cx.fillStyle = "#1E2328"; cx.fillRect(x0 - 4, y - 16, 6, 32); cx.fillRect(x1 - 2, y - 16, 6, 32);
     (tr.stops || []).forEach(function (st) { var sx = x0 + track * (st + 0.5) / n; cx.fillStyle = "#FF6B57"; cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.beginPath(); cx.arc(sx, y - 24, 8, 0, 7); cx.fill(); cx.stroke(); cx.fillRect(sx - 1.5, y - 17, 3, 8); });
     var key = "car-" + (scene.carKind || "hatch"), ci = img(key), ca = (MT.ART || {})[key], cxp = x0 + track * done;
-    if (ci) { var cw = 104, ch = cw * ca.h / ca.w; cx.drawImage(ci, cxp - cw / 2, y - ch + 6, cw, ch); }
+    if (ci && ca) { var cw = scene.carKind === "truck" ? 120 : 96, ch = cw * ca.h / ca.w; cx.drawImage(ci, cxp - cw / 2, y - ch + 6, cw, ch); }
     else { cx.fillStyle = "#FF6B57"; cx.fillRect(cxp - 16, y - 20, 32, 18); }
     cx.restore();
   }

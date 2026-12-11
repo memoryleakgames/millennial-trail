@@ -29,21 +29,53 @@ def crop_alpha(im, pad=6):
     if not len(xs): return im
     return im.crop((max(0, xs.min() - pad), max(0, ys.min() - pad), min(im.width, xs.max() + pad + 1), min(im.height, ys.max() + pad + 1)))
 
-def seam(im, frac=0.08):
-    """Make a layer tile left-to-right: crossfade a band of the right edge into the left edge."""
+def seam(im):
+    """Make a layer tile left to right. The right edge overlaps the left edge, and a wiggly cut is found through the
+    overlap where the two match best (usually empty sky or plain grass), so nothing is see-through or doubled."""
     a = np.array(im.convert("RGBA")).astype(np.float32)
-    W = a.shape[1]; b = int(W * frac); L = W - b
-    out = a[:, :L].copy()
-    for i in range(b):
-        t = i / b
-        out[:, i] = a[:, L + i] * (1 - t) + a[:, i] * t
+    H, W = a.shape[:2]; pre = a[..., :3] * a[..., 3:] / 255
+    f = np.dstack([pre, a[..., 3]])
+    best = None
+    for frac in np.arange(0.05, 0.19, 0.01):
+        b = int(W * frac); d = np.abs(f[:, W - b:] - f[:, :b]).sum(2)
+        d = d + np.roll(d, 1, 1); d[:, :4] = 1e6; d[:, -4:] = 1e6
+        cost = d.copy(); back = np.zeros(d.shape, int)
+        for y in range(1, H):
+            c = np.stack([np.roll(cost[y - 1], k) for k in (-3, -2, -1, 0, 1, 2, 3)])
+            c[0, -3:] = c[1, -2:] = c[2, -1:] = c[4, :1] = c[5, :2] = c[6, :3] = 1e9
+            c += np.abs(np.arange(-3, 4))[:, None] * 2.0
+            m = c.argmin(0); cost[y] += c[m, np.arange(b)]; back[y] = m - 3
+        x = int(cost[-1].argmin()); tot = cost[-1, x]
+        if best is None or tot < best[0] * 0.93:
+            path = np.zeros(H, int)
+            for y in range(H - 1, -1, -1): path[y] = x; x = x - back[y, x] if y else x
+            best = (tot, b, path)
+    tot, b, path = best; L = W - b
+    # A 5-pixel blend along the cut, in premultiplied color so edges stay clean.
+    t = np.clip((np.arange(b)[None, :] - path[:, None]) / 5 + 0.5, 0, 1)[..., None]
+    out = f[:, :L].copy(); out[:, :b] = f[:, L:] * (1 - t) + f[:, :b] * t
+    al = out[..., 3:]; out[..., :3] = np.where(al > 0, out[..., :3] * 255 / np.maximum(al, 1e-3), 0)
+    # The photo light differs a little between the two ends: measure the step across the cut, row by row, and
+    # spread it out over a wide stretch on both sides so it doesn't show.
+    step = np.zeros((H, 3)); wt = np.zeros(H)
+    for y in range(H):
+        x0, x1 = max(0, path[y] - 40), min(b, path[y] + 40)
+        l, r = a[y, x0:x1], a[y, L + x0:L + x1]
+        ok = (l[:, 3] > 250) & (r[:, 3] > 250)
+        if ok.sum() > 20: step[y] = np.median(l[ok, :3] - r[ok, :3], axis=0); wt[y] = 1
+    k = np.exp(-0.5 * (np.arange(-60, 61) / 20.0) ** 2); den = np.convolve(wt, k, "same")
+    step = np.stack([np.convolve(step[:, c] * wt, k, "same") / np.maximum(den, 1e-3) for c in range(3)], 1) * (den > 0.05)[:, None]
+    R = min(800, L // 2 - 1); dx = (np.arange(L)[None, :] - path[:, None] + L // 2) % L - L // 2
+    fall = np.clip(1 - np.abs(dx) / R, 0, 1); fall = fall * fall * (3 - 2 * fall)
+    out[..., :3] += np.where(dx < 0, fall, -fall)[..., None] * step[:, None, :] / 2
+    print("  seam: overlap", b, "of", W, "mismatch %.0f a row" % (tot / H))
     return Image.fromarray(out.clip(0, 255).astype(np.uint8), "RGBA")
 
 def scene(f, key, q=78):
     im = Image.open(f).convert("RGB").resize((1920, 1080), Image.LANCZOS)
     save(im, key, q)
 
-SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460, "potted": 520}
+SPRITE_H = {"pup": 640, "pet": 360, "plant": 420, "mark": 460, "potted": 520, "ride": 300}
 
 def find_wheels(im):
     """Wheel centers and size in a side-view vehicle: the two widest runs of dark tire columns near the bottom.
@@ -109,7 +141,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
             frac = grey.mean(axis=1); rr = np.where(frac > 0.5)[0]
             if len(rr): extra = dict(roadTop=round(rr.min() / strip.height, 3), roadBot=round((rr.max() + 1) / strip.height, 3))
         save(strip, n, 80, **extra)
-    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "cab-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-", "topme-", "booth-", "sprite-")) or n in ("toptruck", "stereo", "stereo-mini", "topcouch"):
+    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-", "topme-", "ride-", "sprite-")) or n in ("toptruck", "stereo", "stereo-mini", "topcouch"):
         src = Image.open(f).convert("RGBA")
         fm = FACE.match(n)
         if fm:
@@ -122,21 +154,16 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
         elif kind == "topcouch": w = 640; h = round(im.height * w / im.width)
         elif kind in ("topcar", "topme"): w = 420; h = round(im.height * w / im.width)
         elif kind == "stereo": w = 800; h = round(im.height * w / im.width)
-        elif kind in ("car", "cab"): w = 900; h = round(im.height * w / im.width)
+        elif kind == "car": w = 900; h = round(im.height * w / im.width)
         elif n == "wheel": w = h = 160
         elif n == "sprite-dartboard": w = h = 700
         else:
             s = 420 / max(im.width, im.height); w, h = round(im.width * s), round(im.height * s)
         im = im.resize((w, h), Image.LANCZOS); extra = {}
-        if kind in ("car", "cab"): extra["wheels"] = find_wheels(im)
+        if kind == "car": extra["wheels"] = find_wheels(im)
         if kind == "potted": extra["legs"] = table_span(im)
         save(im, n, 82, **extra)
 
-# A vehicle with the player driving is an edit of the plain one, so if a wheel wasn't found cleanly there, use the plain one's.
-for k in list(meta):
-    if k.startswith("cab-"):
-        w, base = meta[k].get("wheels") or [], (meta.get("car-" + k.split("-")[1]) or {}).get("wheels")
-        if base and (len(w) != 2 or abs(w[0][2] - w[1][2]) > 0.15 * max(w[0][2], w[1][2])): meta[k]["wheels"] = base
 # Each picture's address carries a fingerprint of its bytes, so the offline cache (sw.js) fetches a changed
 # picture again and keeps unchanged ones.
 import hashlib

@@ -169,7 +169,15 @@
       var fr = this.who(), xs = [700, 1220];
       fr.forEach(function (f, i) { H.puppet(f.look, xs[i], 1030, 460); });
       var q = c.qs[Math.min(c.i, c.qs.length - 1)];
-      if (q) { H.tag("Q" + Math.min(c.i + 1, 5) + " · " + q[0], 960, 220, 46, "#FAF7F0"); }
+      // The question goes up on the chalkboard.
+      if (q) {
+        cx.save(); cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "rgba(250,247,240,.92)";
+        cx.font = '34px "Caveat Brush", Rubik, cursive'; cx.fillText("Question " + Math.min(c.i + 1, 5) + " of 5 · " + q[0], 963, 350);
+        var fs = 56, lines;
+        do { cx.font = fs + 'px "Caveat Brush", Rubik, cursive'; lines = []; q[1].split(" ").forEach(function (w) { var l = lines.length - 1; if (l >= 0 && cx.measureText(lines[l] + " " + w).width < 470) lines[l] += " " + w; else lines.push(w); }); fs -= 4; } while (lines.length * fs > 180 && fs > 24);
+        lines.forEach(function (l, n) { cx.fillText(l, 963, 462 + (n - (lines.length - 1) / 2) * (fs + 8)); });
+        cx.restore();
+      }
       H.score("Score: " + c.right + " of " + c.qs.length, 960, 320, 34, "#FFC845");
       if (c.flash && c.flash.t > 0) H.tag(c.flash.ok ? "Correct!" : "Wrong!", 960, 440, 54, c.flash.ok ? "#80FF84" : "#FF6B57");
     }
@@ -789,14 +797,17 @@
     draw: function (cx, W, Hh) {
       var c = cur(), self = this;
       cover(cx, "mini-bingo", W, Hh);
-      H.puppet("stranger", 1700, 1060, 480);
-      cx.fillStyle = "#000"; cx.fillRect(960 - 620 + 8, 520 - 320 + 8, 1240, 640); cx.fillStyle = "#FAF7F0"; cx.fillRect(960 - 620, 520 - 320, 1240, 640);
+      H.puppet("founder", 1720, 1060, 560);
+      cx.fillStyle = "#000"; cx.globalAlpha = 0.4; cx.fillRect(960 - 620 + 12, 520 - 320 + 14, 1240, 640); cx.globalAlpha = 1;
+      // A felt card with a stitched edge.
+      cx.fillStyle = "#2A7F86"; cx.fillRect(960 - 620, 520 - 320, 1240, 640); cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 4; cx.setLineDash([18, 12]); cx.strokeRect(960 - 608, 520 - 308, 1216, 616); cx.setLineDash([]);
       c.card.forEach(function (w, k) {
         var p = self.cell(k);
-        cx.fillStyle = c.marked[k] ? "#C9B6FF" : c.wrong && c.wrong.k === k ? "#FFC2B8" : "#FFFFFF";
-        cx.fillRect(p.x - 140, p.y - 65, 280, 130); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(p.x - 140, p.y - 65, 280, 130);
+        cx.fillStyle = c.marked[k] ? "#C9B6FF" : c.wrong && c.wrong.k === k ? "#FFC2B8" : "#FBF3DF";
+        cx.fillRect(p.x - 140, p.y - 65, 280, 130); cx.strokeStyle = "#4A3A28"; cx.lineWidth = 3; cx.strokeRect(p.x - 140, p.y - 65, 280, 130);
+        if (c.marked[k]) { cx.save(); cx.globalAlpha = 0.9; H.drawImg("sprite-dab", p.x - 60, p.y - 60, 120, 120); cx.restore(); }
         H.label(w, p.x, p.y, w.length > 12 ? 26 : 32, "#1E2328");
-        if (c.marked[k]) { cx.fillStyle = "rgba(122,92,255,.55)"; cx.beginPath(); cx.arc(p.x, p.y, 50, 0, 7); cx.fill(); }
+        if (c.marked[k] && !MT.stage.img("sprite-dab")) { cx.fillStyle = "rgba(122,92,255,.55)"; cx.beginPath(); cx.arc(p.x, p.y, 50, 0, 7); cx.fill(); }
         if (c.keys && k === c.sel && !c.won) { cx.strokeStyle = "#FFC845"; cx.lineWidth = 10; cx.strokeRect(p.x - 146, p.y - 71, 292, 142); }
       });
       if (c.won) H.tag("BINGO!", 960, 520, 90, "#80FF84");

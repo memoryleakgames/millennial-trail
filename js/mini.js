@@ -17,9 +17,9 @@
   function end(res) { var f = finish; cur = null; leave(); if (before) MT.stage.set(before); if (f) f(res); }
   // On wide screens the panel is a bar along the bottom: the whole story at first, then just the buttons once
   // you start playing ("?" brings the words back). Games where the words are the game (KEEP) stay open.
-  var KEEP = { trivia: 1, yard: 1, bingo: 1 }, openH = 0;
+  var KEEP = { trivia: 1, yard: 1, bingo: 1 }, openH = 0, barH = 0, barT = 0, pressed = false;
   // What has to stay in view, in scene units: left, top, right, bottom.
-  var SAFE = { park: [0, 100, 1820, 915], couch: [120, 170, 1900, 930], pack: [60, 60, 1890, 990], bill: [60, 60, 1740, 1000], load: [300, 500, 1740, 950],
+  var SAFE = { park: [0, 100, 1820, 915], couch: [120, 170, 1900, 930], pack: [60, 90, 1890, 935], bill: [60, 60, 1740, 1000], load: [300, 500, 1740, 950],
     yard: [340, 420, 1640, 970], darts: [500, 150, 1420, 850], bowl: [180, 300, 1890, 780], gallery: [80, 250, 1840, 880], claw: [150, 120, 1800, 960],
     trivia: [500, 150, 1420, 490], shot: [420, 190, 1500, 925], lawn: [150, 40, 1770, 940], lanyard: [250, 120, 1670, 985], storm: [200, 200, 1700, 790],
     icefish: [400, 130, 1920, 985], ski: [280, 100, 1640, 950], latte: [600, 200, 1300, 985], bingo: [330, 190, 1590, 850], corn: [60, 150, 1860, 985] };
@@ -349,8 +349,13 @@
       names.forEach(function (n, k) {
         var s = self.seat(k), hot = c.drag && Math.hypot(c.drag.x - s.x, c.drag.y - s.y) < 130;
         cx.fillStyle = "rgba(0,0,0,.3)"; cx.beginPath(); cx.arc(s.x + 6, s.y + 8, 92, 0, 7); cx.fill();
-        cx.fillStyle = SEAT_COL[k]; cx.beginPath(); cx.arc(s.x, s.y, hot ? 102 : 92, 0, 7); cx.fill();
-        cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.stroke();
+        var cr = hot ? 108 : 98;
+        if (H.drawImg("sprite-coaster", s.x - cr, s.y - cr, cr * 2, cr * 2)) {   // a felt coaster, dyed
+          cx.save(); cx.globalCompositeOperation = "multiply"; cx.fillStyle = SEAT_COL[k]; cx.beginPath(); cx.arc(s.x, s.y, cr * 0.97, 0, 7); cx.fill(); cx.restore();
+        } else {
+          cx.fillStyle = SEAT_COL[k]; cx.beginPath(); cx.arc(s.x, s.y, cr, 0, 7); cx.fill();
+          cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.stroke();
+        }
         H.label(n, s.x, s.y, 30, "#1E2328", "center", 800);
       });
       c.dishes.forEach(function (d, i) {
@@ -506,7 +511,7 @@
     draw: function (cx, W, Hh) {
       var c = cur, b = c.buyer;
       cover(cx, "mini-yard", W, Hh);
-      var x0 = W * 0.19, x1 = W * 0.47, top = 600, list = c.on.slice(0, 6), step = (x1 - x0) / Math.max(1, list.length);
+      var x0 = W * 0.19, x1 = W * 0.47, top = 634, list = c.on.slice(0, 6), step = (x1 - x0) / Math.max(1, list.length);
       list.forEach(function (id, k) {
         var a = art("item-" + id), h = Math.min(150, 150 * 1.4 * a.h / a.w), x = x0 + step * (k + 0.5);
         H.item(id, x, top + 4, h);
@@ -619,10 +624,10 @@
       if (m("back")) this.drop();
     },
     geo: function (W, Hh) {
-      var c = cur, areaW = 1100, areaH = 780;
+      var c = cur, areaW = 1100, areaH = 640;
       var s = Math.floor(Math.min(areaW / c.cols, areaH / c.rows, 230));
       var gw = s * c.cols, gh = s * c.rows;
-      return { s: s, x: 70 + (areaW - gw) / 2, y: 210 + (areaH - gh) / 2, w: gw, h: gh, px: 1270, py: 250, pw: 600, ps: Math.max(72, Math.min(124, Math.floor(s * 0.62))) };
+      return { s: s, x: 70 + (areaW - gw) / 2, y: 262 + (areaH - gh) / 2, w: gw, h: gh, px: 1240, py: 262, pw: 600, ps: Math.max(72, Math.min(124, Math.floor(s * 0.62))) };
     },
     pileRects: function (g) {
       var out = [], x = g.px, y = g.py, rowH = 0, pile = this.pile();
@@ -632,7 +637,7 @@
         out.push({ i: i, x: x, y: y, w: w, h: hh }); x += w + 18; rowH = Math.max(rowH, hh);
       });
       // A big pile shrinks until it clears the bar along the bottom.
-      if (y + rowH > 950 && g.ps > 50) { g.ps -= 6; return this.pileRects(g); }
+      if (y + rowH > 900 && g.ps > 50) { g.ps -= 6; return this.pileRects(g); }
       return out;
     },
     block: function (cx, i, x, y, w, h, turned, style) {
@@ -651,21 +656,33 @@
     },
     draw: function (cx, W, Hh, tt) {
       var c = cur, g = this.geo(W, Hh);
+      function paint(text, x, y, size, col) { cx.font = size + 'px "Caveat Brush", Rubik, cursive'; cx.textAlign = "left"; cx.textBaseline = "middle"; cx.fillStyle = col; cx.fillText(text, x, y); }
       // The driveway: lawn above, concrete below, the curb pile on the right.
-      cx.fillStyle = "#8FA36A"; cx.fillRect(0, 0, W, Hh);
-      cx.fillStyle = "#B9B4A6"; cx.fillRect(0, 160, W, Hh - 160);
-      cx.fillStyle = "#A39E90"; for (var k = 0; k < W; k += 240) cx.fillRect(k, 160, 6, Hh - 160);
-      // The vehicle itself, small, so it's clear whose back this is.
-      var key = "car-" + (c.vehicle === "pods" ? "truck" : c.vehicle), ca = (MT.ART || {})[key];
-      if (ca && c.vehicle !== "pods") { var cwid = 300; H.drawImg(key, 70, 56, cwid, cwid * ca.h / ca.w); }
-      H.label("The back of the " + MT.VEHICLES[c.vehicle].name.replace("Your ", "").toLowerCase(), c.vehicle === "pods" ? 80 : 400, 124, 42, "#1E2328", "left", 800);
+      if (!H.drawImg("mini-pack", 0, 0, W, Hh)) {
+        cx.fillStyle = "#8FA36A"; cx.fillRect(0, 0, W, Hh);
+        cx.fillStyle = "#B9B4A6"; cx.fillRect(0, 160, W, Hh - 160);
+      }
+      paint("The back of the " + MT.VEHICLES[c.vehicle].name.replace("Your ", "").toLowerCase(), Math.max(60, g.x - 26), g.y - 60, 52, "#5A3A1E");
       // The cargo space: painted frame, dark floor, dashed cells.
-      var fr = 26;
-      cx.fillStyle = "#000"; cx.fillRect(g.x - fr + 10, g.y - fr + 10, g.w + fr * 2, g.h + fr * 2);
-      cx.fillStyle = PAINT[c.vehicle] || "#9DB59A"; cx.fillRect(g.x - fr, g.y - fr, g.w + fr * 2, g.h + fr * 2);
-      cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(g.x - fr, g.y - fr, g.w + fr * 2, g.h + fr * 2);
-      cx.fillStyle = "#3D352E"; cx.fillRect(g.x, g.y, g.w, g.h);
-      cx.strokeStyle = "rgba(255,255,255,.22)"; cx.lineWidth = 2; cx.setLineDash([10, 10]);
+      // Looking straight down into it: painted sides, a plywood floor in their shadow, the doors swung open, a bumper.
+      var fr = 26, pc = PAINT[c.vehicle] || "#9DB59A", bx = g.x - fr, by = g.y - fr, bw = g.w + fr * 2, bh = g.h + fr * 2;
+      cx.save(); cx.shadowColor = "rgba(30,20,10,.55)"; cx.shadowBlur = 34; cx.shadowOffsetX = 12; cx.shadowOffsetY = 16; cx.fillStyle = pc; cx.fillRect(bx, by, bw, bh); cx.restore();
+      [-1, 1].forEach(function (sd) {   // the doors
+        var ex = sd < 0 ? bx : bx + bw;
+        cx.fillStyle = "rgba(30,20,10,.3)"; cx.beginPath(); cx.moveTo(ex, by + bh); cx.lineTo(ex + sd * 34, by + bh + 26); cx.lineTo(ex + sd * 34, by + bh - 30); cx.lineTo(ex, by + bh - 70); cx.fill();
+        cx.fillStyle = pc; cx.beginPath(); cx.moveTo(ex, by + bh - 8); cx.lineTo(ex + sd * 26, by + bh + 14); cx.lineTo(ex + sd * 26, by + bh - 40); cx.lineTo(ex, by + bh - 76); cx.closePath(); cx.fill(); cx.strokeStyle = "#2A241C"; cx.lineWidth = 4; cx.stroke();
+        cx.fillStyle = "#C8342B"; cx.fillRect(sd < 0 ? bx + 6 : bx + bw - 46, by + bh + 2, 40, 14);
+      });
+      cx.fillStyle = "#4A4641"; cx.fillRect(bx + 52, by + bh, bw - 104, 18); cx.fillStyle = "rgba(255,255,255,.22)"; cx.fillRect(bx + 52, by + bh + 2, bw - 104, 4);
+      cx.strokeStyle = "#2A241C"; cx.lineWidth = 4; cx.strokeRect(bx, by, bw, bh);
+      cx.fillStyle = "rgba(255,255,255,.18)"; cx.fillRect(bx + 4, by + 4, bw - 8, 6);
+      cx.fillStyle = "#6E5238"; cx.fillRect(g.x, g.y, g.w, g.h);
+      if (!H.drawImg("mini-packbox", g.x, g.y, g.w, g.h)) { cx.fillStyle = "#3D352E"; cx.fillRect(g.x, g.y, g.w, g.h); }
+      [[g.x, g.y, g.x, g.y + 90, g.w, 90], [g.x, g.y, g.x + 60, g.y, 60, g.h], [g.x + g.w, g.y, g.x + g.w - 60, g.y, -60, g.h]].forEach(function (q, n) {   // the sides' shadows on the floor
+        var sg = cx.createLinearGradient(q[0], q[1], n ? q[2] : q[0], n ? q[1] : q[3]); sg.addColorStop(0, "rgba(30,14,0,.6)"); sg.addColorStop(1, "rgba(30,14,0,0)");
+        cx.fillStyle = sg; cx.fillRect(q[0], q[1], q[4], q[5]);
+      });
+      cx.strokeStyle = "rgba(50,25,5,.5)"; cx.lineWidth = 3; cx.setLineDash([12, 12]);
       for (var gx = 1; gx < c.cols; gx++) { cx.beginPath(); cx.moveTo(g.x + gx * g.s, g.y); cx.lineTo(g.x + gx * g.s, g.y + g.h); cx.stroke(); }
       for (var gy = 1; gy < c.rows; gy++) { cx.beginPath(); cx.moveTo(g.x, g.y + gy * g.s); cx.lineTo(g.x + g.w, g.y + gy * g.s); cx.stroke(); }
       cx.setLineDash([]);
@@ -676,7 +693,7 @@
         H.label("Car seat", x + w / 2, y + h / 2, Math.max(18, h * 0.24), "#FAF7F0", "center", 700);
       });
       // The curb.
-      H.label("On the curb", g.px, g.py - 50, 34, "#1E2328", "left", 800);
+      paint("On the curb", g.px, g.py - 46, 48, "#5A3A1E");
       var pr = this.pileRects(g);
       pr.forEach(function (r) { PACK.block(cx, r.i, r.x, r.y, r.w, r.h, false); });
       if (!pr.length) H.label("Empty. Nothing left behind.", g.px, g.py + 30, 28, "#4C5966", "left", 500);
@@ -908,9 +925,16 @@
       c.pins.forEach(function (p) {
         if (p.gone) return;
         var r = 22;
+        var pd = art("sprite-pin");
+        if (p.down && pd && MT.stage.img("sprite-pin")) { sprite(cx, "sprite-pin", p.x, p.y, 92 * pd.w / pd.h, 92, Math.atan2(p.vy, p.vx || 1) + Math.PI / 2); return; }
         if (p.down) { cx.save(); cx.translate(p.x, p.y); cx.rotate(Math.atan2(p.vy, p.vx || 1)); cx.fillStyle = "rgba(0,0,0,.3)"; cx.fillRect(-r * 1.6 + 5, -r * 0.7 + 6, r * 3.2, r * 1.4);
           cx.fillStyle = "#FAF7F0"; cx.fillRect(-r * 1.6, -r * 0.7, r * 3.2, r * 1.4); cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(-r * 1.6, -r * 0.7, r * 3.2, r * 1.4);
           cx.fillStyle = "#E23B2E"; cx.fillRect(r * 0.3, -r * 0.7, 8, r * 1.4); cx.restore(); return; }
+        var pa = art("sprite-pin"), ph = 92;
+        if (pa && MT.stage.img("sprite-pin")) {   // stands up a little toward you, so it reads as a pin from above
+          cx.fillStyle = "rgba(0,0,0,.35)"; cx.beginPath(); cx.ellipse(p.x + 14, p.y + 4, 24, 15, 0, 0, 7); cx.fill();
+          sprite(cx, "sprite-pin", p.x, p.y - ph / 2 + 18, ph * pa.w / pa.h, ph); return;
+        }
         cx.fillStyle = "rgba(0,0,0,.3)"; cx.beginPath(); cx.arc(p.x + 5, p.y + 7, r, 0, 7); cx.fill();
         cx.fillStyle = "#FAF7F0"; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 7); cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke();
         cx.strokeStyle = "#E23B2E"; cx.lineWidth = 4; cx.beginPath(); cx.arc(p.x, p.y, r * 0.55, 0, 7); cx.stroke();
@@ -924,9 +948,10 @@
         if (c.drag && c.drag.pull) { cx.strokeStyle = "#FF6B57"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(b.x, b.y); cx.lineTo(c.drag.x, c.drag.y); cx.stroke(); }
       }
       cx.fillStyle = "rgba(0,0,0,.35)"; cx.beginPath(); cx.arc(b.x + 6, b.y + 8, 34, 0, 7); cx.fill();
-      cx.fillStyle = "#3A2A6E"; cx.beginPath(); cx.arc(b.x, b.y, 34, 0, 7); cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.stroke();
+      if (MT.stage.img("sprite-ball")) sprite(cx, "sprite-ball", b.x, b.y, 76, 76 * art("sprite-ball").h / art("sprite-ball").w, c.ball ? (b.x - this.LINE) / 34 : 0);
+      else { cx.fillStyle = "#3A2A6E"; cx.beginPath(); cx.arc(b.x, b.y, 34, 0, 7); cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.stroke();
       cx.fillStyle = "#7A5CFF"; cx.beginPath(); cx.arc(b.x - 9, b.y - 10, 12, 0, 7); cx.fill();
-      cx.fillStyle = "#000"; [[8, -6], [14, 6], [2, 10]].forEach(function (o) { cx.beginPath(); cx.arc(b.x + o[0], b.y + o[1], 4.5, 0, 7); cx.fill(); });
+      cx.fillStyle = "#000"; [[8, -6], [14, 6], [2, 10]].forEach(function (o) { cx.beginPath(); cx.arc(b.x + o[0], b.y + o[1], 4.5, 0, 7); cx.fill(); }); }
       H.score("Roll " + (c.roll + 1) + " of 2 · Pins down: " + c.down.length, 960, 1010, 34, "#FFC845");
     },
     // Press on the ball and drag up or down to slide it; drag back to the left and let go to roll toward the pins.
@@ -1030,7 +1055,7 @@
       last = { kind: kind, c: c, done: done, run: JSON.stringify(c.run) };
       ctx = c; finish = done; t = 0;
       before = MT.stage.scene;
-      openH = 0; leave();
+      openH = barH = 0; pressed = false; leave();
       document.body.classList.add("side", "mini");   // upright: the panel goes under the game; wide: a bar over it
       if (KEEP[kind]) document.body.classList.add("keep");
       MT.stage.set({ type: "mini", focus: 0.5 });
@@ -1045,7 +1070,10 @@
       var p = document.getElementById("panel");
       if (p.hidden) return 0;
       if (KEEP[cur.kind]) { openH = Math.max(openH, Math.min(innerHeight * 0.5, p.offsetHeight + 14)); return openH; }
-      return innerHeight <= 520 ? 58 : 74;
+      // Make room for the whole bar while it's open, then ease back when it folds (never under a moving finger).
+      var want = document.body.classList.contains("folded") ? (innerHeight <= 520 ? 58 : 74) : Math.min(innerHeight * 0.4, p.offsetHeight + 10), now = performance.now(), el = Math.min(60, now - barT); barT = now;
+      if (!barH || MT.reducedMotion()) barH = want; else if (!pressed) barH += (want - barH) * Math.min(1, el / 180);
+      return barH;
     },
     // Play the last mini-game again from the start, with the life put back the way it was before it.
     retry: function () {
@@ -1060,7 +1088,7 @@
       var m = cur && input.move ? input.move() : null;
       if (m && Math.abs(m.x) + Math.abs(m.y) > 0.3) fold(true);
       if (cur) GAMES[cur.kind].update(input, dt); },
-    pointer: function (type, e) { if (cur && type === "down") fold(true); if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },
+    pointer: function (type, e) { if (type === "down") pressed = true; else if (type === "up") pressed = false; if (cur && type === "down") fold(true); if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },
     draw: function (cx, W, Hh, tt) { if (cur) GAMES[cur.kind].draw(cx, W, Hh, tt); },
     _test: { games: function () { return GAMES; }, cur: function () { return cur; } },
     // For js/booths.js: the city booth games live in their own file and plug in here.

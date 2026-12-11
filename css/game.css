@@ -127,12 +127,31 @@ textarea { width: 100%; font: 500 max(16px, .85em)/1.3 ui-monospace, monospace; 
 
 .screen { position: fixed; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; padding: calc(56px + var(--safe)) 12px calc(12px + var(--safe)); overflow: auto; }
 .titlecard { background: var(--paper); border: 3px solid #000; box-shadow: var(--shadow); padding: 18px 20px; width: min(420px, 100%); margin: auto; }
+.titlecard { position: relative; }
+/* The road sign stands on the card's top edge and carries the name; the heading is still there for screen readers. */
+.tlogo { display: block; width: 88%; height: auto; max-height: 30vh; object-fit: contain; object-position: bottom; position: absolute; left: 6%; bottom: calc(100% - 4px); filter: drop-shadow(4px 5px 3px rgba(40,25,10,.35)); pointer-events: none; }
+.tlogo ~ h1, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.titlecard:has(.tlogo) { margin-top: min(30vh, 290px) !important; }
 .titlecard h1 { font-size: 2em; line-height: 1.05; }
+#album h3 { margin: 16px 0 6px; font-size: 1em; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 130px), 1fr)); gap: 10px; }
+.tiles figure { margin: 0; border: 3px solid #000; background: #fff; overflow: hidden; }
+.tiles figcaption { font-size: .78em; font-weight: 700; padding: .25em .4em .35em; line-height: 1.2; }
+.th { display: block; aspect-ratio: 16 / 9; background: #ddd url(../images/thumbs.webp) 0 0 / 600% 500%; border-bottom: 3px solid #000; }
+.th.off { filter: grayscale(1) brightness(.5) contrast(.5) blur(3px); }
+.ach { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.ach li { border: 3px solid #000; padding: .35em .6em; background: #fff; font-size: .88em; color: var(--slate); }
+.ach li.on { background: #CFF1D5; color: #1E2328; }
+.scrapbox { display: grid; grid-template-columns: auto minmax(130px, 1fr); gap: 16px; margin-top: 8px; align-items: start; }
+#scrapc { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 130px - 2 * var(--safe)); border: 3px solid #000; }
+@media (max-width: 560px) and (orientation: portrait) { .scrapbox { grid-template-columns: 1fr; } #scrapc { max-height: none; width: 100%; } }
 .titlecard .tag { margin: .4em 0 0; font-weight: 500; }
 @media (orientation: landscape) and (max-height: 520px) {
   .screen { justify-content: flex-end; padding: calc(8px + var(--safe)) calc(12px + var(--safe)); }
   .titlecard { margin: 0; padding: 10px 14px; width: min(380px, 52vw); }
   .titlecard h1 { font-size: 1.5em; }
+  .titlecard:has(.tlogo) { margin-top: 0 !important; }
+  .tlogo { position: fixed; left: calc(14px + var(--safe)); bottom: calc(6px + var(--safe)); width: min(30vw, 260px); max-height: 60vh; margin: 0; }
   .titlecard .acts.col, .sheet .acts.col { flex-direction: row; flex-wrap: wrap; }
   .sheet .acts.col .btn { flex: 1 1 40%; }
   .titlecard .acts.col .btn { flex: 1 1 40%; }
@@ -144,9 +163,9 @@ textarea { width: 100%; font: 500 max(16px, .85em)/1.3 ui-monospace, monospace; 
 html.ml-tv .panel { width: min(1100px, calc(100vw - 2 * var(--safe))); }
 html.ml-reduce-motion * { transition: none !important; animation: none !important; }
 
-/* Wide screens: the title card sits on the left, over the empty sky, so the car stays in view. */
+/* Wide screens: the title card sits on the right, over the empty sky, so the car stays in view. */
 @media (min-aspect-ratio: 4/3) and (min-height: 521px) {
-  #title.screen { justify-content: flex-start; padding-left: calc(5vw + var(--safe)); }
+  #title.screen { justify-content: flex-end; padding-right: calc(6vw + var(--safe)); }
   #title .titlecard { margin: auto 0; }
 }
 
@@ -227,3 +246,8 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
   body.inworld .panel:has(.items.doors) p { display: none; }
   body.inworld .panel:has(.items.doors) { width: auto; padding: 4px 12px; }
 }
+
+/* The street's card: its words on the left, its one button on the right. */
+body.inworld .panel:has(.items.doors) { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+body.inworld .panel:has(.items.doors) > * { grid-column: 1; }
+body.inworld .panel:has(.items.doors) #pacts { grid-column: 2; grid-row: 1 / span 3; margin: 0; padding: 0 4px 4px 0; border: 0; position: static; }

@@ -11,7 +11,7 @@
     return { seed: seed, rs: seed, chapter: 1, age: R.START_AGE, city: MT.START_CITY, phase: "live", season: 0,
       money: 600, sanity: 70, burnout: 0, car: 80, pay: MT.CITIES[MT.START_CITY].pay, vehicle: "hatch",
       you: null, pet: null, plants: [], friends: [], partner: null,
-      stuff: MT.START_STUFF.slice(), lived: [MT.START_CITY], seen: [], flags: {}, done: [], trip: null, lean: {}, kids: [] };
+      stuff: MT.START_STUFF.slice(), lived: [MT.START_CITY], seen: [], flags: {}, done: [], trip: null, lean: {}, kids: [], diary: [], place: null };
   };
 
   // ---------- Kids (an optional branch: never a push, and "no" is just as good) ----------
@@ -342,6 +342,9 @@
     if (r.partner && !ids(MT.PARTNERS)(r.partner)) r.partner = null;
     if (!r.pet || !has(MT.PETS, r.pet.kind)) r.pet = { kind: "cat", name: (r.pet && r.pet.name) || MT.PETS.cat.names[0], mood: 70 };
     if (!isFinite(parseFloat(r.pet.mood))) r.pet.mood = 70;
+    r.diary = r.diary.filter(function (d) { return d && typeof d.t === "string" && isFinite(d.a); });
+    if (!r.place || typeof r.place !== "object" || !r.place.pos || typeof r.place.pos !== "object") r.place = null;
+    else for (k in r.place.pos) { var xy = r.place.pos[k]; if (!Array.isArray(xy) || !isFinite(xy[0]) || !isFinite(xy[1])) delete r.place.pos[k]; }
     r.plants = r.plants.filter(function (p) { return p && has(MT.PLANTS, p.kind); });
     if (!r.plants.length) r.plants = [{ kind: "pothos", name: MT.PLANTS.pothos.names[0], health: 80 }];
     r.plants.forEach(function (p) { if (!isFinite(parseFloat(p.health))) p.health = 80; });

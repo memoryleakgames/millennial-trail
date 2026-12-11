@@ -1,11 +1,12 @@
-/* Millennial Trail: small synthesized sounds (Web Audio, no files). Respects the shared sound setting. */
+/* Millennial Trail: small synthesized sounds (Web Audio, no files). Respects the shared sound setting.
+ * Made to sound like things on a workbench: wood, paper, cardboard, coins. Music and background are in js/music.js. */
 (function () {
   "use strict";
   var MT = (window.MT = window.MT || {});
-  var ac = null;
+  var ac = null, hissBuf = null;
   function ctx() {
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-    if (ac.state === "suspended") ac.resume();
+    if (ac.state === "suspended" && !document.hidden) ac.resume();
     return ac;
   }
   function on() { var s = ML.input.settings.get(); return s.sound !== false; }
@@ -15,18 +16,35 @@
     var t0 = a.currentTime + (when || 0), o = a.createOscillator(), v = a.createGain();
     o.type = type || "triangle"; o.frequency.setValueAtTime(f, t0);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + d);
-    v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime((g || 0.12) * vol(), t0 + 0.01);
+    v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime(Math.max(0.0002, (g || 0.12) * vol()), t0 + 0.006);
     v.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
     o.connect(v).connect(a.destination); o.start(t0); o.stop(t0 + d + 0.02);
   }
+  // A puff of noise through a filter: scuffs, rips, knocks.
+  function scuff(f, d, g, when, type, slide) {
+    var a = ctx(); if (!a || !on()) return;
+    if (!hissBuf) { hissBuf = a.createBuffer(1, a.sampleRate, a.sampleRate); var n = hissBuf.getChannelData(0); for (var i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1; }
+    var t0 = a.currentTime + (when || 0), s = a.createBufferSource(), b = a.createBiquadFilter(), v = a.createGain();
+    s.buffer = hissBuf; s.loop = true; b.type = type || "bandpass"; b.frequency.setValueAtTime(f, t0); b.Q.value = 1.2;
+    if (slide) b.frequency.exponentialRampToValueAtTime(slide, t0 + d);
+    v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime(Math.max(0.0002, g * vol()), t0 + 0.005); v.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    s.connect(b).connect(v).connect(a.destination); s.start(t0, Math.random() * 0.8); s.stop(t0 + d + 0.02);
+  }
   MT.sfx = {
     unlock: ctx,
-    tick: function () { tone(660, 0.05, "square", 0.04); },
-    pick: function () { tone(520, 0.08, "triangle", 0.1); tone(780, 0.1, "triangle", 0.08, 0.06); },
-    good: function () { [523, 659, 784].forEach(function (f, i) { tone(f, 0.16, "triangle", 0.09, i * 0.07); }); },
-    bad: function () { tone(330, 0.25, "sawtooth", 0.05, 0, 220); },
-    honk: function () { tone(392, 0.18, "square", 0.06); tone(392, 0.25, "square", 0.06, 0.22); },
-    thump: function () { tone(110, 0.2, "sine", 0.25, 0, 60); },
-    box: function () { tone(180, 0.08, "square", 0.06); tone(140, 0.1, "square", 0.05, 0.05); }
+    context: function () { return ac; },   // the audio, if something has started it (js/music.js waits for this)
+    tick: function () { tone(1150, 0.04, "sine", 0.07, 0, 760); scuff(2600, 0.02, 0.05); },                        // a wooden click
+    pick: function () { tone(740, 0.07, "sine", 0.1, 0, 560); tone(990, 0.12, "triangle", 0.07, 0.06); scuff(2200, 0.03, 0.05); },
+    good: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.4, "sine", 0.07, i * 0.08); tone(f * 4, 0.12, "sine", 0.02, i * 0.08); }); },   // a music-box flourish
+    bad: function () { tone(233, 0.3, "triangle", 0.13, 0, 207); tone(185, 0.5, "triangle", 0.13, 0.22, 150); },
+    honk: function () { [0, 0.22].forEach(function (w, i) { tone(392, i ? 0.26 : 0.16, "square", 0.035, w); tone(494, i ? 0.26 : 0.16, "square", 0.03, w); }); },
+    thump: function () { tone(110, 0.2, "sine", 0.28, 0, 55); scuff(300, 0.09, 0.15, 0, "lowpass"); },
+    box: function () { tone(150, 0.1, "sine", 0.2, 0, 80); scuff(700, 0.07, 0.16); scuff(1600, 0.12, 0.04, 0.05); },   // a cardboard box set down
+    tape: function () { scuff(1800, 0.45, 0.13, 0, "bandpass", 3600); },                                               // packing tape
+    door: function () { scuff(420, 0.05, 0.1); tone(190, 0.08, "sine", 0.1, 0.01, 120); tone(240, 0.07, "sine", 0.07, 0.12, 170); },
+    cash: function () { tone(1568, 0.12, "sine", 0.05); tone(2093, 0.5, "sine", 0.05, 0.09); scuff(4200, 0.06, 0.06, 0.02); },
+    star: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, 0.5, "sine", 0.05, i * 0.07); }); }
   };
+  ["pointerdown", "keydown"].forEach(function (e) { addEventListener(e, function () { ctx(); }, true); });
+  document.addEventListener("visibilitychange", function () { if (ac) { if (document.hidden) ac.suspend(); else ac.resume(); } });
 })();

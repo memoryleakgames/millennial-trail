@@ -51,6 +51,7 @@
 <!-- Title -->
 <section id="title" class="screen" hidden>
   <div class="titlecard">
+    <img class="tlogo" src="art/sign-logo.webp" alt="" width="809" height="660" onerror="this.remove()">
     <h1>Millennial Trail</h1>
     <p class="tag">A life told in moves. Nobody dies. You might burn out.</p>
     <div class="acts col">
@@ -58,7 +59,7 @@
       <button id="tnew" type="button" class="btn go">New life</button>
       <button id="thelp" type="button" class="btn">How to play</button>
       <button id="tsettings" type="button" class="btn">Settings</button>
-      <button id="tlives" type="button" class="btn" hidden>Past lives</button>
+      <button id="tlives" type="button" class="btn" hidden>Album</button>
       <button id="tminis" type="button" class="btn" hidden>Mini-games (playtest)</button>
       <button id="tcode" type="button" class="btn">Load a save code</button>
     </div>
@@ -101,7 +102,26 @@
   <div class="phead"><h2>Settings</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="settings">×</button></div>
   <p class="fine">These settings are shared by every MemoryLeak game.</p>
   <div id="spanel"></div>
-  <div class="acts"><button id="fullb" type="button" class="btn">Full screen</button></div>
+  <div class="acts"><button id="musicb" type="button" class="btn">Music: on</button><button id="fullb" type="button" class="btn">Full screen</button></div>
+</section>
+
+<!-- Album: every ending and city found so far, and achievements -->
+<section id="album" class="sheet wide" hidden role="dialog" aria-modal="true" aria-label="Album">
+  <div class="phead"><h2>Album</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="album">×</button></div>
+  <div id="albumin"></div>
+</section>
+
+<!-- Scrapbook: one picture of a finished life -->
+<section id="scrap" class="sheet wide" hidden role="dialog" aria-modal="true" aria-label="Your scrapbook">
+  <div class="phead"><h2>Your scrapbook</h2><button type="button" class="x" aria-label="Close" data-ml-back data-close="scrap">×</button></div>
+  <div class="scrapbox">
+    <canvas id="scrapc" role="img" aria-label="A scrapbook page of this life: the ending, the people, the cities and what happened"></canvas>
+    <div class="acts col">
+      <button id="scrapshare" type="button" class="btn go">Share</button>
+      <button id="scrapsave" type="button" class="btn">Save picture</button>
+      <p id="scrapmsg" class="fine" role="status"></p>
+    </div>
+  </div>
 </section>
 
 <!-- Save code -->
@@ -129,6 +149,8 @@
 <script src="js/stage.js"></script>
 <script src="js/mini.js"></script>
 <script src="js/booths.js"></script>
+<script src="js/music.js"></script>
+<script src="js/album.js"></script>
 <script src="js/game.js"></script>
 <script src="https://memoryleakgames.com/brand/arcade-bar.js" data-mode="corner" data-corner="top-left" defer></script>
 <script src="https://memoryleakgames.com/brand/home-screen-tip.js" defer></script>

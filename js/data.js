@@ -244,7 +244,7 @@
     hometown: { game: "claw", name: "The claw machine", short: "Claw machine", lead: "There's a claw machine by the restrooms. It has been here since you were nine.", art: ["mini-claw", "sprite-claw", "sprite-plush", "sprite-alien", "sprite-duck", "sprite-retainer"] },
     collegeville: { game: "trivia", name: "Trivia night", short: "Trivia", lead: "Trivia night starts in five minutes, and every other team has a chant.", art: ["mini-trivia"] },
     brickport: { game: "darts", name: "Darts at the pub", short: "Darts", lead: "The dartboard in the back just opened up. A man named Declan is stretching.", art: ["mini-darts", "sprite-dartboard", "sprite-dart-1", "sprite-dart-2", "sprite-dart-3"] },
-    rustwater: { game: "bowl", name: "League night bowling", short: "Bowling", lead: "It's league night at the lanes next door, and they're one bowler short.", art: ["mini-bowling"] },
+    rustwater: { game: "bowl", name: "League night bowling", short: "Bowling", lead: "It's league night at the lanes next door, and they're one bowler short.", art: ["mini-bowling", "sprite-pin", "sprite-ball"] },
     twangville: { game: "shot", name: "Salt, shot, lime", short: "Salt, shot, lime", lead: "A bachelorette party has lined up salt, a shot and a lime. They're waving you over.", art: ["mini-shot", "sprite-salt", "sprite-shotglass", "sprite-lime"] },
     sunsprawl: { game: "lawn", name: "Mow the stripes", short: "Mow the stripes", at: "odd", stay: "Look around the competition", lead: "The HOA president hands you a mower. The judges are already squinting.", art: ["mini-lawn", "sprite-mower", "sprite-gnome", "sprite-birdbath"] },
     drywells: { game: "gallery", name: "The shooting gallery", short: "Shooting gallery", lead: "Out back, past the pie case, there's an old shooting gallery. It still takes quarters.", art: ["mini-gallery", "sprite-tincan", "sprite-cactus", "sprite-tumbleweed"] },
@@ -253,7 +253,7 @@
     lakeshore: { game: "icefish", name: "Ice fishing", short: "Ice fishing", lead: "Your uncle is here, and he already has a bucket and two rods.", art: ["mini-icefish", "sprite-rod", "sprite-lure", "sprite-walleye", "sprite-perch", "sprite-boot", "sprite-thermos", "sprite-bobber"] },
     pinepeak: { game: "ski", name: "Ski the slalom", short: "Slalom", lead: "There's a slalom course right out the back door. Somebody left the gates up.", art: ["mini-ski", "sprite-skier", "sprite-gate", "sprite-pine", "sprite-crash"] },
     drizzleton: { game: "latte", name: "Latte art", short: "Latte art", lead: "The barista went on break and said you could try the machine. You, specifically.", art: ["mini-latte", "sprite-pitcher"] },
-    startupbay: { game: "bingo", name: "Buzzword bingo", short: "Buzzword bingo", lead: "A founder is pitching in the back room. Someone slips you a bingo card.", art: ["mini-bingo", "pup-stranger"] },
+    startupbay: { game: "bingo", name: "Buzzword bingo", short: "Buzzword bingo", lead: "A founder is pitching in the back room. Someone slips you a bingo card.", art: ["mini-bingo", "pup-founder", "sprite-dab"] },
     nowherejunction: { game: "corn", name: "Cornhole at the gas station", short: "Cornhole", lead: "The regulars have the cornhole boards set up by the pumps.", art: ["mini-cornhole", "sprite-cornboard", "sprite-bag"] }
   };
   // Drive chatter (owner, Dec 10): who's in the car talks. {p} partner, {pet} pet, {f} a friend back home.
@@ -356,6 +356,20 @@
   };
   MT.YOU_NAMES = ["Sam", "Jess", "Chris", "Taylor", "Jamie", "Riley"];
 
+  // Who the passing people are: event id -> [puppet, name]. null means nobody new in the picture.
+  MT.FOLK = {
+    ht_reunion: ["stranger", "The invite"], ss_hoa: ["buyer2", "The HOA"], ss_lawn: ["gary", "Gary"], ss_cookout: ["gary", "Gary"],
+    dw_crystal: ["mystic", "The crystal shop"], dw_retreat: ["mystic", "The crystal shop"], dw_stars: ["mystic", "Everyone"],
+    cf_lanyards: ["clerk", "The lanyard clerk"], sa_party: ["clerk", "The party store clerk"], ls_plunge: ["plunger", "The club president"],
+    pp_gondola: ["trucker", "The gondola operator"], dz_umbrella: ["landlord", "The curator"], sb_robots: ["founder", "A bystander"], nj_ghost: ["buyer1", "A local"],
+    lf_meet: [null, "Someone new"], lf_meet2: [null, "Your date"], hg_meet: [null, "The other team"],
+    st_avocado2: ["buyer3", "The tour guide"], st_diner: ["waitress", "The waitress"], st_diner2: ["waitress", "The waitress"],
+    st_truckstop: ["trucker", "A trucker"], st_truckstop2: ["trucker", "A trucker"], st_couch: ["dev", "Dev"],
+    st_yardsale: ["buyer2", "The seller"], st_yardsale2: ["buyer2", "The seller"], st_lookout2: ["gary", "A dad with a camera"],
+    st_outlet2: ["clerk", "The cashier"], st_cornmaze2: ["buyer3", "The scarecrow"], st_barn: ["bride", "The bride"], st_barn2: ["bride", "The bride"],
+    cr_mural: ["gary", "Your neighbor"], kd_bake: ["buyer2", "The school"], m_manage: ["clerk", "Your employee"], cr_pottery: ["mystic", "The pottery teacher"],
+    sx_flip: ["founder", "A guy from the gym"], sx_course2: ["buyer1", "A customer"]
+  };
   MT.ENDINGS = {
     own: { name: "A place of your own", line: "Forty, a mortgage, and a drawer just for batteries." },
     roommates: { name: "Still renting, with roommates", line: "Forty and the chore wheel still has your name on it. It's a nice chore wheel, at least." },

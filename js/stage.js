@@ -15,6 +15,7 @@
     var a = (MT.ART || {})[key];
     if (!a) return null;
     var e = imgs[key];
+    if (!e && a.sx != null) e = imgs[key] = slice(key, a);
     if (!e) {
       e = imgs[key] = new Image();
       e.decoding = "async";
@@ -24,6 +25,24 @@
     }
     if (drawing) { e._seen = clock; if (!e._ok && !e._bad) waiting++; }
     return e._ok ? e : null;
+  }
+  // A puppet's faces share one picture, side by side: cut each out into its own little canvas.
+  var sheets = {};
+  function slice(key, a) {
+    var c = document.createElement("canvas"), s = sheets[a.src];
+    c.width = 1; c.height = 1;   // full size only once there's something to put in it
+    function cut() { c.width = a.w; c.height = a.h; c.getContext("2d").drawImage(s, a.sx, 0, a.w, a.h, 0, 0, a.w, a.h); c._ok = true; c.dispatchEvent(new Event("load")); }
+    if (!s) {
+      s = sheets[a.src] = new Image(); s.decoding = "async"; s.src = a.src;
+      s.addEventListener("load", function () { s._ok = true; setTimeout(function () { if (sheets[a.src] === s) delete sheets[a.src]; }, 4000); });
+      s.addEventListener("error", function () { if (sheets[a.src] === s) delete sheets[a.src]; });
+    }
+    if (s._ok) cut();
+    else {
+      s.addEventListener("load", cut);
+      s.addEventListener("error", function () { c._bad = true; c.dispatchEvent(new Event("error")); setTimeout(function () { if (imgs[key] === c) delete imgs[key]; }, 5000); });
+    }
+    return c;
   }
   // Phones run out of memory if every picture of a life stays unpacked (about 8 MB for each full-screen one). Past
   // KEEP_MB, let go of the ones that haven't been on screen lately; they come back from the browser's cache when needed.
@@ -41,6 +60,30 @@
     }
   }
   var waiting = 0, age = 0, curtain = 0;
+  // Moving between scenes: the old picture fades into the new one. shown: how long this scene has been fully on screen.
+  var snap = null, fade = 0, shown = 0, react = null;
+  function snapshot() {
+    if (!cv || !cv.width || reduced()) return;
+    if (!snap) snap = document.createElement("canvas");
+    if (snap.width !== cv.width || snap.height !== cv.height) { snap.width = cv.width; snap.height = cv.height; }
+    snap.getContext("2d").drawImage(cv, 0, 0); fade = 1;
+  }
+  // A puppet's little performance on top of standing there: walking in, a happy hop, a disappointed slump.
+  var lift = 0, tilt = 0;
+  function perform(n, dir) {
+    lift = tilt = 0; var dx = 0;
+    if (reduced()) return 0;
+    if (scene.enter && shown < 0.9) {
+      var e = Math.min(1, shown / 0.9); e = 1 - (1 - e) * (1 - e);
+      dx = -dir * (1 - e) * 330; lift = Math.abs(Math.sin(shown * 15 + n)) * 12 * (1 - e * e); tilt = Math.sin(shown * 15 + n) * 0.045 * (1 - e * e);
+    }
+    if (react) {
+      var q = react.t - n * 0.12;
+      if (react.k > 0 && q > 0 && q < 0.7) { lift += Math.abs(Math.sin(q * Math.PI / 0.35)) * 30 * (1 - q / 1.4); }
+      if (react.k < 0 && q > 0 && q < 0.8) tilt += Math.sin(q * 16) * 0.03 * (1 - q / 0.8);
+    }
+    return dx;
+  }
   function preload(keys) { keys.forEach(function (k) { img(k); }); }
 
   // ---------- Layout ----------
@@ -77,11 +120,11 @@
   // A mini-game on a wide screen: fill the window, unless that would push something you need off the edge or
   // under the bar; then pull back just enough, and a soft copy of the picture fills the rest.
   function miniView() {
-    var vw = innerWidth, vh = innerHeight, r = MT.mini.safe(), keep = document.body.classList.contains("keep"), room = vh - MT.mini.barSpace();
+    var vw = innerWidth, vh = innerHeight, r = MT.mini.safe(), room = vh - MT.mini.barSpace();
     var s = Math.min(Math.max(vw / W, vh / H), vw / (r[2] - r[0]), room / (r[3] - r[1])), w = W * s, h = H * s;
     function place(size, win, a, b, end) {   // a..b must land inside 0..end; otherwise centered, with no gap if it can be helped
       var p = Math.max(-a * s, Math.min(end - b * s, (win - size) / 2));
-      return size >= win ? Math.max((keep || innerHeight <= 520 ? end : win) - size, Math.min(0, p)) : p;   // a gap behind an always-open bar doesn't show
+      return size >= win ? Math.max(end - size, Math.min(0, p)) : p;   // any gap behind the bar gets filled in (see paint)
     }
     view = { x: place(w, vw, r[0], r[2], vw), y: place(h, vh, r[1], r[3], room), s: s, w: w, h: h, ax: 0, ay: 0, aw: vw, ah: vh, freeL: 0, freeR: 1 };
   }
@@ -130,16 +173,17 @@
     }
     if (scene.full) { top = 0; left = 0; right = vw; bottom = vh; }
     var aw = Math.max(50, right - left), ah = Math.max(50, bottom - top);
-    var crop = aw / ah < 1.2 && !/^(mini|map|street)$/.test(scene.type) ? 0.74 : 1;
-    var s = Math.min(aw / (W * crop), ah / H);
+    // Upright phones: the scene is nearly half the screen tall, cropped at the sides (never past what the scene needs).
+    var can = portrait && !/^(mini|map|street|title)$/.test(scene.type), crop = scene.type === "road" ? 0.62 : 0.5;
+    var s = can ? Math.max(Math.min(aw / W, ah / H), Math.min(aw / (W * crop), Math.min(ah, vh * 0.45) / H)) : Math.min(aw / W, ah / H);
     if (scene.cover) s = Math.max(aw / W, ah / H);
-    var fx = scene.type === "room" && scene.actors && scene.actors.length ? layout(scene.key, scene).mid : scene.focus == null ? 0.5 : scene.focus;
+    var fx = scene.type === "room" ? 0.5 : scene.focus == null ? 0.5 : scene.focus;
     var sw = W * s, sh = H * s;
     var x = left + aw / 2 - sw * fx;
     x = Math.min(left, Math.max(x, right - sw));
     if (sw <= aw) x = left + (aw - sw) / 2;
     var y = portrait ? top : top + (ah - sh) / 2;
-    view = { x: x, y: y, s: s, w: sw, h: sh, ax: left, ay: top, aw: aw, ah: ah, freeL: 0, freeR: 1 };
+    view = { x: x, y: y, s: s, w: sw, h: sh, ax: left, ay: top, aw: aw, ah: ah, freeL: can ? (left - x) / sw : 0, freeR: can ? (right - x) / sw : 1 };
   }
 
   // ---------- Drawing helpers ----------
@@ -157,6 +201,7 @@
     if (scene.type === "mini") {   // a label never runs off the screen
       var v = seen(); x = Math.max(v.l + w / 2 + 8, Math.min(v.r - w / 2 - 14, x)); y = Math.max(v.t + h / 2 + 8, Math.min(v.b - h / 2 - 14, y));
     }
+    else if (scene.type === "street") x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 14, x));
     cx.fillStyle = "#000"; cx.fillRect(x - w / 2 + 6, y - h / 2 + 6, w, h);
     cx.fillStyle = bg || "#FAF7F0"; cx.fillRect(x - w / 2, y - h / 2, w, h);
     cx.lineWidth = 4; cx.strokeStyle = "#000"; cx.strokeRect(x - w / 2, y - h / 2, w, h);
@@ -164,11 +209,17 @@
     return { x: x - w / 2, y: y - h / 2, w: w, h: h };
   }
   // A mini-game's score: bottom left on wide screens, across from the menu bar; where the game says otherwise.
+  var late = null;   // score tags wait here until the strip under the picture has been filled in
   function score(text, x, y, size, bg) {
+    if (late) { late.push([text, x, y, size, bg]); return; }
     if (!sideLayout()) { tag(text, x, y, Math.max(size, 12 / view.s), bg); return; }
     size = Math.max(size, 14 / view.s);
     var v = seen();
     if (document.body.classList.contains("keep")) { tag(text, W / 2, v.t + 40 / view.s, size, bg); return; }   // the bar is in the way down there
+    // Too long to fit beside the bar? Then it sits just above it.
+    var pn = document.getElementById("panel"), pr = pn && !pn.hidden ? pn.getBoundingClientRect() : null;
+    cx.font = "700 " + size + "px Rubik, system-ui, sans-serif";
+    if (pr && (cx.measureText(text).width + size * 0.9) * view.s + 24 > pr.left) { tag(text, v.l, (pr.top - 30 - view.y) / view.s, size, bg); return; }
     tag(text, v.l, (innerHeight - 34 - view.y) / view.s, size, bg);
   }
   function drawImg(key, x, y, w, h) {
@@ -233,7 +284,7 @@
     if (i) {
       var w = hgt * (a.w / a.h);
       ground(x, floor, w * 0.5);
-      cx.save(); cx.translate(x, floor); cx.rotate(sway);
+      cx.save(); cx.translate(x, floor - lift); cx.rotate(sway + tilt);
       if (dim) cx.filter = "brightness(0.72) saturate(0.7)";
       if (face < 0) cx.scale(-1, 1);
       cx.drawImage(i, -w / 2, -hgt, w, hgt); cx.restore();
@@ -335,6 +386,34 @@
     }
     cx.restore();
   }
+  // Passers-by: a neighbor and a dog on the sidewalk, a bike and a few cars on the road, birds overhead.
+  function crossing(v, every, seed) {   // how far along the street something is, or null while it's away
+    var span = W + 800, p = (t * v + seed * span) % (every * v + span);
+    return p > span ? null : p - 400;
+  }
+  function passer(key, x, floor, h, dir, bob) {
+    var a = (MT.ART || {})[key], i = img(key); if (!a || !i || x == null) return;
+    var w = h * a.w / a.h; if (dir < 0) x = W - x;
+    ground(x, floor, w * 0.5, 0.7);
+    cx.save(); cx.translate(x, floor - (bob || 0)); cx.scale(dir, 1); cx.drawImage(i, -w / 2, -h, w, h); cx.restore();
+  }
+  function birds(n, y, seed) {
+    var a = (MT.ART || {})["sprite-bird"], i = img("sprite-bird"); if (!a || !i) return;
+    var x0 = crossing(130, 16, seed); if (x0 == null) return;
+    for (var k = 0; k < n; k++) {
+      var x = x0 - k * 74, yy = y + (k % 2) * 34 + Math.sin(t * 1.4 + k) * 14, f = Math.sin(t * 11 + k * 2);
+      cx.save(); cx.translate(x, yy); cx.rotate(-0.12); cx.scale(1, 0.75 + f * 0.25); cx.drawImage(i, -32, -32 * a.h / a.w, 64, 64 * a.h / a.w); cx.restore();
+    }
+  }
+  function streetLife() {
+    if (reduced()) { passer("sprite-walker", W * 0.46, 918, 180, 1); return; }
+    var s = (String(scene.city).length * 0.37 + (scene.sel == null ? 0 : 0)) % 1, w = crossing(62, 10, s + 0.3), c = crossing(210, 17, s + 0.1);
+    birds(3, 150, s);
+    passer("sprite-walker", w, 918, 180, 1, Math.abs(Math.sin(t * 5)) * 4);
+    passer("sprite-passcar1", crossing(430, 15, s + 0.55), 1000, 150, -1, Math.sin(t * 20) * 1.2);
+    if (scene.season !== "winter") passer("sprite-cyclist", c, 1012, 205, 1, Math.abs(Math.sin(t * 6)) * 2);
+    passer("sprite-passcar2", crossing(380, 19, s + 0.8), 1060, 168, 1, Math.sin(t * 19) * 1.2);
+  }
   draw.street = function () {
     var c = MT.CITIES[scene.city];
     backdrop(streetKey(), function () {
@@ -348,6 +427,7 @@
         cx.fillStyle = "#5A3A2A"; cx.fillRect(bx + 170, 900 - 190, 80, 190);
       }
     });
+    streetLife();
     hots = [];
     var names = MT.doorNames ? MT.doorNames(scene.city) : ["Home", "Work", "Hangout", c.oddity];
     for (var d = 0; d < 4; d++) {
@@ -379,7 +459,8 @@
     if (scene.pick) hots = [];
     (scene.actors || []).forEach(function (a, n) {
       var p = L.actors[n], hh = p[2] * 170, x = p[0];
-      puppet(a.look, x, p[1], hh, a.face || (x < L.mid * W ? 1 : -1), n, scene.pick && scene.sel !== n, a.mood);
+      var fc = a.face || (x < L.mid * W ? 1 : -1), dx = perform(n, fc);
+      puppet(a.look, x + dx, p[1], hh, fc, n, scene.pick && scene.sel !== n, a.mood); lift = tilt = 0;
       if (scene.pick) {
         hots.push({ x: x - hh * 0.3, y: p[1] - hh - 20, w: hh * 0.6, h: hh + 40, id: n });
         if (scene.sel === n) tag(a.name || "", x, p[1] - hh - 50, 34, "#FFC845");
@@ -430,20 +511,35 @@
     yearbook: [0, "h", 40], totes: [0, "h", 60], mug: [0, "h", 22], boots: [0, "h", 50], leafblower: [0, "h", 90], crystal: [0, "h", 45],
     lanyard: [1, "h", 50], generator: [0, "h", 70], canoe: [0, "w", 230], skis: [0, "h", 160], raincoat: [1, "h", 90], options: [1, "h", 60], starter: [0, "h", 40]
   };
-  // Unpacked things stand along the back wall, behind everyone, sized for that depth.
+  // Unpacked things stand along the back wall, behind everyone, sized for that depth. Rooms aren't all equally deep:
+  // BACK is where each one's back wall meets its floor.
+  var BACK = { "home-brickport": 690, "home-capitolflats": 830, "home-collegeville": 690, "home-drizzleton": 805, "home-drywells": 690, "home-hometown": 690, "home-lakeshore": 805,
+    "home-nowherejunction": 815, "home-pinepeak": 815, "home-rustwater": 700, "home-saltair": 810, "home-startupbay": 815, "home-sunsprawl": 690, "home-twangville": 690 };
+  // Things the player has put somewhere themselves (scene.place: id -> [x, y]) stand there; the rest line up along the
+  // back wall, big things first, with a second row a step in front when the wall is full.
   function roomItems(list, key) {
-    var f = FLOORS[key] || FLOORS._, back = f[1] * H - 40, k = personAt(back) / 170, wallY = back - 260 * k / 2.4;
-    var A = MT.ART || {};
-    function size(id) { var p = PLACE[id] || [0, "h", 60], a = A["item-" + id] || { w: 1, h: 1 }; var h = p[1] === "h" ? p[2] * k : p[2] * k * a.h / a.w; return { h: h, w: h * a.w / a.h, wall: p[0] }; }
-    var floorL = [], wallL = [];
-    list.forEach(function (id) { var z = size(id); z.id = id; (z.wall ? wallL : floorL).push(z); });
-    var lx = W * Math.max(0.3, (view.freeL || 0) + 0.04), rx = W * Math.min(0.7, (view.freeR || 1) - 0.04);
-    floorL.forEach(function (z, n) {
-      if (n % 2 === 0) { if (lx + z.w > rx) return; item(z.id, lx + z.w / 2, back, z.h); lx += z.w + 10; }
-      else { if (rx - z.w < lx) return; item(z.id, rx - z.w / 2, back, z.h); rx -= z.w + 10; }
+    var f = FLOORS[key] || FLOORS._, back = BACK[key] ? BACK[key] + 22 : f[1] * H - 40, A = MT.ART || {}, mine = scene.place || {}, out = [];
+    function size(id, y) { var p = PLACE[id] || [0, "h", 60], k = personAt(p[0] ? back : y) / 170, a = A["item-" + id] || { w: 1, h: 1 }, h = p[1] === "h" ? p[2] * k : p[2] * k * a.h / a.w; return { id: id, h: h, w: h * a.w / a.h, wall: p[0] }; }
+    var wallY = back - 260 * personAt(back) / 170 / 2.4, floorL = [], wallL = [], row2 = [];
+    list.forEach(function (id) {
+      var m = mine[id];
+      if (m) { var z = size(id, m[1]); z.x = m[0]; z.y = m[1]; out.push(z); return; }
+      z = size(id, back); (z.wall ? wallL : floorL).push(z);
     });
-    var wl = lx / W, wr = rx / W;
-    wallL.forEach(function (z, n) { item(z.id, W * (wl + (wr - wl) * (n + 0.5) / Math.max(2, wallL.length)), wallY, z.h, true); });
+    var x0 = W * Math.max(0.18, (view.freeL || 0) + 0.04), x1 = W * Math.min(0.82, (view.freeR || 1) - 0.04), used = 0, row1 = [];
+    floorL.slice().sort(function (a, b) { return b.w - a.w; }).forEach(function (z) { if (used + z.w + 14 <= x1 - x0) { used += z.w + 14; row1.push(z); } else row2.push(z.id); });
+    // Big things toward the ends, small ones in the middle.
+    var ordered = []; row1.forEach(function (z, n) { if (n % 2) ordered.unshift(z); else ordered.push(z); }); ordered.reverse();
+    var gap = Math.min(60, (x1 - x0 - used) / Math.max(1, ordered.length)), x = (x0 + x1 - used - gap * (ordered.length - 1)) / 2;
+    ordered.forEach(function (z) { z.x = x + z.w / 2; z.y = back; x += z.w + 14 + gap; out.push(z); });
+    var x2 = x0; row2.forEach(function (id) { var z = size(id, back + 46); if (x2 + z.w > x1) return; z.x = x2 + z.w / 2; z.y = back + 46; x2 += z.w + 30; out.push(z); });
+    wallL.forEach(function (z, n) { z.x = x0 + (x1 - x0) * (n + 0.5) / wallL.length; z.y = wallY; out.push(z); });
+    out.sort(function (a, b) { return (b.wall - a.wall) || a.y - b.y; });
+    out.forEach(function (z) {
+      item(z.id, z.x, z.y, z.h, z.wall);
+      if (scene.sel === z.id) selBox({ x: z.x - z.w / 2 - 6, y: z.y - z.h - 6, w: z.w + 12, h: z.h + 12 });
+    });
+    scene.rects = out; scene.back = back;
   }
 
   draw.stop = function () {
@@ -578,8 +674,14 @@
     var dist = scene.dist || 0, saved = dist;
     scene.dist = dist + v * 1777;  // each leg starts somewhere else along the strip
     mirrored(v % 2 === 1, function () {
+      if (scene.sky && drawImg("road-" + scene.sky + "-sky", 0, 0, W, H)) return;
       if (!drawImg("road-" + bi + "-sky", 0, 0, W, H)) { cx.fillStyle = b.sky; cx.fillRect(0, 0, W, H); }
     });
+    if (!reduced() && scene.sky !== "storm") {
+      if (scene.sky !== "night") birds(3, 190, 0.2 + v * 0.13);
+      var ba = (MT.ART || {})["sprite-balloon"], bl = ba && v % 3 === 1 && scene.sky !== "night" && img("sprite-balloon");
+      if (bl) cx.drawImage(bl, W * 0.72 - (t * 7) % 900, 150 + Math.sin(t * 0.5) * 14, 120, 120 * ba.h / ba.w);
+    }
     var flipFar = v % 2 === 1;
     if (flipFar) { cx.save(); cx.translate(W, 0); cx.scale(-1, 1); scene.dist = -scene.dist; }
     layer("road-" + bi + "-far", 0.12, H * 0.68, function () { hillsBand(b.far, 600, 80, 0.8, 1); });
@@ -624,10 +726,25 @@
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
+    if (scene.sky === "night" && me) {   // headlights
+      var hx = me.x + me.len * 0.47, hg = cx.createRadialGradient(hx, road - 60, 10, hx + 260, road - 20, 420);
+      hg.addColorStop(0, "rgba(255,226,150,.5)"); hg.addColorStop(1, "rgba(255,226,150,0)");
+      cx.save(); cx.globalCompositeOperation = "screen"; cx.fillStyle = hg; cx.beginPath(); cx.moveTo(hx, road - 80); cx.lineTo(hx + 620, road - 130); cx.lineTo(hx + 620, road + 50); cx.lineTo(hx, road - 45); cx.fill(); cx.restore();
+    }
+    if (scene.sky === "storm") rain();
     if (scene.radio && MT.radio) MT.radio.draw(cx, H - Math.max(0, (view.y + view.h - innerHeight) / view.s), Math.max(0, (view.ax - view.x) / view.s), { drawImg: drawImg, label: label });
     if (scene.trip) tripBar(scene.trip);
     if (scene.chat && scene.chat.who === "phone") phone(scene.chat.from, scene.chat.text);
   };
+  function rain() {
+    cx.save(); cx.strokeStyle = "rgba(205,220,230,.4)"; cx.lineWidth = 3; cx.beginPath();
+    var tt = reduced() ? 0 : t;
+    for (var i = 0; i < 110; i++) {
+      var sp = 1500 + (i * 53) % 500, x = ((i * 397 - tt * 420) % (W + 300) + W + 300) % (W + 300) - 100, y = ((i * 211 + tt * sp) % (H + 120)) - 60;
+      cx.moveTo(x, y); cx.lineTo(x - 12, y + 44);
+    }
+    cx.stroke(); cx.restore();
+  }
   // A hand-painted wooden sign on two posts, planted on the verge behind the road, like the landmarks.
   // Roadside signs: blank sign art with the words painted on, a little see-through so the grain shows.
   var SIGN_HALF = 270;   // half a sign's width in the scene
@@ -847,21 +964,44 @@
       cx.fillStyle = "#3A2E26"; cx.fillRect(0, 0, W, H);
       cardboard(60, 40, W - 120, H - 80, CARD);
     });
+    // The people of this life, standing in it.
+    var v = seen(), sp = END_SPOT[scene.ending] || [0.18, 0.6, 0.96, 430], vl = Math.max(v.l, (view.freeL || 0) * W), vr = Math.min(v.r, (view.freeR || 1) * W);
+    var x0 = Math.max(sp[0] * W, vl + 60), x1 = Math.min(Math.max(sp[1] * W, x0 + 300), vr - 60), who = scene.actors || [], kPx = sp[3] / 170;
+    var parts = who.map(function (a) { var pa = (MT.ART || {})["pup-" + a.look] || { w: 0.5, h: 1 }; return { a: a, w: sp[3] * kidScale(a.look) * pa.w / pa.h }; });
+    if (scene.pet) parts.push({ pet: scene.pet, w: 62 * kPx });
+    if (scene.plant) parts.push({ plant: scene.plant, w: 40 * kPx });
+    var sum = parts.reduce(function (s2, p) { return s2 + p.w; }, 0), gap = Math.min(50, (x1 - x0 - sum) / Math.max(1, parts.length - 1)), px = Math.max(x0, (x0 + x1 - sum - gap * (parts.length - 1)) / 2);
+    parts.forEach(function (p, n) {
+      var c = px + p.w / 2; px += p.w + gap;
+      if (p.a) { perform(n, 1); puppet(p.a.look, c, sp[2] * H - (n % 2 ? 14 : 0), sp[3], n < who.length / 2 ? 1 : -1, n, false, p.a.mood); lift = tilt = 0; }
+      else if (p.pet) critter(p.pet, c, sp[2] * H + 10, 46 * kPx);
+      else plant(p.plant.kind, c, sp[2] * H + 4, 62 * kPx, p.plant.health);
+    });
     var list = scene.cities || [];
+    // Postcards from every city, pegged on a string along the top.
+    var sx0 = vl + (innerWidth > innerHeight ? 190 : 20), sx1 = vr - 20, cw = Math.min(250, (sx1 - sx0) / Math.max(1, list.length) - 14), cs = cw / 320, top = v.t + 40;
+    function sag(x) { var q = (x - vl) / Math.max(1, vr - vl) * 2 - 1; return top + 46 * (1 - q * q); }
+    cx.strokeStyle = "rgba(60,40,24,.9)"; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(vl, sag(vl)); for (var s3 = vl; s3 <= vr; s3 += 40) cx.lineTo(s3, sag(s3)); cx.lineTo(vr, sag(vr)); cx.stroke();
     list.forEach(function (id, n) {
       var c = MT.CITIES[id], k = list.length;
-      var x = W / 2 + (n - (k - 1) / 2) * 380, y = 430 + (n % 2) * 70, rot = ((n * 37) % 11 - 5) / 60;
-      cx.save(); cx.translate(x, y); cx.rotate(rot);
-      cx.fillStyle = "#000"; cx.fillRect(-160 + 8, -110 + 8, 320, 220);
+      var x = sx0 + (sx1 - sx0) * (n + 0.5) / k, y = sag(x), rot = ((n * 37) % 11 - 5) / 70 + (reduced() ? 0 : Math.sin(t * 0.9 + n * 1.9) * 0.02);
+      cx.save(); cx.translate(x, y); cx.rotate(rot); cx.scale(cs, cs); cx.translate(0, 104);
+      cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(-160 + 8, -110 + 8, 320, 220);
       cx.fillStyle = "#FAF7F0"; cx.fillRect(-160, -110, 320, 220);
-      if (!drawImg("street-" + id, -148, -98, 296, 150)) { cx.fillStyle = "#D9C29A"; cx.fillRect(-148, -98, 296, 150); }
+      if (!drawImg("street-" + id + "-summer", -148, -98, 296, 150)) { cx.fillStyle = "#D9C29A"; cx.fillRect(-148, -98, 296, 150); }
       cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(-160, -110, 320, 220);
       var fs = 40; cx.font = fs + 'px "Caveat Brush", Rubik, cursive';
       while (fs > 22 && cx.measureText("Greetings from " + c.name).width > 290) { fs -= 2; cx.font = fs + 'px "Caveat Brush", Rubik, cursive'; }
       cx.fillStyle = "#2A2A3A"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("Greetings from " + c.name, 0, 84);
+      cx.fillStyle = "#C9A36E"; cx.fillRect(-9, -130, 18, 50); cx.strokeStyle = "#6B4A26"; cx.lineWidth = 3; cx.strokeRect(-9, -130, 18, 50);
       cx.restore();
     });
   };
+
+  // Where people stand in each ending: left, right (fractions across), the floor (fraction down), and a grown-up's height.
+  var END_SPOT = { abroad: [0.24, 0.62, 0.95, 470], bedroom: [0.14, 0.62, 0.88, 440], billionaire: [0.12, 0.6, 0.87, 440], burned: [0.1, 0.62, 1.0, 560], career: [0.14, 0.6, 0.99, 600], culdesac: [0.14, 0.62, 0.95, 330],
+    cult: [0.14, 0.6, 0.97, 360], family: [0.16, 0.62, 0.98, 560], found: [0.16, 0.62, 0.95, 460], guitar: [0.12, 0.6, 0.98, 470], known: [0.12, 0.62, 0.99, 520], own: [0.16, 0.62, 0.89, 340],
+    queenpin: [0.14, 0.62, 0.97, 470], roommates: [0.2, 0.62, 0.92, 420], vanlife: [0.26, 0.6, 0.93, 330] };
 
   draw.mini = function () { if (MT.mini && MT.mini.draw) MT.mini.draw(cx, W, H, t, api); };
 
@@ -913,13 +1053,34 @@
     cx.beginPath(); cx.rect(view.ax, view.ay, view.aw, view.ah); cx.clip();
     cx.translate(view.x, view.y); cx.scale(view.s, view.s);
     cx.beginPath(); if (view.board) cx.rect(MAP_BOARD.x, MAP_BOARD.y, MAP_BOARD.w, MAP_BOARD.h); else cx.rect(0, 0, W, H); cx.clip();
-    waiting = 0;
+    waiting = 0; late = scene.type === "mini" ? [] : null;
     (draw[scene.type] || draw.title)();
     cx.restore();
+    // A mini-game pulled up to clear its bar can leave a strip below it: carry the picture on down, mirrored, as with the sky.
+    var gap = innerHeight - (view.y + view.h);
+    if (scene.type === "mini" && sideLayout() && gap > 0.5 && gap < view.h * 0.4) {
+      var y1 = Math.floor((view.y + view.h) * dpr) - 1, gh = Math.ceil(gap * dpr) + 2;
+      cx.save(); cx.setTransform(1, 0, 0, -1, 0, y1 + gh); cx.drawImage(cv, 0, y1 - gh, cv.width, gh, 0, 0, cv.width, gh); cx.restore();
+    }
+    if (late) {
+      var tags = late; late = null;
+      cx.save(); cx.translate(view.x, view.y); cx.scale(view.s, view.s);
+      tags.forEach(function (a) { score.apply(null, a); }); cx.restore();
+    }
+    if (waiting === 0) shown += dt;
+    if (react && (react.t += dt) > 2) react = null;
+    // The last scene lingers for a moment while the next one's pictures arrive, then fades.
+    if (fade > 0 && snap) {
+      if (waiting > 0 && age < 0.8) fade = 1;
+      cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = fade * fade * (3 - 2 * fade);
+      if (snap.width === cv.width && snap.height === cv.height) cx.drawImage(snap, 0, 0);
+      cx.restore();
+      if (!(waiting > 0 && age < 0.8)) fade = Math.max(0, fade - dt / 0.32);
+    }
     // Loading curtain: while a new scene's pictures are still on their way, cover it (no pop-in),
     // then fade it away once everything is there. Gives up after a few seconds and shows what it has.
     age += dt;
-    if (waiting > 0 && age < 4) curtain = 1;
+    if (waiting > 0 && age < 4) { if (fade <= 0 || age >= 0.8) { curtain = 1; fade = 0; } }
     else curtain = Math.max(0, curtain - dt * (reduced() ? 10 : 3.2));
     if (curtain > 0) {
       cx.save(); cx.globalAlpha = curtain;
@@ -964,7 +1125,8 @@
       // In-world lettering (signs, postcards, speech) uses painted and highway faces; the canvas needs them loaded first.
       if (document.fonts && document.fonts.load) { document.fonts.load('40px "Caveat Brush"'); document.fonts.load('800 40px Overpass'); }
     },
-    set: function (s) { if (s !== scene) age = 0; scene = s; hots = []; computeView(); return s; },
+    react: function (k) { react = { k: k, t: 0 }; },
+    set: function (s) { if (s !== scene) { snapshot(); age = shown = 0; react = null; } scene = s; hots = []; computeView(); return s; },
     cast: function (o) { for (var k in o) cast[k] = o[k]; },
     floors: FLOORS,
     get scene() { return scene; },

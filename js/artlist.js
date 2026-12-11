@@ -377,16 +377,6 @@ MT.ART = {
 "src": "art/mark-plains-3.webp?v=00b3c4b9",
 "w": 583
 },
-"mark-sign-green": {
-"h": 460,
-"src": "art/mark-sign-green.webp?v=66eb0627",
-"w": 543
-},
-"mark-sign-wood": {
-"h": 460,
-"src": "art/mark-sign-wood.webp?v=e2a8be07",
-"w": 567
-},
 "mark-south-1": {
 "h": 460,
 "src": "art/mark-south-1.webp?v=4b3db14c",

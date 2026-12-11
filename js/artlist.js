@@ -3,22 +3,22 @@ window.MT = window.MT || {};
 MT.ART = {
 "booth-bowling": {
 "h": 420,
-"src": "art/booth-bowling.webp",
+"src": "art/booth-bowling.webp?v=0eb5091d",
 "w": 354
 },
 "booth-darts": {
 "h": 420,
-"src": "art/booth-darts.webp",
+"src": "art/booth-darts.webp?v=f6e50268",
 "w": 371
 },
 "booth-gallery": {
 "h": 420,
-"src": "art/booth-gallery.webp",
+"src": "art/booth-gallery.webp?v=4ae8cfdd",
 "w": 415
 },
 "cab-hatch-you1": {
 "h": 528,
-"src": "art/cab-hatch-you1.webp",
+"src": "art/cab-hatch-you1.webp?v=c4baaa63",
 "w": 900,
 "wheels": [
 [
@@ -35,7 +35,7 @@ MT.ART = {
 },
 "cab-hatch-you2": {
 "h": 527,
-"src": "art/cab-hatch-you2.webp",
+"src": "art/cab-hatch-you2.webp?v=f54b6f82",
 "w": 900,
 "wheels": [
 [
@@ -52,7 +52,7 @@ MT.ART = {
 },
 "cab-truck-you1": {
 "h": 420,
-"src": "art/cab-truck-you1.webp",
+"src": "art/cab-truck-you1.webp?v=52dd6b28",
 "w": 900,
 "wheels": [
 [
@@ -69,7 +69,7 @@ MT.ART = {
 },
 "cab-truck-you2": {
 "h": 421,
-"src": "art/cab-truck-you2.webp",
+"src": "art/cab-truck-you2.webp?v=99b907d4",
 "w": 900,
 "wheels": [
 [
@@ -86,7 +86,7 @@ MT.ART = {
 },
 "cab-van-you1": {
 "h": 461,
-"src": "art/cab-van-you1.webp",
+"src": "art/cab-van-you1.webp?v=9bfdfd56",
 "w": 900,
 "wheels": [
 [
@@ -103,7 +103,7 @@ MT.ART = {
 },
 "cab-van-you2": {
 "h": 460,
-"src": "art/cab-van-you2.webp",
+"src": "art/cab-van-you2.webp?v=26d2806b",
 "w": 900,
 "wheels": [
 [
@@ -120,7 +120,7 @@ MT.ART = {
 },
 "car-hatch": {
 "h": 528,
-"src": "art/car-hatch.webp",
+"src": "art/car-hatch.webp?v=98b4e6fb",
 "w": 900,
 "wheels": [
 [
@@ -137,7 +137,7 @@ MT.ART = {
 },
 "car-truck": {
 "h": 420,
-"src": "art/car-truck.webp",
+"src": "art/car-truck.webp?v=6fccea5f",
 "w": 900,
 "wheels": [
 [
@@ -154,7 +154,7 @@ MT.ART = {
 },
 "car-van": {
 "h": 460,
-"src": "art/car-van.webp",
+"src": "art/car-van.webp?v=a7fdf707",
 "w": 900,
 "wheels": [
 [
@@ -171,422 +171,422 @@ MT.ART = {
 },
 "end-bedroom": {
 "h": 1080,
-"src": "art/end-bedroom.webp",
+"src": "art/end-bedroom.webp?v=a5a51795",
 "w": 1920
 },
 "end-billionaire": {
 "h": 1080,
-"src": "art/end-billionaire.webp",
+"src": "art/end-billionaire.webp?v=f3250c80",
 "w": 1920
 },
 "end-burned": {
 "h": 1080,
-"src": "art/end-burned.webp",
+"src": "art/end-burned.webp?v=40d30795",
 "w": 1920
 },
 "end-career": {
 "h": 1080,
-"src": "art/end-career.webp",
+"src": "art/end-career.webp?v=1ba0557c",
 "w": 1920
 },
 "end-cult": {
 "h": 1080,
-"src": "art/end-cult.webp",
+"src": "art/end-cult.webp?v=732decde",
 "w": 1920
 },
 "end-family": {
 "h": 1080,
-"src": "art/end-family.webp",
+"src": "art/end-family.webp?v=4f494801",
 "w": 1920
 },
 "end-found": {
 "h": 1080,
-"src": "art/end-found.webp",
+"src": "art/end-found.webp?v=ad1d4dad",
 "w": 1920
 },
 "end-guitar": {
 "h": 1080,
-"src": "art/end-guitar.webp",
+"src": "art/end-guitar.webp?v=958ee98b",
 "w": 1920
 },
 "end-known": {
 "h": 1080,
-"src": "art/end-known.webp",
+"src": "art/end-known.webp?v=0674c0ed",
 "w": 1920
 },
 "end-own": {
 "h": 1080,
-"src": "art/end-own.webp",
+"src": "art/end-own.webp?v=d479fb15",
 "w": 1920
 },
 "end-queenpin": {
 "h": 1080,
-"src": "art/end-queenpin.webp",
+"src": "art/end-queenpin.webp?v=1c604cc9",
 "w": 1920
 },
 "end-roommates": {
 "h": 1080,
-"src": "art/end-roommates.webp",
+"src": "art/end-roommates.webp?v=0de48522",
 "w": 1920
 },
 "food-cocktails": {
 "h": 419,
-"src": "art/food-cocktails.webp",
+"src": "art/food-cocktails.webp?v=a82bb285",
 "w": 420
 },
 "food-dessert": {
 "h": 386,
-"src": "art/food-dessert.webp",
+"src": "art/food-dessert.webp?v=b668b8e7",
 "w": 420
 },
 "food-fries": {
 "h": 308,
-"src": "art/food-fries.webp",
+"src": "art/food-fries.webp?v=7b6f22de",
 "w": 420
 },
 "food-pasta": {
 "h": 419,
-"src": "art/food-pasta.webp",
+"src": "art/food-pasta.webp?v=df8744bd",
 "w": 420
 },
 "food-salad": {
 "h": 419,
-"src": "art/food-salad.webp",
+"src": "art/food-salad.webp?v=974206cf",
 "w": 420
 },
 "food-steak": {
 "h": 344,
-"src": "art/food-steak.webp",
+"src": "art/food-steak.webp?v=b503a005",
 "w": 420
 },
 "item-airfryer": {
 "h": 420,
-"src": "art/item-airfryer.webp",
+"src": "art/item-airfryer.webp?v=08ef8df9",
 "w": 399
 },
 "item-beanbag": {
 "h": 367,
-"src": "art/item-beanbag.webp",
+"src": "art/item-beanbag.webp?v=b2f67dd0",
 "w": 420
 },
 "item-bike": {
 "h": 278,
-"src": "art/item-bike.webp",
+"src": "art/item-bike.webp?v=c454c052",
 "w": 420
 },
 "item-books": {
 "h": 420,
-"src": "art/item-books.webp",
+"src": "art/item-books.webp?v=3186f576",
 "w": 322
 },
 "item-boots": {
 "h": 420,
-"src": "art/item-boots.webp",
+"src": "art/item-boots.webp?v=11ec94c1",
 "w": 403
 },
 "item-canoe": {
 "h": 72,
-"src": "art/item-canoe.webp",
+"src": "art/item-canoe.webp?v=f37f5c6b",
 "w": 420
 },
 "item-console": {
 "h": 123,
-"src": "art/item-console.webp",
+"src": "art/item-console.webp?v=fc17f5a2",
 "w": 420
 },
 "item-couch": {
 "h": 184,
-"src": "art/item-couch.webp",
+"src": "art/item-couch.webp?v=0066f29e",
 "w": 420
 },
 "item-crystal": {
 "h": 420,
-"src": "art/item-crystal.webp",
+"src": "art/item-crystal.webp?v=1f67c04b",
 "w": 347
 },
 "item-desk": {
 "h": 420,
-"src": "art/item-desk.webp",
+"src": "art/item-desk.webp?v=ac0175f4",
 "w": 386
 },
 "item-dresser": {
 "h": 420,
-"src": "art/item-dresser.webp",
+"src": "art/item-dresser.webp?v=c11f969b",
 "w": 277
 },
 "item-espresso": {
 "h": 411,
-"src": "art/item-espresso.webp",
+"src": "art/item-espresso.webp?v=a01abfc0",
 "w": 420
 },
 "item-ficus": {
 "h": 420,
-"src": "art/item-ficus.webp",
+"src": "art/item-ficus.webp?v=ca4fb463",
 "w": 295
 },
 "item-generator": {
 "h": 420,
-"src": "art/item-generator.webp",
+"src": "art/item-generator.webp?v=1e7d404a",
 "w": 313
 },
 "item-guitar": {
 "h": 420,
-"src": "art/item-guitar.webp",
+"src": "art/item-guitar.webp?v=fe541ea1",
 "w": 167
 },
 "item-kitchenbox": {
 "h": 364,
-"src": "art/item-kitchenbox.webp",
+"src": "art/item-kitchenbox.webp?v=93e5f59b",
 "w": 420
 },
 "item-knife": {
 "h": 118,
-"src": "art/item-knife.webp",
+"src": "art/item-knife.webp?v=99c40dc0",
 "w": 420
 },
 "item-lamp": {
 "h": 420,
-"src": "art/item-lamp.webp",
+"src": "art/item-lamp.webp?v=758330de",
 "w": 135
 },
 "item-lanyard": {
 "h": 420,
-"src": "art/item-lanyard.webp",
+"src": "art/item-lanyard.webp?v=147992bc",
 "w": 144
 },
 "item-leafblower": {
 "h": 420,
-"src": "art/item-leafblower.webp",
+"src": "art/item-leafblower.webp?v=0bf1517f",
 "w": 337
 },
 "item-mattress": {
 "h": 207,
-"src": "art/item-mattress.webp",
+"src": "art/item-mattress.webp?v=702692dc",
 "w": 420
 },
 "item-mug": {
 "h": 337,
-"src": "art/item-mug.webp",
+"src": "art/item-mug.webp?v=9226c6a4",
 "w": 420
 },
 "item-options": {
 "h": 359,
-"src": "art/item-options.webp",
+"src": "art/item-options.webp?v=098d7744",
 "w": 420
 },
 "item-poster": {
 "h": 420,
-"src": "art/item-poster.webp",
+"src": "art/item-poster.webp?v=80fdcd9f",
 "w": 310
 },
 "item-quilt": {
 "h": 213,
-"src": "art/item-quilt.webp",
+"src": "art/item-quilt.webp?v=18ee2496",
 "w": 420
 },
 "item-raincoat": {
 "h": 420,
-"src": "art/item-raincoat.webp",
+"src": "art/item-raincoat.webp?v=838aad52",
 "w": 331
 },
 "item-records": {
 "h": 317,
-"src": "art/item-records.webp",
+"src": "art/item-records.webp?v=0692cd51",
 "w": 420
 },
 "item-skis": {
 "h": 420,
-"src": "art/item-skis.webp",
+"src": "art/item-skis.webp?v=7b1a8048",
 "w": 142
 },
 "item-starter": {
 "h": 420,
-"src": "art/item-starter.webp",
+"src": "art/item-starter.webp?v=c3679879",
 "w": 247
 },
 "item-totes": {
 "h": 420,
-"src": "art/item-totes.webp",
+"src": "art/item-totes.webp?v=1120a9d2",
 "w": 367
 },
 "item-tv": {
 "h": 370,
-"src": "art/item-tv.webp",
+"src": "art/item-tv.webp?v=a4100f31",
 "w": 420
 },
 "item-yearbook": {
 "h": 420,
-"src": "art/item-yearbook.webp",
+"src": "art/item-yearbook.webp?v=dd0424ad",
 "w": 355
 },
 "item-yogamat": {
 "h": 156,
-"src": "art/item-yogamat.webp",
+"src": "art/item-yogamat.webp?v=50fe2a3f",
 "w": 420
 },
 "map": {
 "h": 1080,
-"src": "art/map.webp",
+"src": "art/map.webp?v=e45ebcb9",
 "w": 1920
 },
 "map-table": {
 "h": 1080,
-"src": "art/map-table.webp",
+"src": "art/map-table.webp?v=2177ac31",
 "w": 1920
 },
 "mark-desert-1": {
 "h": 460,
-"src": "art/mark-desert-1.webp",
+"src": "art/mark-desert-1.webp?v=e3046010",
 "w": 270
 },
 "mark-desert-2": {
 "h": 460,
-"src": "art/mark-desert-2.webp",
+"src": "art/mark-desert-2.webp?v=848c5acd",
 "w": 425
 },
 "mark-desert-3": {
 "h": 460,
-"src": "art/mark-desert-3.webp",
+"src": "art/mark-desert-3.webp?v=7a10b8a2",
 "w": 583
 },
 "mark-hills-1": {
 "h": 460,
-"src": "art/mark-hills-1.webp",
+"src": "art/mark-hills-1.webp?v=7201edd8",
 "w": 476
 },
 "mark-hills-2": {
 "h": 460,
-"src": "art/mark-hills-2.webp",
+"src": "art/mark-hills-2.webp?v=6da9546d",
 "w": 957
 },
 "mark-hills-3": {
 "h": 460,
-"src": "art/mark-hills-3.webp",
+"src": "art/mark-hills-3.webp?v=9377b1ca",
 "w": 302
 },
 "mark-plains-1": {
 "h": 460,
-"src": "art/mark-plains-1.webp",
+"src": "art/mark-plains-1.webp?v=2bb00459",
 "w": 323
 },
 "mark-plains-2": {
 "h": 460,
-"src": "art/mark-plains-2.webp",
+"src": "art/mark-plains-2.webp?v=1df0bbd0",
 "w": 465
 },
 "mark-plains-3": {
 "h": 460,
-"src": "art/mark-plains-3.webp",
+"src": "art/mark-plains-3.webp?v=00b3c4b9",
 "w": 583
 },
 "mark-sign-green": {
 "h": 460,
-"src": "art/mark-sign-green.webp",
+"src": "art/mark-sign-green.webp?v=66eb0627",
 "w": 543
 },
 "mark-sign-wood": {
 "h": 460,
-"src": "art/mark-sign-wood.webp",
+"src": "art/mark-sign-wood.webp?v=e2a8be07",
 "w": 567
 },
 "mark-south-1": {
 "h": 460,
-"src": "art/mark-south-1.webp",
+"src": "art/mark-south-1.webp?v=4b3db14c",
 "w": 481
 },
 "mark-south-2": {
 "h": 460,
-"src": "art/mark-south-2.webp",
+"src": "art/mark-south-2.webp?v=3e0175fb",
 "w": 561
 },
 "mark-south-3": {
 "h": 460,
-"src": "art/mark-south-3.webp",
+"src": "art/mark-south-3.webp?v=bee21caa",
 "w": 255
 },
 "mini-bowling": {
 "h": 1080,
-"src": "art/mini-bowling.webp",
+"src": "art/mini-bowling.webp?v=8a147ca8",
 "w": 1920
 },
 "mini-darts": {
 "h": 1080,
-"src": "art/mini-darts.webp",
+"src": "art/mini-darts.webp?v=f7e58671",
 "w": 1920
 },
 "mini-gallery": {
 "h": 1080,
-"src": "art/mini-gallery.webp",
+"src": "art/mini-gallery.webp?v=c053cef2",
 "w": 1920
 },
 "mini-house": {
 "h": 1080,
-"src": "art/mini-house.webp",
+"src": "art/mini-house.webp?v=972cdcd3",
 "w": 1920
 },
 "mini-lot": {
 "h": 1080,
-"src": "art/mini-lot.webp",
+"src": "art/mini-lot.webp?v=28c9dc6a",
 "w": 1920
 },
 "mini-table": {
 "h": 1080,
-"src": "art/mini-table.webp",
+"src": "art/mini-table.webp?v=987ce12c",
 "w": 1920
 },
 "mini-truckbox": {
 "h": 1080,
-"src": "art/mini-truckbox.webp",
+"src": "art/mini-truckbox.webp?v=60b75afb",
 "w": 1920
 },
 "mini-yard": {
 "h": 1080,
-"src": "art/mini-yard.webp",
+"src": "art/mini-yard.webp?v=f88b2012",
 "w": 1920
 },
 "pet-cat": {
 "h": 360,
-"src": "art/pet-cat.webp",
+"src": "art/pet-cat.webp?v=ad667082",
 "w": 292
 },
 "pet-dog": {
 "h": 360,
-"src": "art/pet-dog.webp",
+"src": "art/pet-dog.webp?v=27a4096f",
 "w": 453
 },
 "pet-fish": {
 "h": 360,
-"src": "art/pet-fish.webp",
+"src": "art/pet-fish.webp?v=13aa73ce",
 "w": 251
 },
 "petbed-cat": {
 "h": 295,
-"src": "art/petbed-cat.webp",
+"src": "art/petbed-cat.webp?v=2cf60fe8",
 "w": 420
 },
 "petbed-dog": {
 "h": 233,
-"src": "art/petbed-dog.webp",
+"src": "art/petbed-dog.webp?v=93b64c40",
 "w": 420
 },
 "plant-fern": {
 "h": 420,
-"src": "art/plant-fern.webp",
+"src": "art/plant-fern.webp?v=78f5585e",
 "w": 435
 },
 "plant-fern-sad": {
 "h": 420,
-"src": "art/plant-fern-sad.webp",
+"src": "art/plant-fern-sad.webp?v=cc2784a6",
 "w": 446
 },
 "plant-pothos": {
 "h": 420,
-"src": "art/plant-pothos.webp",
+"src": "art/plant-pothos.webp?v=3167cc91",
 "w": 270
 },
 "plant-pothos-sad": {
 "h": 420,
-"src": "art/plant-pothos-sad.webp",
+"src": "art/plant-pothos-sad.webp?v=53502860",
 "w": 329
 },
 "potted-fern": {
@@ -595,7 +595,7 @@ MT.ART = {
 0.1092,
 0.8908
 ],
-"src": "art/potted-fern.webp",
+"src": "art/potted-fern.webp?v=e5dd3e70",
 "w": 293
 },
 "potted-fern-sad": {
@@ -604,7 +604,7 @@ MT.ART = {
 0.0828,
 0.9202
 ],
-"src": "art/potted-fern-sad.webp",
+"src": "art/potted-fern-sad.webp?v=ccc03f91",
 "w": 326
 },
 "potted-fish": {
@@ -613,7 +613,7 @@ MT.ART = {
 0.082,
 0.9208
 ],
-"src": "art/potted-fish.webp",
+"src": "art/potted-fish.webp?v=f02db08f",
 "w": 366
 },
 "potted-pothos": {
@@ -622,7 +622,7 @@ MT.ART = {
 0.0818,
 0.9214
 ],
-"src": "art/potted-pothos.webp",
+"src": "art/potted-pothos.webp?v=e709c783",
 "w": 318
 },
 "potted-pothos-sad": {
@@ -631,1319 +631,1319 @@ MT.ART = {
 0.0829,
 0.9197
 ],
-"src": "art/potted-pothos-sad.webp",
+"src": "art/potted-pothos-sad.webp?v=9a547d5c",
 "w": 386
 },
 "pup-boss": {
 "h": 640,
-"src": "art/pup-boss.webp",
+"src": "art/pup-boss.webp?v=a6c55360",
 "w": 245
 },
 "pup-boss-blink": {
 "h": 640,
-"src": "art/pup-boss-blink.webp",
+"src": "art/pup-boss-blink.webp?v=42b83898",
 "w": 245
 },
 "pup-buyer1": {
 "h": 640,
-"src": "art/pup-buyer1.webp",
+"src": "art/pup-buyer1.webp?v=e8aa7676",
 "w": 261
 },
 "pup-buyer2": {
 "h": 640,
-"src": "art/pup-buyer2.webp",
+"src": "art/pup-buyer2.webp?v=fb391842",
 "w": 277
 },
 "pup-buyer2-blink": {
 "h": 640,
-"src": "art/pup-buyer2-blink.webp",
+"src": "art/pup-buyer2-blink.webp?v=355f478e",
 "w": 277
 },
 "pup-buyer3": {
 "h": 640,
-"src": "art/pup-buyer3.webp",
+"src": "art/pup-buyer3.webp?v=457367c2",
 "w": 280
 },
 "pup-buyer3-blink": {
 "h": 640,
-"src": "art/pup-buyer3-blink.webp",
+"src": "art/pup-buyer3-blink.webp?v=0baab129",
 "w": 280
 },
 "pup-f1": {
 "h": 640,
-"src": "art/pup-f1.webp",
+"src": "art/pup-f1.webp?v=b4bd636a",
 "w": 253
 },
 "pup-f1-26": {
 "h": 640,
-"src": "art/pup-f1-26.webp",
+"src": "art/pup-f1-26.webp?v=3777c5a4",
 "w": 253
 },
 "pup-f1-26-blink": {
 "h": 640,
-"src": "art/pup-f1-26-blink.webp",
+"src": "art/pup-f1-26-blink.webp?v=3141894f",
 "w": 253
 },
 "pup-f1-26-happy": {
 "h": 640,
-"src": "art/pup-f1-26-happy.webp",
+"src": "art/pup-f1-26-happy.webp?v=dacdd9eb",
 "w": 253
 },
 "pup-f1-26-tired": {
 "h": 640,
-"src": "art/pup-f1-26-tired.webp",
+"src": "art/pup-f1-26-tired.webp?v=1f1d1e3c",
 "w": 253
 },
 "pup-f1-30": {
 "h": 640,
-"src": "art/pup-f1-30.webp",
+"src": "art/pup-f1-30.webp?v=2f8a0ea0",
 "w": 251
 },
 "pup-f1-30-blink": {
 "h": 640,
-"src": "art/pup-f1-30-blink.webp",
+"src": "art/pup-f1-30-blink.webp?v=b7b61bdc",
 "w": 251
 },
 "pup-f1-30-happy": {
 "h": 640,
-"src": "art/pup-f1-30-happy.webp",
+"src": "art/pup-f1-30-happy.webp?v=430d3563",
 "w": 251
 },
 "pup-f1-30-tired": {
 "h": 640,
-"src": "art/pup-f1-30-tired.webp",
+"src": "art/pup-f1-30-tired.webp?v=53344abc",
 "w": 251
 },
 "pup-f1-blink": {
 "h": 640,
-"src": "art/pup-f1-blink.webp",
+"src": "art/pup-f1-blink.webp?v=ef99a7b4",
 "w": 253
 },
 "pup-f1-happy": {
 "h": 640,
-"src": "art/pup-f1-happy.webp",
+"src": "art/pup-f1-happy.webp?v=a6f049f1",
 "w": 253
 },
 "pup-f1-tired": {
 "h": 640,
-"src": "art/pup-f1-tired.webp",
+"src": "art/pup-f1-tired.webp?v=12949627",
 "w": 253
 },
 "pup-f2": {
 "h": 640,
-"src": "art/pup-f2.webp",
+"src": "art/pup-f2.webp?v=2ca3259f",
 "w": 235
 },
 "pup-f2-26": {
 "h": 640,
-"src": "art/pup-f2-26.webp",
+"src": "art/pup-f2-26.webp?v=5434e0b8",
 "w": 238
 },
 "pup-f2-26-blink": {
 "h": 640,
-"src": "art/pup-f2-26-blink.webp",
+"src": "art/pup-f2-26-blink.webp?v=cec5d2c5",
 "w": 238
 },
 "pup-f2-26-happy": {
 "h": 640,
-"src": "art/pup-f2-26-happy.webp",
+"src": "art/pup-f2-26-happy.webp?v=169844d5",
 "w": 238
 },
 "pup-f2-26-tired": {
 "h": 640,
-"src": "art/pup-f2-26-tired.webp",
+"src": "art/pup-f2-26-tired.webp?v=690a6a71",
 "w": 238
 },
 "pup-f2-30": {
 "h": 640,
-"src": "art/pup-f2-30.webp",
+"src": "art/pup-f2-30.webp?v=6898c72a",
 "w": 243
 },
 "pup-f2-30-blink": {
 "h": 640,
-"src": "art/pup-f2-30-blink.webp",
+"src": "art/pup-f2-30-blink.webp?v=2458d456",
 "w": 243
 },
 "pup-f2-30-happy": {
 "h": 640,
-"src": "art/pup-f2-30-happy.webp",
+"src": "art/pup-f2-30-happy.webp?v=3861a3a3",
 "w": 243
 },
 "pup-f2-30-tired": {
 "h": 640,
-"src": "art/pup-f2-30-tired.webp",
+"src": "art/pup-f2-30-tired.webp?v=a05a9bad",
 "w": 243
 },
 "pup-f2-blink": {
 "h": 640,
-"src": "art/pup-f2-blink.webp",
+"src": "art/pup-f2-blink.webp?v=b919a839",
 "w": 235
 },
 "pup-f2-happy": {
 "h": 640,
-"src": "art/pup-f2-happy.webp",
+"src": "art/pup-f2-happy.webp?v=ccb6c052",
 "w": 235
 },
 "pup-f2-tired": {
 "h": 640,
-"src": "art/pup-f2-tired.webp",
+"src": "art/pup-f2-tired.webp?v=50a64a98",
 "w": 235
 },
 "pup-f3": {
 "h": 640,
-"src": "art/pup-f3.webp",
+"src": "art/pup-f3.webp?v=7272e04c",
 "w": 215
 },
 "pup-f3-26": {
 "h": 640,
-"src": "art/pup-f3-26.webp",
+"src": "art/pup-f3-26.webp?v=d726be15",
 "w": 217
 },
 "pup-f3-26-blink": {
 "h": 640,
-"src": "art/pup-f3-26-blink.webp",
+"src": "art/pup-f3-26-blink.webp?v=21c610e3",
 "w": 217
 },
 "pup-f3-26-happy": {
 "h": 640,
-"src": "art/pup-f3-26-happy.webp",
+"src": "art/pup-f3-26-happy.webp?v=1afae913",
 "w": 217
 },
 "pup-f3-26-tired": {
 "h": 640,
-"src": "art/pup-f3-26-tired.webp",
+"src": "art/pup-f3-26-tired.webp?v=0b56b259",
 "w": 217
 },
 "pup-f3-30": {
 "h": 640,
-"src": "art/pup-f3-30.webp",
+"src": "art/pup-f3-30.webp?v=5cc5b098",
 "w": 216
 },
 "pup-f3-30-blink": {
 "h": 640,
-"src": "art/pup-f3-30-blink.webp",
+"src": "art/pup-f3-30-blink.webp?v=219844f0",
 "w": 216
 },
 "pup-f3-30-happy": {
 "h": 640,
-"src": "art/pup-f3-30-happy.webp",
+"src": "art/pup-f3-30-happy.webp?v=c7f4469b",
 "w": 216
 },
 "pup-f3-30-tired": {
 "h": 640,
-"src": "art/pup-f3-30-tired.webp",
+"src": "art/pup-f3-30-tired.webp?v=6a164ac1",
 "w": 216
 },
 "pup-f3-blink": {
 "h": 640,
-"src": "art/pup-f3-blink.webp",
+"src": "art/pup-f3-blink.webp?v=6a410749",
 "w": 215
 },
 "pup-f3-happy": {
 "h": 640,
-"src": "art/pup-f3-happy.webp",
+"src": "art/pup-f3-happy.webp?v=5377df6e",
 "w": 215
 },
 "pup-f3-tired": {
 "h": 640,
-"src": "art/pup-f3-tired.webp",
+"src": "art/pup-f3-tired.webp?v=2c62c980",
 "w": 215
 },
 "pup-f4": {
 "h": 640,
-"src": "art/pup-f4.webp",
+"src": "art/pup-f4.webp?v=51d3f8f3",
 "w": 227
 },
 "pup-f4-26": {
 "h": 640,
-"src": "art/pup-f4-26.webp",
+"src": "art/pup-f4-26.webp?v=bb8326a8",
 "w": 229
 },
 "pup-f4-26-blink": {
 "h": 640,
-"src": "art/pup-f4-26-blink.webp",
+"src": "art/pup-f4-26-blink.webp?v=5e6e7c60",
 "w": 229
 },
 "pup-f4-26-happy": {
 "h": 640,
-"src": "art/pup-f4-26-happy.webp",
+"src": "art/pup-f4-26-happy.webp?v=867c5432",
 "w": 229
 },
 "pup-f4-26-tired": {
 "h": 640,
-"src": "art/pup-f4-26-tired.webp",
+"src": "art/pup-f4-26-tired.webp?v=82697611",
 "w": 229
 },
 "pup-f4-30": {
 "h": 640,
-"src": "art/pup-f4-30.webp",
+"src": "art/pup-f4-30.webp?v=4039a503",
 "w": 228
 },
 "pup-f4-30-blink": {
 "h": 640,
-"src": "art/pup-f4-30-blink.webp",
+"src": "art/pup-f4-30-blink.webp?v=d0020120",
 "w": 228
 },
 "pup-f4-30-happy": {
 "h": 640,
-"src": "art/pup-f4-30-happy.webp",
+"src": "art/pup-f4-30-happy.webp?v=4802b3d4",
 "w": 228
 },
 "pup-f4-30-tired": {
 "h": 640,
-"src": "art/pup-f4-30-tired.webp",
+"src": "art/pup-f4-30-tired.webp?v=bc3859a8",
 "w": 228
 },
 "pup-f4-blink": {
 "h": 640,
-"src": "art/pup-f4-blink.webp",
+"src": "art/pup-f4-blink.webp?v=e381fb19",
 "w": 227
 },
 "pup-f4-happy": {
 "h": 640,
-"src": "art/pup-f4-happy.webp",
+"src": "art/pup-f4-happy.webp?v=0d0f2564",
 "w": 227
 },
 "pup-f4-tired": {
 "h": 640,
-"src": "art/pup-f4-tired.webp",
+"src": "art/pup-f4-tired.webp?v=50148a26",
 "w": 227
 },
 "pup-landlord": {
 "h": 640,
-"src": "art/pup-landlord.webp",
+"src": "art/pup-landlord.webp?v=106d4b4c",
 "w": 266
 },
 "pup-mom": {
 "h": 640,
-"src": "art/pup-mom.webp",
+"src": "art/pup-mom.webp?v=547668f5",
 "w": 247
 },
 "pup-mom-blink": {
 "h": 640,
-"src": "art/pup-mom-blink.webp",
+"src": "art/pup-mom-blink.webp?v=7949ce43",
 "w": 247
 },
 "pup-p1": {
 "h": 640,
-"src": "art/pup-p1.webp",
+"src": "art/pup-p1.webp?v=81017895",
 "w": 257
 },
 "pup-p1-26": {
 "h": 640,
-"src": "art/pup-p1-26.webp",
+"src": "art/pup-p1-26.webp?v=067d3052",
 "w": 257
 },
 "pup-p1-26-blink": {
 "h": 640,
-"src": "art/pup-p1-26-blink.webp",
+"src": "art/pup-p1-26-blink.webp?v=7678b3ef",
 "w": 257
 },
 "pup-p1-26-happy": {
 "h": 640,
-"src": "art/pup-p1-26-happy.webp",
+"src": "art/pup-p1-26-happy.webp?v=5ff26dfd",
 "w": 257
 },
 "pup-p1-26-tired": {
 "h": 640,
-"src": "art/pup-p1-26-tired.webp",
+"src": "art/pup-p1-26-tired.webp?v=b2aac074",
 "w": 257
 },
 "pup-p1-30": {
 "h": 640,
-"src": "art/pup-p1-30.webp",
+"src": "art/pup-p1-30.webp?v=df4ad158",
 "w": 255
 },
 "pup-p1-30-blink": {
 "h": 640,
-"src": "art/pup-p1-30-blink.webp",
+"src": "art/pup-p1-30-blink.webp?v=eda830d9",
 "w": 255
 },
 "pup-p1-30-happy": {
 "h": 640,
-"src": "art/pup-p1-30-happy.webp",
+"src": "art/pup-p1-30-happy.webp?v=8c2707e0",
 "w": 255
 },
 "pup-p1-30-tired": {
 "h": 640,
-"src": "art/pup-p1-30-tired.webp",
+"src": "art/pup-p1-30-tired.webp?v=6658cd1a",
 "w": 255
 },
 "pup-p1-blink": {
 "h": 640,
-"src": "art/pup-p1-blink.webp",
+"src": "art/pup-p1-blink.webp?v=917e3863",
 "w": 257
 },
 "pup-p1-happy": {
 "h": 640,
-"src": "art/pup-p1-happy.webp",
+"src": "art/pup-p1-happy.webp?v=0f618bd8",
 "w": 257
 },
 "pup-p1-tired": {
 "h": 640,
-"src": "art/pup-p1-tired.webp",
+"src": "art/pup-p1-tired.webp?v=1e0698b9",
 "w": 257
 },
 "pup-p2": {
 "h": 640,
-"src": "art/pup-p2.webp",
+"src": "art/pup-p2.webp?v=fb1fa922",
 "w": 245
 },
 "pup-p2-26": {
 "h": 640,
-"src": "art/pup-p2-26.webp",
+"src": "art/pup-p2-26.webp?v=a7fd62fa",
 "w": 245
 },
 "pup-p2-26-blink": {
 "h": 640,
-"src": "art/pup-p2-26-blink.webp",
+"src": "art/pup-p2-26-blink.webp?v=29c07c59",
 "w": 245
 },
 "pup-p2-26-happy": {
 "h": 640,
-"src": "art/pup-p2-26-happy.webp",
+"src": "art/pup-p2-26-happy.webp?v=7ae3e258",
 "w": 245
 },
 "pup-p2-26-tired": {
 "h": 640,
-"src": "art/pup-p2-26-tired.webp",
+"src": "art/pup-p2-26-tired.webp?v=b4810e69",
 "w": 245
 },
 "pup-p2-30": {
 "h": 640,
-"src": "art/pup-p2-30.webp",
+"src": "art/pup-p2-30.webp?v=3ea802b7",
 "w": 244
 },
 "pup-p2-30-blink": {
 "h": 640,
-"src": "art/pup-p2-30-blink.webp",
+"src": "art/pup-p2-30-blink.webp?v=84e9e97e",
 "w": 244
 },
 "pup-p2-30-happy": {
 "h": 640,
-"src": "art/pup-p2-30-happy.webp",
+"src": "art/pup-p2-30-happy.webp?v=c2acd2da",
 "w": 244
 },
 "pup-p2-30-tired": {
 "h": 640,
-"src": "art/pup-p2-30-tired.webp",
+"src": "art/pup-p2-30-tired.webp?v=241ed442",
 "w": 244
 },
 "pup-p2-blink": {
 "h": 640,
-"src": "art/pup-p2-blink.webp",
+"src": "art/pup-p2-blink.webp?v=e1bb233e",
 "w": 245
 },
 "pup-p2-happy": {
 "h": 640,
-"src": "art/pup-p2-happy.webp",
+"src": "art/pup-p2-happy.webp?v=9a1e7279",
 "w": 245
 },
 "pup-p2-tired": {
 "h": 640,
-"src": "art/pup-p2-tired.webp",
+"src": "art/pup-p2-tired.webp?v=47978edd",
 "w": 245
 },
 "pup-stranger": {
 "h": 640,
-"src": "art/pup-stranger.webp",
+"src": "art/pup-stranger.webp?v=f77c0fd0",
 "w": 301
 },
 "pup-stranger-blink": {
 "h": 640,
-"src": "art/pup-stranger-blink.webp",
+"src": "art/pup-stranger-blink.webp?v=38e5e745",
 "w": 301
 },
 "pup-you1": {
 "h": 640,
-"src": "art/pup-you1.webp",
+"src": "art/pup-you1.webp?v=f4eaf41b",
 "w": 292
 },
 "pup-you1-26": {
 "h": 640,
-"src": "art/pup-you1-26.webp",
+"src": "art/pup-you1-26.webp?v=4da02ad3",
 "w": 292
 },
 "pup-you1-26-blink": {
 "h": 640,
-"src": "art/pup-you1-26-blink.webp",
+"src": "art/pup-you1-26-blink.webp?v=7de70214",
 "w": 292
 },
 "pup-you1-26-happy": {
 "h": 640,
-"src": "art/pup-you1-26-happy.webp",
+"src": "art/pup-you1-26-happy.webp?v=4ce1003d",
 "w": 292
 },
 "pup-you1-26-tired": {
 "h": 640,
-"src": "art/pup-you1-26-tired.webp",
+"src": "art/pup-you1-26-tired.webp?v=83059a8b",
 "w": 292
 },
 "pup-you1-30": {
 "h": 640,
-"src": "art/pup-you1-30.webp",
+"src": "art/pup-you1-30.webp?v=23ad1745",
 "w": 289
 },
 "pup-you1-30-blink": {
 "h": 640,
-"src": "art/pup-you1-30-blink.webp",
+"src": "art/pup-you1-30-blink.webp?v=8d016c9d",
 "w": 289
 },
 "pup-you1-30-happy": {
 "h": 640,
-"src": "art/pup-you1-30-happy.webp",
+"src": "art/pup-you1-30-happy.webp?v=7013e763",
 "w": 289
 },
 "pup-you1-30-tired": {
 "h": 640,
-"src": "art/pup-you1-30-tired.webp",
+"src": "art/pup-you1-30-tired.webp?v=3fddc3de",
 "w": 289
 },
 "pup-you1-blink": {
 "h": 640,
-"src": "art/pup-you1-blink.webp",
+"src": "art/pup-you1-blink.webp?v=445bd513",
 "w": 292
 },
 "pup-you1-happy": {
 "h": 640,
-"src": "art/pup-you1-happy.webp",
+"src": "art/pup-you1-happy.webp?v=40d73beb",
 "w": 292
 },
 "pup-you1-tired": {
 "h": 640,
-"src": "art/pup-you1-tired.webp",
+"src": "art/pup-you1-tired.webp?v=ba6c8011",
 "w": 292
 },
 "pup-you2": {
 "h": 640,
-"src": "art/pup-you2.webp",
+"src": "art/pup-you2.webp?v=dc5ec3ff",
 "w": 258
 },
 "pup-you2-26": {
 "h": 640,
-"src": "art/pup-you2-26.webp",
+"src": "art/pup-you2-26.webp?v=6c068e14",
 "w": 258
 },
 "pup-you2-26-blink": {
 "h": 640,
-"src": "art/pup-you2-26-blink.webp",
+"src": "art/pup-you2-26-blink.webp?v=b972379e",
 "w": 258
 },
 "pup-you2-26-happy": {
 "h": 640,
-"src": "art/pup-you2-26-happy.webp",
+"src": "art/pup-you2-26-happy.webp?v=2c845f22",
 "w": 258
 },
 "pup-you2-26-tired": {
 "h": 640,
-"src": "art/pup-you2-26-tired.webp",
+"src": "art/pup-you2-26-tired.webp?v=19a444d0",
 "w": 258
 },
 "pup-you2-30": {
 "h": 640,
-"src": "art/pup-you2-30.webp",
+"src": "art/pup-you2-30.webp?v=98d765aa",
 "w": 258
 },
 "pup-you2-30-blink": {
 "h": 640,
-"src": "art/pup-you2-30-blink.webp",
+"src": "art/pup-you2-30-blink.webp?v=4490043a",
 "w": 258
 },
 "pup-you2-30-happy": {
 "h": 640,
-"src": "art/pup-you2-30-happy.webp",
+"src": "art/pup-you2-30-happy.webp?v=6e612ef0",
 "w": 258
 },
 "pup-you2-30-tired": {
 "h": 640,
-"src": "art/pup-you2-30-tired.webp",
+"src": "art/pup-you2-30-tired.webp?v=4d7d670d",
 "w": 258
 },
 "pup-you2-blink": {
 "h": 640,
-"src": "art/pup-you2-blink.webp",
+"src": "art/pup-you2-blink.webp?v=4b811251",
 "w": 258
 },
 "pup-you2-happy": {
 "h": 640,
-"src": "art/pup-you2-happy.webp",
+"src": "art/pup-you2-happy.webp?v=ada0f11f",
 "w": 258
 },
 "pup-you2-tired": {
 "h": 640,
-"src": "art/pup-you2-tired.webp",
+"src": "art/pup-you2-tired.webp?v=56836938",
 "w": 258
 },
 "road-coast-far": {
 "h": 339,
-"src": "art/road-coast-far.webp",
+"src": "art/road-coast-far.webp?v=a910d2bf",
 "w": 2319
 },
 "road-coast-ground": {
 "h": 438,
 "roadBot": 0.671,
 "roadTop": 0.379,
-"src": "art/road-coast-ground.webp",
+"src": "art/road-coast-ground.webp?v=512fb933",
 "w": 2319
 },
 "road-coast-mid": {
 "h": 354,
-"src": "art/road-coast-mid.webp",
+"src": "art/road-coast-mid.webp?v=8ee0fbd2",
 "w": 2319
 },
 "road-coast-sky": {
 "h": 1080,
-"src": "art/road-coast-sky.webp",
+"src": "art/road-coast-sky.webp?v=277667ea",
 "w": 1920
 },
 "road-desert-far": {
 "h": 368,
-"src": "art/road-desert-far.webp",
+"src": "art/road-desert-far.webp?v=31eb55a0",
 "w": 2319
 },
 "road-desert-ground": {
 "h": 422,
-"src": "art/road-desert-ground.webp",
+"src": "art/road-desert-ground.webp?v=384cc4da",
 "w": 2319
 },
 "road-desert-mid": {
 "h": 396,
-"src": "art/road-desert-mid.webp",
+"src": "art/road-desert-mid.webp?v=aa661807",
 "w": 2319
 },
 "road-desert-sky": {
 "h": 1080,
-"src": "art/road-desert-sky.webp",
+"src": "art/road-desert-sky.webp?v=83ea1018",
 "w": 1920
 },
 "road-hills-far": {
 "h": 328,
-"src": "art/road-hills-far.webp",
+"src": "art/road-hills-far.webp?v=47145b34",
 "w": 2319
 },
 "road-hills-ground": {
 "h": 437,
 "roadBot": 0.67,
 "roadTop": 0.394,
-"src": "art/road-hills-ground.webp",
+"src": "art/road-hills-ground.webp?v=09d6afa1",
 "w": 2319
 },
 "road-hills-mid": {
 "h": 395,
-"src": "art/road-hills-mid.webp",
+"src": "art/road-hills-mid.webp?v=5d147e8c",
 "w": 2319
 },
 "road-hills-sky": {
 "h": 1080,
-"src": "art/road-hills-sky.webp",
+"src": "art/road-hills-sky.webp?v=eb1c0cf2",
 "w": 1920
 },
 "road-lakes-far": {
 "h": 334,
-"src": "art/road-lakes-far.webp",
+"src": "art/road-lakes-far.webp?v=02ef6b9e",
 "w": 2319
 },
 "road-lakes-ground": {
 "h": 438,
 "roadBot": 0.669,
 "roadTop": 0.379,
-"src": "art/road-lakes-ground.webp",
+"src": "art/road-lakes-ground.webp?v=80508f64",
 "w": 2319
 },
 "road-lakes-mid": {
 "h": 460,
-"src": "art/road-lakes-mid.webp",
+"src": "art/road-lakes-mid.webp?v=228d9291",
 "w": 2319
 },
 "road-lakes-sky": {
 "h": 1080,
-"src": "art/road-lakes-sky.webp",
+"src": "art/road-lakes-sky.webp?v=15b75e39",
 "w": 1920
 },
 "road-mountains-far": {
 "h": 350,
-"src": "art/road-mountains-far.webp",
+"src": "art/road-mountains-far.webp?v=dad4d1b3",
 "w": 2319
 },
 "road-mountains-ground": {
 "h": 437,
 "roadBot": 0.67,
 "roadTop": 0.378,
-"src": "art/road-mountains-ground.webp",
+"src": "art/road-mountains-ground.webp?v=236b7529",
 "w": 2319
 },
 "road-mountains-mid": {
 "h": 395,
-"src": "art/road-mountains-mid.webp",
+"src": "art/road-mountains-mid.webp?v=82523ee1",
 "w": 2319
 },
 "road-mountains-sky": {
 "h": 1080,
-"src": "art/road-mountains-sky.webp",
+"src": "art/road-mountains-sky.webp?v=fbcf8015",
 "w": 1920
 },
 "road-plains-far": {
 "h": 293,
-"src": "art/road-plains-far.webp",
+"src": "art/road-plains-far.webp?v=27c5ab58",
 "w": 2319
 },
 "road-plains-ground": {
 "h": 359,
 "roadBot": 0.78,
 "roadTop": 0.407,
-"src": "art/road-plains-ground.webp",
+"src": "art/road-plains-ground.webp?v=ed77480b",
 "w": 2319
 },
 "road-plains-mid": {
 "h": 312,
-"src": "art/road-plains-mid.webp",
+"src": "art/road-plains-mid.webp?v=2eb153f2",
 "w": 2319
 },
 "road-plains-sky": {
 "h": 1080,
-"src": "art/road-plains-sky.webp",
+"src": "art/road-plains-sky.webp?v=4df849ec",
 "w": 1920
 },
 "road-south-far": {
 "h": 385,
-"src": "art/road-south-far.webp",
+"src": "art/road-south-far.webp?v=a7d09eda",
 "w": 2319
 },
 "road-south-ground": {
 "h": 405,
 "roadBot": 0.78,
 "roadTop": 0.44,
-"src": "art/road-south-ground.webp",
+"src": "art/road-south-ground.webp?v=7d2b1f5f",
 "w": 2319
 },
 "road-south-mid": {
 "h": 561,
-"src": "art/road-south-mid.webp",
+"src": "art/road-south-mid.webp?v=ca4b728f",
 "w": 2319
 },
 "road-south-sky": {
 "h": 1080,
-"src": "art/road-south-sky.webp",
+"src": "art/road-south-sky.webp?v=e7b81a88",
 "w": 1920
 },
 "room-empty-apartment": {
 "h": 1080,
-"src": "art/room-empty-apartment.webp",
+"src": "art/room-empty-apartment.webp?v=4046fd35",
 "w": 1920
 },
 "room-empty-house": {
 "h": 1080,
-"src": "art/room-empty-house.webp",
+"src": "art/room-empty-house.webp?v=c3faba25",
 "w": 1920
 },
 "room-empty-loft": {
 "h": 1080,
-"src": "art/room-empty-loft.webp",
+"src": "art/room-empty-loft.webp?v=0279ade8",
 "w": 1920
 },
 "room-hang-bar": {
 "h": 1080,
-"src": "art/room-hang-bar.webp",
+"src": "art/room-hang-bar.webp?v=5c323d8d",
 "w": 1920
 },
 "room-home-brickport": {
 "h": 1080,
-"src": "art/room-home-brickport.webp",
+"src": "art/room-home-brickport.webp?v=f69d7ed4",
 "w": 1920
 },
 "room-home-capitolflats": {
 "h": 1080,
-"src": "art/room-home-capitolflats.webp",
+"src": "art/room-home-capitolflats.webp?v=3f38b78b",
 "w": 1920
 },
 "room-home-collegeville": {
 "h": 1080,
-"src": "art/room-home-collegeville.webp",
+"src": "art/room-home-collegeville.webp?v=fa80a63d",
 "w": 1920
 },
 "room-home-drizzleton": {
 "h": 1080,
-"src": "art/room-home-drizzleton.webp",
+"src": "art/room-home-drizzleton.webp?v=fa809526",
 "w": 1920
 },
 "room-home-drywells": {
 "h": 1080,
-"src": "art/room-home-drywells.webp",
+"src": "art/room-home-drywells.webp?v=6100d389",
 "w": 1920
 },
 "room-home-hometown": {
 "h": 1080,
-"src": "art/room-home-hometown.webp",
+"src": "art/room-home-hometown.webp?v=2f2cb256",
 "w": 1920
 },
 "room-home-lakeshore": {
 "h": 1080,
-"src": "art/room-home-lakeshore.webp",
+"src": "art/room-home-lakeshore.webp?v=025ca2ff",
 "w": 1920
 },
 "room-home-nowherejunction": {
 "h": 1080,
-"src": "art/room-home-nowherejunction.webp",
+"src": "art/room-home-nowherejunction.webp?v=37a7fe48",
 "w": 1920
 },
 "room-home-pinepeak": {
 "h": 1080,
-"src": "art/room-home-pinepeak.webp",
+"src": "art/room-home-pinepeak.webp?v=010d4bc5",
 "w": 1920
 },
 "room-home-rustwater": {
 "h": 1080,
-"src": "art/room-home-rustwater.webp",
+"src": "art/room-home-rustwater.webp?v=6d471780",
 "w": 1920
 },
 "room-home-saltair": {
 "h": 1080,
-"src": "art/room-home-saltair.webp",
+"src": "art/room-home-saltair.webp?v=d1ced609",
 "w": 1920
 },
 "room-home-startupbay": {
 "h": 1080,
-"src": "art/room-home-startupbay.webp",
+"src": "art/room-home-startupbay.webp?v=aac3f39b",
 "w": 1920
 },
 "room-home-sunsprawl": {
 "h": 1080,
-"src": "art/room-home-sunsprawl.webp",
+"src": "art/room-home-sunsprawl.webp?v=c62ee8a7",
 "w": 1920
 },
 "room-home-twangville": {
 "h": 1080,
-"src": "art/room-home-twangville.webp",
+"src": "art/room-home-twangville.webp?v=fc98731b",
 "w": 1920
 },
 "room-odd-brickport": {
 "h": 1080,
-"src": "art/room-odd-brickport.webp",
+"src": "art/room-odd-brickport.webp?v=99afc035",
 "w": 1920
 },
 "room-odd-capitolflats": {
 "h": 1080,
-"src": "art/room-odd-capitolflats.webp",
+"src": "art/room-odd-capitolflats.webp?v=97fd188e",
 "w": 1920
 },
 "room-odd-collegeville": {
 "h": 1080,
-"src": "art/room-odd-collegeville.webp",
+"src": "art/room-odd-collegeville.webp?v=82b3605f",
 "w": 1920
 },
 "room-odd-drizzleton": {
 "h": 1080,
-"src": "art/room-odd-drizzleton.webp",
+"src": "art/room-odd-drizzleton.webp?v=754b16f8",
 "w": 1920
 },
 "room-odd-drywells": {
 "h": 1080,
-"src": "art/room-odd-drywells.webp",
+"src": "art/room-odd-drywells.webp?v=f5c7b370",
 "w": 1920
 },
 "room-odd-hometown": {
 "h": 1080,
-"src": "art/room-odd-hometown.webp",
+"src": "art/room-odd-hometown.webp?v=80128aeb",
 "w": 1920
 },
 "room-odd-lakeshore": {
 "h": 1080,
-"src": "art/room-odd-lakeshore.webp",
+"src": "art/room-odd-lakeshore.webp?v=7f75f799",
 "w": 1920
 },
 "room-odd-nowherejunction": {
 "h": 1080,
-"src": "art/room-odd-nowherejunction.webp",
+"src": "art/room-odd-nowherejunction.webp?v=604ab023",
 "w": 1920
 },
 "room-odd-pinepeak": {
 "h": 1080,
-"src": "art/room-odd-pinepeak.webp",
+"src": "art/room-odd-pinepeak.webp?v=9f038c94",
 "w": 1920
 },
 "room-odd-rustwater": {
 "h": 1080,
-"src": "art/room-odd-rustwater.webp",
+"src": "art/room-odd-rustwater.webp?v=6c5009a1",
 "w": 1920
 },
 "room-odd-saltair": {
 "h": 1080,
-"src": "art/room-odd-saltair.webp",
+"src": "art/room-odd-saltair.webp?v=bdcaedb4",
 "w": 1920
 },
 "room-odd-startupbay": {
 "h": 1080,
-"src": "art/room-odd-startupbay.webp",
+"src": "art/room-odd-startupbay.webp?v=8ac77200",
 "w": 1920
 },
 "room-odd-sunsprawl": {
 "h": 1080,
-"src": "art/room-odd-sunsprawl.webp",
+"src": "art/room-odd-sunsprawl.webp?v=7cf0e035",
 "w": 1920
 },
 "room-odd-twangville": {
 "h": 1080,
-"src": "art/room-odd-twangville.webp",
+"src": "art/room-odd-twangville.webp?v=cdf27dbb",
 "w": 1920
 },
 "room-work-counter": {
 "h": 1080,
-"src": "art/room-work-counter.webp",
+"src": "art/room-work-counter.webp?v=2bdc6549",
 "w": 1920
 },
 "room-work-office": {
 "h": 1080,
-"src": "art/room-work-office.webp",
+"src": "art/room-work-office.webp?v=cf42be8b",
 "w": 1920
 },
 "sprite-cactus": {
 "h": 420,
-"src": "art/sprite-cactus.webp",
+"src": "art/sprite-cactus.webp?v=c88372ef",
 "w": 297
 },
 "sprite-dartboard": {
 "h": 700,
-"src": "art/sprite-dartboard.webp",
+"src": "art/sprite-dartboard.webp?v=f9acb461",
 "w": 700
 },
 "sprite-tincan": {
 "h": 420,
-"src": "art/sprite-tincan.webp",
+"src": "art/sprite-tincan.webp?v=a670c41a",
 "w": 259
 },
 "sprite-tumbleweed": {
 "h": 369,
-"src": "art/sprite-tumbleweed.webp",
+"src": "art/sprite-tumbleweed.webp?v=11820603",
 "w": 420
 },
 "stereo": {
 "h": 251,
-"src": "art/stereo.webp",
+"src": "art/stereo.webp?v=e62bbd33",
 "w": 800
 },
 "stereo-mini": {
 "h": 259,
-"src": "art/stereo-mini.webp",
+"src": "art/stereo-mini.webp?v=989c6f97",
 "w": 800
 },
 "stop-avocado": {
 "h": 1080,
-"src": "art/stop-avocado.webp",
+"src": "art/stop-avocado.webp?v=b63c37ea",
 "w": 1920
 },
 "stop-barnwedding": {
 "h": 1080,
-"src": "art/stop-barnwedding.webp",
+"src": "art/stop-barnwedding.webp?v=c9b0ae72",
 "w": 1920
 },
 "stop-cornmaze": {
 "h": 1080,
-"src": "art/stop-cornmaze.webp",
+"src": "art/stop-cornmaze.webp?v=5498ca30",
 "w": 1920
 },
 "stop-couch": {
 "h": 1080,
-"src": "art/stop-couch.webp",
+"src": "art/stop-couch.webp?v=bfdc2633",
 "w": 1920
 },
 "stop-diner": {
 "h": 1080,
-"src": "art/stop-diner.webp",
+"src": "art/stop-diner.webp?v=7c1055f6",
 "w": 1920
 },
 "stop-lookout": {
 "h": 1080,
-"src": "art/stop-lookout.webp",
+"src": "art/stop-lookout.webp?v=c968b151",
 "w": 1920
 },
 "stop-motel": {
 "h": 1080,
-"src": "art/stop-motel.webp",
+"src": "art/stop-motel.webp?v=45b39d9a",
 "w": 1920
 },
 "stop-outlet": {
 "h": 1080,
-"src": "art/stop-outlet.webp",
+"src": "art/stop-outlet.webp?v=ac14d5e1",
 "w": 1920
 },
 "stop-truckstop": {
 "h": 1080,
-"src": "art/stop-truckstop.webp",
+"src": "art/stop-truckstop.webp?v=3e541b3d",
 "w": 1920
 },
 "stop-yardsale": {
 "h": 1080,
-"src": "art/stop-yardsale.webp",
+"src": "art/stop-yardsale.webp?v=eb6e92f4",
 "w": 1920
 },
 "street-brickport": {
 "h": 1080,
-"src": "art/street-brickport.webp",
+"src": "art/street-brickport.webp?v=a0b45067",
 "w": 1920
 },
 "street-brickport-fall": {
 "h": 1080,
-"src": "art/street-brickport-fall.webp",
+"src": "art/street-brickport-fall.webp?v=83423133",
 "w": 1920
 },
 "street-brickport-spring": {
 "h": 1080,
-"src": "art/street-brickport-spring.webp",
+"src": "art/street-brickport-spring.webp?v=413800fc",
 "w": 1920
 },
 "street-brickport-summer": {
 "h": 1080,
-"src": "art/street-brickport-summer.webp",
+"src": "art/street-brickport-summer.webp?v=4d8ed3ed",
 "w": 1920
 },
 "street-brickport-winter": {
 "h": 1080,
-"src": "art/street-brickport-winter.webp",
+"src": "art/street-brickport-winter.webp?v=57b07d18",
 "w": 1920
 },
 "street-capitolflats": {
 "h": 1080,
-"src": "art/street-capitolflats.webp",
+"src": "art/street-capitolflats.webp?v=de9335c3",
 "w": 1920
 },
 "street-capitolflats-fall": {
 "h": 1080,
-"src": "art/street-capitolflats-fall.webp",
+"src": "art/street-capitolflats-fall.webp?v=52765eb3",
 "w": 1920
 },
 "street-capitolflats-summer": {
 "h": 1080,
-"src": "art/street-capitolflats-summer.webp",
+"src": "art/street-capitolflats-summer.webp?v=bc20b138",
 "w": 1920
 },
 "street-capitolflats-winter": {
 "h": 1080,
-"src": "art/street-capitolflats-winter.webp",
+"src": "art/street-capitolflats-winter.webp?v=c5d607fe",
 "w": 1920
 },
 "street-collegeville": {
 "h": 1080,
-"src": "art/street-collegeville.webp",
+"src": "art/street-collegeville.webp?v=419e741f",
 "w": 1920
 },
 "street-collegeville-fall": {
 "h": 1080,
-"src": "art/street-collegeville-fall.webp",
+"src": "art/street-collegeville-fall.webp?v=4c4f0cdb",
 "w": 1920
 },
 "street-collegeville-spring": {
 "h": 1080,
-"src": "art/street-collegeville-spring.webp",
+"src": "art/street-collegeville-spring.webp?v=7c568832",
 "w": 1920
 },
 "street-collegeville-summer": {
 "h": 1080,
-"src": "art/street-collegeville-summer.webp",
+"src": "art/street-collegeville-summer.webp?v=c9ff60da",
 "w": 1920
 },
 "street-collegeville-winter": {
 "h": 1080,
-"src": "art/street-collegeville-winter.webp",
+"src": "art/street-collegeville-winter.webp?v=f8a082e6",
 "w": 1920
 },
 "street-drizzleton": {
 "h": 1080,
-"src": "art/street-drizzleton.webp",
+"src": "art/street-drizzleton.webp?v=0b6d3872",
 "w": 1920
 },
 "street-drizzleton-fall": {
 "h": 1080,
-"src": "art/street-drizzleton-fall.webp",
+"src": "art/street-drizzleton-fall.webp?v=d3c6974d",
 "w": 1920
 },
 "street-drizzleton-summer": {
 "h": 1080,
-"src": "art/street-drizzleton-summer.webp",
+"src": "art/street-drizzleton-summer.webp?v=d773eba3",
 "w": 1920
 },
 "street-drizzleton-winter": {
 "h": 1080,
-"src": "art/street-drizzleton-winter.webp",
+"src": "art/street-drizzleton-winter.webp?v=3be88ade",
 "w": 1920
 },
 "street-drywells": {
 "h": 1080,
-"src": "art/street-drywells.webp",
+"src": "art/street-drywells.webp?v=92109ce4",
 "w": 1920
 },
 "street-drywells-fall": {
 "h": 1080,
-"src": "art/street-drywells-fall.webp",
+"src": "art/street-drywells-fall.webp?v=016cddc5",
 "w": 1920
 },
 "street-drywells-spring": {
 "h": 1080,
-"src": "art/street-drywells-spring.webp",
+"src": "art/street-drywells-spring.webp?v=002f8c93",
 "w": 1920
 },
 "street-drywells-summer": {
 "h": 1080,
-"src": "art/street-drywells-summer.webp",
+"src": "art/street-drywells-summer.webp?v=1a29a2df",
 "w": 1920
 },
 "street-drywells-winter": {
 "h": 1080,
-"src": "art/street-drywells-winter.webp",
+"src": "art/street-drywells-winter.webp?v=32bf14a5",
 "w": 1920
 },
 "street-hometown": {
 "h": 1080,
-"src": "art/street-hometown.webp",
+"src": "art/street-hometown.webp?v=60b708f2",
 "w": 1920
 },
 "street-hometown-fall": {
 "h": 1080,
-"src": "art/street-hometown-fall.webp",
+"src": "art/street-hometown-fall.webp?v=b79577ec",
 "w": 1920
 },
 "street-hometown-spring": {
 "h": 1080,
-"src": "art/street-hometown-spring.webp",
+"src": "art/street-hometown-spring.webp?v=88ff2ba9",
 "w": 1920
 },
 "street-hometown-summer": {
 "h": 1080,
-"src": "art/street-hometown-summer.webp",
+"src": "art/street-hometown-summer.webp?v=9af9356d",
 "w": 1920
 },
 "street-hometown-winter": {
 "h": 1080,
-"src": "art/street-hometown-winter.webp",
+"src": "art/street-hometown-winter.webp?v=32c72f74",
 "w": 1920
 },
 "street-lakeshore": {
 "h": 1080,
-"src": "art/street-lakeshore.webp",
+"src": "art/street-lakeshore.webp?v=dbd7715e",
 "w": 1920
 },
 "street-lakeshore-fall": {
 "h": 1080,
-"src": "art/street-lakeshore-fall.webp",
+"src": "art/street-lakeshore-fall.webp?v=9df25447",
 "w": 1920
 },
 "street-lakeshore-summer": {
 "h": 1080,
-"src": "art/street-lakeshore-summer.webp",
+"src": "art/street-lakeshore-summer.webp?v=41188618",
 "w": 1920
 },
 "street-lakeshore-winter": {
 "h": 1080,
-"src": "art/street-lakeshore-winter.webp",
+"src": "art/street-lakeshore-winter.webp?v=c4a848e8",
 "w": 1920
 },
 "street-nowherejunction": {
 "h": 1080,
-"src": "art/street-nowherejunction.webp",
+"src": "art/street-nowherejunction.webp?v=ab7270ef",
 "w": 1920
 },
 "street-nowherejunction-fall": {
 "h": 1080,
-"src": "art/street-nowherejunction-fall.webp",
+"src": "art/street-nowherejunction-fall.webp?v=660caea3",
 "w": 1920
 },
 "street-nowherejunction-summer": {
 "h": 1080,
-"src": "art/street-nowherejunction-summer.webp",
+"src": "art/street-nowherejunction-summer.webp?v=21ebf619",
 "w": 1920
 },
 "street-nowherejunction-winter": {
 "h": 1080,
-"src": "art/street-nowherejunction-winter.webp",
+"src": "art/street-nowherejunction-winter.webp?v=99a4f040",
 "w": 1920
 },
 "street-pinepeak": {
 "h": 1080,
-"src": "art/street-pinepeak.webp",
+"src": "art/street-pinepeak.webp?v=3872991c",
 "w": 1920
 },
 "street-pinepeak-fall": {
 "h": 1080,
-"src": "art/street-pinepeak-fall.webp",
+"src": "art/street-pinepeak-fall.webp?v=6f7a5f2a",
 "w": 1920
 },
 "street-pinepeak-summer": {
 "h": 1080,
-"src": "art/street-pinepeak-summer.webp",
+"src": "art/street-pinepeak-summer.webp?v=0cb593aa",
 "w": 1920
 },
 "street-pinepeak-winter": {
 "h": 1080,
-"src": "art/street-pinepeak-winter.webp",
+"src": "art/street-pinepeak-winter.webp?v=5d98b0c1",
 "w": 1920
 },
 "street-rustwater": {
 "h": 1080,
-"src": "art/street-rustwater.webp",
+"src": "art/street-rustwater.webp?v=6b9afe94",
 "w": 1920
 },
 "street-rustwater-fall": {
 "h": 1080,
-"src": "art/street-rustwater-fall.webp",
+"src": "art/street-rustwater-fall.webp?v=74ade97b",
 "w": 1920
 },
 "street-rustwater-spring": {
 "h": 1080,
-"src": "art/street-rustwater-spring.webp",
+"src": "art/street-rustwater-spring.webp?v=17bf96d5",
 "w": 1920
 },
 "street-rustwater-summer": {
 "h": 1080,
-"src": "art/street-rustwater-summer.webp",
+"src": "art/street-rustwater-summer.webp?v=fc0cc279",
 "w": 1920
 },
 "street-rustwater-winter": {
 "h": 1080,
-"src": "art/street-rustwater-winter.webp",
+"src": "art/street-rustwater-winter.webp?v=13485a5d",
 "w": 1920
 },
 "street-saltair": {
 "h": 1080,
-"src": "art/street-saltair.webp",
+"src": "art/street-saltair.webp?v=221d6ff6",
 "w": 1920
 },
 "street-saltair-fall": {
 "h": 1080,
-"src": "art/street-saltair-fall.webp",
+"src": "art/street-saltair-fall.webp?v=48b592c5",
 "w": 1920
 },
 "street-saltair-summer": {
 "h": 1080,
-"src": "art/street-saltair-summer.webp",
+"src": "art/street-saltair-summer.webp?v=18515ae1",
 "w": 1920
 },
 "street-saltair-winter": {
 "h": 1080,
-"src": "art/street-saltair-winter.webp",
+"src": "art/street-saltair-winter.webp?v=2c920273",
 "w": 1920
 },
 "street-startupbay": {
 "h": 1080,
-"src": "art/street-startupbay.webp",
+"src": "art/street-startupbay.webp?v=275487a7",
 "w": 1920
 },
 "street-startupbay-fall": {
 "h": 1080,
-"src": "art/street-startupbay-fall.webp",
+"src": "art/street-startupbay-fall.webp?v=e93a5894",
 "w": 1920
 },
 "street-startupbay-summer": {
 "h": 1080,
-"src": "art/street-startupbay-summer.webp",
+"src": "art/street-startupbay-summer.webp?v=1cc5b487",
 "w": 1920
 },
 "street-startupbay-winter": {
 "h": 1080,
-"src": "art/street-startupbay-winter.webp",
+"src": "art/street-startupbay-winter.webp?v=d0ee9b27",
 "w": 1920
 },
 "street-sunsprawl": {
 "h": 1080,
-"src": "art/street-sunsprawl.webp",
+"src": "art/street-sunsprawl.webp?v=d8d03645",
 "w": 1920
 },
 "street-sunsprawl-fall": {
 "h": 1080,
-"src": "art/street-sunsprawl-fall.webp",
+"src": "art/street-sunsprawl-fall.webp?v=e2e82c98",
 "w": 1920
 },
 "street-sunsprawl-spring": {
 "h": 1080,
-"src": "art/street-sunsprawl-spring.webp",
+"src": "art/street-sunsprawl-spring.webp?v=604c4643",
 "w": 1920
 },
 "street-sunsprawl-summer": {
 "h": 1080,
-"src": "art/street-sunsprawl-summer.webp",
+"src": "art/street-sunsprawl-summer.webp?v=7fba0785",
 "w": 1920
 },
 "street-sunsprawl-winter": {
 "h": 1080,
-"src": "art/street-sunsprawl-winter.webp",
+"src": "art/street-sunsprawl-winter.webp?v=6c5cf006",
 "w": 1920
 },
 "street-twangville": {
 "h": 1080,
-"src": "art/street-twangville.webp",
+"src": "art/street-twangville.webp?v=7823871a",
 "w": 1920
 },
 "street-twangville-fall": {
 "h": 1080,
-"src": "art/street-twangville-fall.webp",
+"src": "art/street-twangville-fall.webp?v=f5935c61",
 "w": 1920
 },
 "street-twangville-spring": {
 "h": 1080,
-"src": "art/street-twangville-spring.webp",
+"src": "art/street-twangville-spring.webp?v=ec5f5f48",
 "w": 1920
 },
 "street-twangville-summer": {
 "h": 1080,
-"src": "art/street-twangville-summer.webp",
+"src": "art/street-twangville-summer.webp?v=6a4baba4",
 "w": 1920
 },
 "street-twangville-winter": {
 "h": 1080,
-"src": "art/street-twangville-winter.webp",
+"src": "art/street-twangville-winter.webp?v=a9d89fdb",
 "w": 1920
 },
 "title": {
 "h": 1080,
-"src": "art/title.webp",
+"src": "art/title.webp?v=23943adf",
 "w": 1920
 },
 "topcar-1": {
 "h": 211,
-"src": "art/topcar-1.webp",
+"src": "art/topcar-1.webp?v=c589866d",
 "w": 420
 },
 "topcar-2": {
 "h": 215,
-"src": "art/topcar-2.webp",
+"src": "art/topcar-2.webp?v=ae37ac25",
 "w": 420
 },
 "topcar-3": {
 "h": 187,
-"src": "art/topcar-3.webp",
+"src": "art/topcar-3.webp?v=e1085b24",
 "w": 420
 },
 "topcar-4": {
 "h": 180,
-"src": "art/topcar-4.webp",
+"src": "art/topcar-4.webp?v=92313891",
 "w": 420
 },
 "topcouch": {
 "h": 196,
-"src": "art/topcouch.webp",
+"src": "art/topcouch.webp?v=14aada3c",
 "w": 640
 },
 "toplong-1": {
 "h": 227,
-"src": "art/toplong-1.webp",
+"src": "art/toplong-1.webp?v=a002d916",
 "w": 560
 },
 "toplong-2": {
 "h": 248,
-"src": "art/toplong-2.webp",
+"src": "art/toplong-2.webp?v=63c543bf",
 "w": 560
 },
 "topme-hatch": {
 "h": 215,
-"src": "art/topme-hatch.webp",
+"src": "art/topme-hatch.webp?v=2c077179",
 "w": 420
 },
 "topme-van": {
 "h": 185,
-"src": "art/topme-van.webp",
+"src": "art/topme-van.webp?v=73a40675",
 "w": 420
 },
 "toptruck": {
 "h": 221,
-"src": "art/toptruck.webp",
+"src": "art/toptruck.webp?v=8b10cda3",
 "w": 560
 }
 };

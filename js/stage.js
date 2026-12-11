@@ -851,18 +851,19 @@
       cx.restore();
     }
   }
-  // Fetch every picture in the background, a few at a time, so later scenes are usually ready on arrival.
-  function preloadAll(first) {
-    var keys = Object.keys(MT.ART || {}), order = (first || []).concat(keys.filter(function (k) { return (first || []).indexOf(k) < 0; }));
-    var at = 0, busy = 0;
-    function next() {
-      while (busy < 4 && at < order.length) {
-        var k = order[at++]; img(k); var e = imgs[k]; if (!e || e._ok || e._bad) continue;
-        busy++;
-        (function (e) { var done = function () { busy--; next(); }; e.addEventListener("load", done); e.addEventListener("error", done); })(e);
-      }
+  // Fetch pictures in the background, a few at a time, so the next scenes are usually ready on arrival.
+  // Only what this part of the life needs is asked for (game.js wantArt), not the whole game: about 34 MB in all.
+  var queue = [], queued = {}, busy = 0;
+  function want(keys) {
+    keys.forEach(function (k) { if (MT.ART && MT.ART[k] && !queued[k]) { queued[k] = 1; queue.push(k); } });
+    pump();
+  }
+  function pump() {
+    while (busy < 4 && queue.length) {
+      var k = queue.shift(); img(k); var e = imgs[k]; if (!e || e._ok || e._bad) continue;
+      busy++;
+      (function (e) { var done = function () { busy--; pump(); }; e.addEventListener("load", done); e.addEventListener("error", done); })(e);
     }
-    next();
   }
 
   function toScene(px, py) { return { x: (px - view.x) / view.s, y: (py - view.y) / view.s }; }
@@ -886,7 +887,7 @@
     cast: function (o) { for (var k in o) cast[k] = o[k]; },
     floors: FLOORS,
     get scene() { return scene; },
-    frame: frame, hit: hit, toScene: toScene, img: img, preload: preload, preloadAll: preloadAll,
+    frame: frame, hit: hit, toScene: toScene, img: img, preload: preload, want: want,
     get loading() { return curtain > 0; },
     helpers: { label: label, tag: tag, cardboard: cardboard, puppet: puppet, item: item, car: car, selBox: selBox, drawImg: drawImg, plant: plant, critter: critter },
     setHots: function (h) { hots = h; },

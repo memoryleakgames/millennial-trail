@@ -27,3 +27,15 @@ then open http://localhost:8000/. Opening `index.html` from disk also works.
 
 Saves: `ml.mt.save` (+ `.bak`), save codes start `MLMT1-`.
 Testing tip: in the console, `MT.timeScale = 10` speeds up drives; `MT.debug.set("burnout", 95)` tests the burnout ending.
+
+## Tools (run from this folder, with Node)
+- `node tools/check.js`: checks every event, ending, item and drive line (unknown names, flags nothing sets,
+  real brand names, British spellings, missing art, leanings that turn up too rarely). Run it after any writing.
+- `node tools/sim.js [lives]`: plays thousands of lives with the game's own rules (`js/rules.js`) for eight player
+  types and reports how often each ending comes up, money, sanity and burnout. `--brief` for one line per type,
+  `--set NAME=value` to try a rules number (for example `--set GRIND=4`) without changing the game.
+- `node tools/script.js`: writes `.playtest/script.html`, every line players can read, for review.
+- The balance numbers live at the top of `js/rules.js`. Change rules there, never in `game.js`, so the simulator
+  stays honest.
+- `sw.js` caches pictures for offline play. `tools/art.py` stamps each picture's address with a fingerprint, so
+  changed art is fetched again.

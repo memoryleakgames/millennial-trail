@@ -424,7 +424,7 @@
       say: "Your boss signs every expense report without reading it. Every single one.",
       c: [["Expense your groceries", { money: 400, flag: "expensed", lean: "scheme" }, "Business lunch: cereal. Business dinner: also cereal."],
           ["Keep it honest", { sanity: 2, lean: "career" }, "You file one $4 parking receipt. Accounting sends a thank-you GIF."]] },
-    { id: "sx_expense2", at: "work", need: "flag:expensed", who: "boss",
+    { id: "sx_expense2", at: "life", need: "flag:expensed", who: "boss",
       say: "Accounting found the groceries. Specifically, the cereal. Specifically, nine boxes.",
       c: [["Blame 'a system glitch'", { burnout: 9, lean: "scheme" }, "There was no glitch. There's a new form now. You fill it out weekly."],
           ["Pay it back", { money: -450, sanity: 3, lean: "career" }, "Your boss respects it. Slightly. Silently."]] },
@@ -470,12 +470,12 @@
   // Leanings (owner, Dec 10): every choice can quietly lean you toward career, people, creative, roots (staying put,
   // community) or schemes. Your strongest leaning picks a different ending. One tag per choice, in choice order.
   var LEANS = {
-    ht_room: [null, "roots"], ht_job: ["career"], ht_bar: ["people"], ht_mall: [null, "roots"], ht_reunion: ["people"],
+    ht_room: [null, "roots"], ht_job: ["career", "roots"], ht_bar: ["people"], ht_mall: ["scheme", "roots"], ht_reunion: ["people"],
     cv_grad: [null, "career"], cv_trivia: ["people", "people"], cv_roomie: ["people"],
     bp_job: ["career"], bp_rooftop: ["people"],
     rw_startup: ["scheme"], rw_kiln: ["creative"], rw_band: ["creative"],
     tv_bach: ["people"], tv_chicken: ["career"], tv_pedal: ["people"], tv_openmic: ["creative"],
-    ss_hoa: [null, "roots"], ss_commute: ["career"], ss_lawn: ["roots"],
+    ss_hoa: [null, "roots"], ss_commute: ["career", "roots"], ss_lawn: ["roots"],
     dw_trailer: ["roots"], dw_crystal: ["scheme"],
     cf_balcony: [null, "roots"], cf_badge: ["scheme"], cf_happyhour: ["career", "people"],
     sa_shop: ["roots", "career"], sa_party: ["people", "roots"],
@@ -485,7 +485,11 @@
     sb_cottage: [null, "people"], sb_options: ["scheme"], sb_robots: [null, "creative"],
     nj_house: ["roots"], nj_grain: ["roots", "career"], nj_lunch: ["roots"], nj_ghost: ["scheme"],
     burn_checkin: [null, "career"], hg_check: [null, "people"], lf_rent: [null, "people"], lf_layoff: [null, "creative"],
-    lf_wedding: ["people"], lf_groupchat: ["people"], lf_meet: ["people"], lf_burnout: [null, "career"],
+    // Added Dec 10 after the first simulator run, so career, creative, roots and schemes come up about as often.
+    cv_lease: [null, "scheme"], cv_couchbar: ["roots"], bp_brunch: [null, "roots"], rw_loft: ["creative"],
+    dw_remote: ["roots", "career"], cf_lanyards: ["career"], sa_stilts: [null, "roots"], dz_damp: [null, "roots"],
+    dz_coffee: [null, "roots"], sb_kombucha: ["scheme"], lf_plant: ["roots"], st_yardsale: [null, "scheme"],
+    st_lookout: ["creative", "career"], st_diner: ["roots"], st_avocado: [null, "creative"],     lf_wedding: ["people"], lf_groupchat: ["people"], lf_meet: ["people"], lf_burnout: [null, "career"],
     rd_chat: ["people"], st_couch: ["people"], st_barn: ["people"], kids_q: ["people"]
   };
   MT.EVENTS.forEach(function (e) { (LEANS[e.id] || []).forEach(function (l, i) { if (l && e.c[i] && !e.c[i][1].lean) e.c[i][1].lean = l; }); });

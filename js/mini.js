@@ -170,18 +170,26 @@
   // Park the truck: the lot (the photo is flipped so its driveway is on the right, halfway up).
   // Lot 1 is a straight run; lot 2 puts a row of cars in the way; lot 3 also squeezes the driveway's mouth.
   var LOT = { x0: 232, x1: 1536, y0: 54, y1: 907, dwy0: 330, dwy1: 512, dwx1: 1800 };
-  var PARK = makeDrive({
+  // What you park depends on how you moved: the rental truck, the friend's van, or your own hatchback
+  // (also what you drive when the pods carry your stuff).
+  var PARKED = {
+    truck: { key: "toptruck", size: [300, 136], name: "the rental truck", bill: "The rental place will charge" },
+    van: { key: "topme-van", size: [250, 112], name: "the van", bill: "Your friend will want" },
+    hatch: { key: "topme-hatch", size: [200, 100], name: "your car", bill: "Touching up the paint will cost" }
+  };
+  function parked() { var v = PARKED[ctx.run.vehicle] || PARKED.hatch; return MT.ART && !MT.ART[v.key] ? PARKED.truck : v; }
+  var PARKDEF = {
     kind: "park", bg: "mini-lot", flipBg: true, key: "toptruck", size: [300, 136], model: "car", speed: 300,
     bumpWord: "CRUNCH", bumpLabel: "Bumps", hud: [420, 140],
-    level: function () { return ctx.run.flags.parks = (ctx.run.flags.parks || 0) + 1; },
-    title: function (c) { return "Park the truck · lot " + Math.min(3, c.lvl); },
-    text: function (c) { return "Get the rental truck into the driveway on the right. Back it in to impress the neighbors. Drive with the arrows or WASD, a controller's stick, or put a thumb down anywhere on the lot and drag. Bumps: " + c.bumps + "."; },
+    level: function () { var v = parked(); PARKDEF.key = v.key; PARKDEF.size = v.size; return ctx.run.flags.parks = (ctx.run.flags.parks || 0) + 1; },
+    title: function (c) { return "Park " + (ctx.run.vehicle === "truck" ? "the truck" : ctx.run.vehicle === "van" ? "the van" : "the car") + " · lot " + Math.min(3, c.lvl); },
+    text: function (c) { return "Get " + parked().name + " into the driveway on the right. Back it in to impress the neighbors. Drive with the arrows or WASD, a controller's stick, or put a thumb down anywhere on the lot and drag. Bumps: " + c.bumps + "."; },
     skip: ["Get a neighbor to do it", { fx: { money: -40 }, text: "A neighbor named Lou parked it in one go. He accepted $40 and your eternal respect." }],
     doneWord: function (c) { return angDiff(c.ang, Math.PI) < 0.3 ? "BACKED IN!" : "PARKED!"; },
     finish: function (c) {
       var back = angDiff(c.ang, Math.PI) < 0.3, n = c.bumps;
       end({ fx: { money: -20 * n, sanity: n === 0 ? (back ? 7 : 5) : n <= 2 ? 3 : 1 },
-        text: (back ? "Backed in like a pro" : "Nose-first, but parked") + (n ? ", with " + n + " bump" + (n > 1 ? "s" : "") + ". The rental place will charge $" + 20 * n + "." : ", not a scratch.") + (back && !n ? " The whole street saw." : "") });
+        text: (back ? "Backed in like a pro" : "Nose-first, but parked") + (n ? ", with " + n + " bump" + (n > 1 ? "s" : "") + ". " + parked().bill + " $" + 20 * n + "." : ", not a scratch.") + (back && !n ? " The whole street saw." : "") });
     },
     layout: function (lvl) {
       var cars = [], keys = ["topcar-1", "topcar-2", "topcar-3", "topcar-4", "toplong-1", "toplong-2"], k = 0;
@@ -201,7 +209,8 @@
       return { start: [420, lvl >= 2 ? 600 : 420, 0], cars: cars, walls: walls,
         target: { x: 1660, y: (LOT.dwy0 + LOT.dwy1) / 2, w: 200, h: 120, angs: [Math.PI, 0], label: "Driveway" } };
     }
-  });
+  };
+  var PARK = makeDrive(PARKDEF);
 
   // The couch: two movers shuffle it through the apartment, seen from above with the roof off.
   // Walls are measured from the floor-plan art (1920x1080 scene). The doorway into the living room is the gap.

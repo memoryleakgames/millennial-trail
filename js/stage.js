@@ -251,9 +251,29 @@
     });
   };
 
+  // A city street in its season (spring, summer, fall), if that art is there.
+  function streetKey() {
+    var k = "street-" + scene.city + (scene.season ? "-" + scene.season : "");
+    return (MT.ART || {})[k] ? k : "street-" + scene.city;
+  }
+  // Petals in spring and leaves in fall drift across the street. Still with reduced motion.
+  function drift(kind) {
+    var cols = kind === "spring" ? ["#F6D6E0", "#FBEFF2", "#EDB8C8"] : ["#D8692A", "#E59A2E", "#B8452A", "#C98A2B"];
+    var n = kind === "spring" ? 26 : 20, tt = reduced() ? 0 : t;
+    cx.save();
+    for (var i = 0; i < n; i++) {
+      var sp = 40 + (i * 37) % 50, x = ((i * 397 + tt * (60 + (i * 13) % 50)) % (W + 200)) - 100;
+      var y = ((i * 211 + tt * sp) % (H + 100)) - 50, a = tt * (1 + (i % 3)) + i;
+      x += Math.sin(tt * 1.3 + i) * 30;
+      cx.save(); cx.translate(x, y); cx.rotate(a); cx.fillStyle = cols[i % cols.length];
+      cx.beginPath(); if (kind === "spring") cx.ellipse(0, 0, 7, 4.5, 0, 0, 7); else cx.ellipse(0, 0, 11, 6, 0, 0, 7);
+      cx.fill(); cx.restore();
+    }
+    cx.restore();
+  }
   draw.street = function () {
     var c = MT.CITIES[scene.city];
-    backdrop("street-" + scene.city, function () {
+    backdrop(streetKey(), function () {
       cx.fillStyle = "#E9D3A8"; cx.fillRect(0, 0, W, H);
       cx.fillStyle = "#7A7A7A"; cx.fillRect(0, 900, W, 180);
       var colors = ["#D9B98A", "#B9C9A8", "#C9A0A0", "#A8B9D0"];
@@ -273,6 +293,7 @@
       tag(names[d], r.x + r.w / 2, 210 + (d % 2) * 0, 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
     }
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
+    if (scene.season === "spring" || scene.season === "fall") drift(scene.season);
   };
 
   draw.room = function () {
@@ -486,8 +507,8 @@
   // The blank face of each sign art, as fractions of the picture (measured from the art).
   var FACE_WOOD = { x: 0.13, y: 0.09, w: 0.73, h: 0.43 }, FACE_GREEN = { x: 0.05, y: 0.075, w: 0.9, h: 0.41 };
   var SIGNS = {
-    wood: { key: "mark-sign-wood", face: FACE_WOOD, ink: "#4A2A14", font: '"Caveat Brush", Rubik, cursive', alpha: 0.86 },
-    green: { key: "mark-sign-green", face: FACE_GREEN, ink: "#F4F1E8", font: "800 {s}px Overpass, Rubik, sans-serif", alpha: 0.92 }
+    wood: { key: "mark-sign-wood", face: FACE_WOOD, ink: "#5A3418", font: '"Caveat Brush", Rubik, cursive', alpha: 0.9 },
+    green: { key: "mark-sign-green", face: FACE_GREEN, ink: "#EEEADC", font: "800 {s}px Overpass, Rubik, sans-serif", alpha: 0.94 }
   };
   // Where the sign stops (the middle of the open view, leaving room for the car's front half), where it is
   // now (scene.signX: how far it still has to roll), and where the car is.
@@ -506,13 +527,27 @@
     var w = SIGN_HALF * 2, h = a ? w * a.h / a.w : w * 0.7, l = x - w / 2, top = verge + 14 - h;
     if (!drawImg(kind.key, l, top, w, h)) { cx.fillStyle = sign.town ? "#1F6B3A" : "#E8DCC0"; cx.fillRect(l, top, w, h * 0.55); }
     var f = kind.face, fx = l + w * f.x, fy = top + h * f.y, fw = w * f.w, fh = h * f.h;
-    cx.save(); cx.globalAlpha = kind.alpha; cx.fillStyle = kind.ink; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.save(); cx.textAlign = "center"; cx.textBaseline = "middle";
+    // Lettering that belongs to the sign: on wood it is paint soaked into the board (multiplied, so the grain
+    // and scuffs show through, with a slightly uneven second stroke); on the highway sign it is raised
+    // reflective lettering with a hairline shadow, tinted to the scene's light.
+    function put(text, tx, ty) {
+      if (sign.town) {
+        cx.globalAlpha = 0.3; cx.fillStyle = "#06180C"; cx.fillText(text, tx + 1, ty + 2.5);
+        cx.globalAlpha = kind.alpha; cx.fillStyle = kind.ink; cx.fillText(text, tx, ty);
+      } else {
+        cx.globalCompositeOperation = "multiply";
+        cx.globalAlpha = 0.9; cx.fillStyle = kind.ink; cx.fillText(text, tx, ty);
+        cx.globalAlpha = 0.22; cx.fillText(text, tx + 1.2, ty + 0.8);
+        cx.globalCompositeOperation = "source-over";
+      }
+    }
     var font = function (px) { return kind.font.indexOf("{s}") >= 0 ? kind.font.replace("{s}", px) : px + "px " + kind.font; };
     if (sign.town) {
       var big = 64; cx.font = font(big); while (big > 30 && cx.measureText(sign.town.toUpperCase()).width > fw * 0.92) { big -= 2; cx.font = font(big); }
-      cx.font = font(Math.round(big * 0.45)); cx.fillText("WELCOME TO", fx + fw / 2, fy + fh * 0.2);
-      cx.font = font(big); cx.fillText(sign.town.toUpperCase(), fx + fw / 2, fy + fh * 0.52);
-      cx.font = font(Math.round(big * 0.42)); cx.fillText("POP. " + sign.pop, fx + fw / 2, fy + fh * 0.83);
+      cx.font = font(Math.round(big * 0.45)); put("WELCOME TO", fx + fw / 2, fy + fh * 0.2);
+      cx.font = font(big); put(sign.town.toUpperCase(), fx + fw / 2, fy + fh * 0.52);
+      cx.font = font(Math.round(big * 0.42)); put("POP. " + sign.pop, fx + fw / 2, fy + fh * 0.83);
     } else {
       // Wrap to at most three lines and shrink until it fits the board.
       // Two even lines if it fits big enough, else three; shrink until it fits the board.
@@ -531,7 +566,7 @@
         if (fits(lines, size)) break search;
       }
       var lh = size * 1.05, y0 = fy + fh / 2 - (lines.length - 1) * lh / 2;
-      lines.forEach(function (ln, n) { cx.fillText(ln, fx + fw / 2, y0 + n * lh); });
+      lines.forEach(function (ln, n) { put(ln, fx + fw / 2, y0 + n * lh); });
     }
     cx.restore();
   }
@@ -683,7 +718,7 @@
     }
     // A street with room above it: carry its own sky up to the top edge, as a mirror image of the top of the
     // sky, so it joins without a seam.
-    var sky = scene.type === "street" && view.y > 1 && img("street-" + scene.city);
+    var sky = scene.type === "street" && view.y > 1 && img(streetKey());
     if (sky) {
       var iw = sky.naturalWidth || sky.width, ih = sky.naturalHeight || sky.height, gapSrc = Math.min(ih * 0.3, (view.y + 2) / view.s * ih / H);
       cx.save(); cx.imageSmoothingEnabled = true; cx.translate(0, view.y + 1); cx.scale(1, -1);

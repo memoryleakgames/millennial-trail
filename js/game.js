@@ -526,7 +526,7 @@
     var r = run(); r.phase = "live"; save(); hud();
     if (r.season >= 3) return moveReason();
     var c = MT.CITIES[r.city];
-    var sc = MT.stage.set({ type: "street", city: r.city, sel: 0, focus: 0.15, done: r.done });
+    var sc = MT.stage.set({ type: "street", city: r.city, season: SEASONS[r.season].toLowerCase(), sel: 0, focus: 0.15, done: r.done });
     var names = MT.doorNames(r.city), ats = ["home", "work", "hang", "odd"];
     var subs = ["Where your stuff lives", r.chapter === 1 ? "A job, technically" : "Pays the rent, mostly", "Friends, drinks, vibes", "Only in " + c.name];
     MT.stage.setHots([]);
@@ -771,7 +771,7 @@
       actions: [{ label: "Continue", go: true, def: true, onClick: function () { minis(); } }] });
     function minis() {
       var list = [];
-      if (r.vehicle === "truck" && !t.parked) list.push("park");
+      if (!t.parked) list.push("park");   // every vehicle has to be parked at the new place
       if (r.stuff.indexOf("couch") >= 0 && !t.couched && /brickport|twangville|collegeville/.test(to)) list.push("couch");
       if (!list.length) return chapterEnd();
       var kind = list[0];

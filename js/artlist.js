@@ -1285,9 +1285,39 @@ MT.ART = {
 "src": "art/street-brickport.webp",
 "w": 1920
 },
+"street-brickport-fall": {
+"h": 1080,
+"src": "art/street-brickport-fall.webp",
+"w": 1920
+},
+"street-brickport-spring": {
+"h": 1080,
+"src": "art/street-brickport-spring.webp",
+"w": 1920
+},
+"street-brickport-summer": {
+"h": 1080,
+"src": "art/street-brickport-summer.webp",
+"w": 1920
+},
 "street-collegeville": {
 "h": 1080,
 "src": "art/street-collegeville.webp",
+"w": 1920
+},
+"street-collegeville-fall": {
+"h": 1080,
+"src": "art/street-collegeville-fall.webp",
+"w": 1920
+},
+"street-collegeville-spring": {
+"h": 1080,
+"src": "art/street-collegeville-spring.webp",
+"w": 1920
+},
+"street-collegeville-summer": {
+"h": 1080,
+"src": "art/street-collegeville-summer.webp",
 "w": 1920
 },
 "street-drywells": {
@@ -1295,9 +1325,39 @@ MT.ART = {
 "src": "art/street-drywells.webp",
 "w": 1920
 },
+"street-drywells-fall": {
+"h": 1080,
+"src": "art/street-drywells-fall.webp",
+"w": 1920
+},
+"street-drywells-spring": {
+"h": 1080,
+"src": "art/street-drywells-spring.webp",
+"w": 1920
+},
+"street-drywells-summer": {
+"h": 1080,
+"src": "art/street-drywells-summer.webp",
+"w": 1920
+},
 "street-hometown": {
 "h": 1080,
 "src": "art/street-hometown.webp",
+"w": 1920
+},
+"street-hometown-fall": {
+"h": 1080,
+"src": "art/street-hometown-fall.webp",
+"w": 1920
+},
+"street-hometown-spring": {
+"h": 1080,
+"src": "art/street-hometown-spring.webp",
+"w": 1920
+},
+"street-hometown-summer": {
+"h": 1080,
+"src": "art/street-hometown-summer.webp",
 "w": 1920
 },
 "street-rustwater": {
@@ -1305,14 +1365,59 @@ MT.ART = {
 "src": "art/street-rustwater.webp",
 "w": 1920
 },
+"street-rustwater-fall": {
+"h": 1080,
+"src": "art/street-rustwater-fall.webp",
+"w": 1920
+},
+"street-rustwater-spring": {
+"h": 1080,
+"src": "art/street-rustwater-spring.webp",
+"w": 1920
+},
+"street-rustwater-summer": {
+"h": 1080,
+"src": "art/street-rustwater-summer.webp",
+"w": 1920
+},
 "street-sunsprawl": {
 "h": 1080,
 "src": "art/street-sunsprawl.webp",
 "w": 1920
 },
+"street-sunsprawl-fall": {
+"h": 1080,
+"src": "art/street-sunsprawl-fall.webp",
+"w": 1920
+},
+"street-sunsprawl-spring": {
+"h": 1080,
+"src": "art/street-sunsprawl-spring.webp",
+"w": 1920
+},
+"street-sunsprawl-summer": {
+"h": 1080,
+"src": "art/street-sunsprawl-summer.webp",
+"w": 1920
+},
 "street-twangville": {
 "h": 1080,
 "src": "art/street-twangville.webp",
+"w": 1920
+},
+"street-twangville-fall": {
+"h": 1080,
+"src": "art/street-twangville-fall.webp",
+"w": 1920
+},
+"street-twangville-spring": {
+"h": 1080,
+"src": "art/street-twangville-spring.webp",
+"w": 1920
+},
+"street-twangville-summer": {
+"h": 1080,
+"src": "art/street-twangville-summer.webp",
 "w": 1920
 },
 "title": {
@@ -1354,6 +1459,16 @@ MT.ART = {
 "h": 248,
 "src": "art/toplong-2.webp",
 "w": 560
+},
+"topme-hatch": {
+"h": 215,
+"src": "art/topme-hatch.webp",
+"w": 420
+},
+"topme-van": {
+"h": 185,
+"src": "art/topme-van.webp",
+"w": 420
 },
 "toptruck": {
 "h": 221,

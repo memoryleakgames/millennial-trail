@@ -11,3 +11,6 @@ Thumbs.db
 .claude/
 .playtest/
 .tour/
+
+# The launch trailer is rebuilt with tools/trailer.js
+*.mp4

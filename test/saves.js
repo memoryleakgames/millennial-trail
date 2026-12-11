@@ -34,9 +34,13 @@ function playable(r) {
   MT.EVENTS.forEach(function (e) { RU.needOK(r, e); });
 }
 (async function () {
+  [["diary", [null, 3, { t: 4, a: 22 }, { t: "ok", a: "x" }, { t: "Fine.", a: 22 }]], ["place", { city: "saltair" }], ["place", { city: "saltair", pos: 3 }], ["place", { city: "saltair", pos: { couch: "x", lamp: [1], gone: [NaN, 2] } }], ["place", "x"], ["diary", {}]].forEach(function (bad) {
+    test("odd " + bad[0] + ": " + JSON.stringify(bad[1]), function () { var d = copy(saves[names[0]].data); d.run[bad[0]] = copy(bad[1]); playable(RU.mendSave(d).run); });
+  });
   for (const n of names) {
     await test("opens unchanged: " + n, function () {
       put(saves[n]); var L = make().load(); assert.equal(L.status, "ok");
+      if (!("diary" in L.data.run)) { L.data.run.diary = []; L.data.run.place = null; }   // these samples are older than the scrapbook; gaining its fields is fine
       var before = JSON.stringify(L.data), d = RU.mendSave(L.data);
       playable(d.run); assert.equal(JSON.stringify(d), before, "mending changed a healthy save");
     });

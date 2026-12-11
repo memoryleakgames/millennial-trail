@@ -662,7 +662,7 @@
         cx.fillStyle = "#8FA36A"; cx.fillRect(0, 0, W, Hh);
         cx.fillStyle = "#B9B4A6"; cx.fillRect(0, 160, W, Hh - 160);
       }
-      paint("The back of the " + MT.VEHICLES[c.vehicle].name.replace("Your ", "").toLowerCase(), Math.max(60, g.x - 26), g.y - 60, 52, "#5A3A1E");
+      paint("The back of the " + MT.VEHICLES[c.vehicle].name.replace("Your ", "").toLowerCase(), Math.max(60, g.x - 26), g.y - 50, 46, "#5A3A1E");
       // The cargo space: painted frame, dark floor, dashed cells.
       // Looking straight down into it: painted sides, a plywood floor in their shadow, the doors swung open, a bumper.
       var fr = 26, pc = PAINT[c.vehicle] || "#9DB59A", bx = g.x - fr, by = g.y - fr, bw = g.w + fr * 2, bh = g.h + fr * 2;

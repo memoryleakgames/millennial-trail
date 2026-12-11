@@ -173,6 +173,7 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
 @media (max-width: 520px) {
   #hud { top: calc(max(8px, env(safe-area-inset-top)) + 46px + var(--safe)); left: calc(max(8px, env(safe-area-inset-left)) + var(--safe)); justify-content: flex-start; }
   .where { font-size: .75em; }
+  #hud .meters { order: 3; } #menub { order: 2; }
   .m { font-size: .7em; padding: .1em .3em; }
   .m.bar i { width: 28px; height: 8px; }
 }

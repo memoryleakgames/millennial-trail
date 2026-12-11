@@ -18,15 +18,14 @@
       var file = prefix + String(++n).padStart(3, "0") + "_" + name;
       await snap(file); shots.push(file + ".jpg");
     }
-    var C = Object.keys(MT.CITIES), EMPTY = ["apartment", "house", "loft"];
+    var C = Object.keys(MT.CITIES);
     await shot("title", { type: "title", cover: true, full: true });
     for (var i = 0; i < C.length; i++) await shot("home-" + C[i], { type: "room", key: "home-" + C[i], actors: [{ look: you }, { look: "p1" }], pet: pet, plant: plant, focus: 0.5 });
     await shot("home-hometown-crowd", { type: "room", key: "home-hometown", actors: [{ look: you }, { look: f1 }, { look: f2 }], pet: pet, plant: plant });
     for (i = 0; i < C.length; i++) await shot("odd-" + C[i], { type: "room", key: "odd-" + C[i], actors: [{ look: you }, { look: "stranger" }] });
-    await shot("work-office", { type: "room", key: "work-office", actors: [{ look: you }, { look: "boss" }] });
-    await shot("work-counter", { type: "room", key: "work-counter", actors: [{ look: you }, { look: "boss" }] });
-    await shot("hang-bar", { type: "room", key: "hang-bar", actors: [{ look: you }, { look: f1 }, { look: f2 }] });
-    for (i = 0; i < EMPTY.length; i++) await shot("empty-" + EMPTY[i], { type: "room", key: "empty-" + EMPTY[i], title: "The new place", items: r.stuff.slice(), actors: [{ look: you }], pet: pet, plant: plant });
+    for (i = 0; i < C.length; i++) await shot("work-" + C[i], { type: "room", key: "work-" + C[i], actors: [{ look: you }, { look: "boss" }] });
+    for (i = 0; i < C.length; i++) await shot("hang-" + C[i], { type: "room", key: "hang-" + C[i], actors: [{ look: you }, { look: f1 }] });
+    for (i = 0; i < C.length; i++) await shot("items-" + C[i], { type: "room", key: "home-" + C[i], items: r.stuff.slice(), actors: [{ look: you }], pet: pet, plant: plant });
     for (i = 0; i < C.length; i++) await shot("street-" + C[i], { type: "street", city: C[i], sel: 0, focus: 0.15, done: [] });
     var S = Object.keys(MT.STOPS), V = Object.keys(MT.VEHICLES || { hatch: 1 });
     for (i = 0; i < S.length; i++) await shot("stop-" + S[i], { type: "stop", id: S[i], biome: "plains", focus: 0.5, carKind: V[i % V.length], actors: [{ look: you, x: 0.42 }] });

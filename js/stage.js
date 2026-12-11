@@ -166,7 +166,9 @@
     }
     var vw = innerWidth, vh = innerHeight, portrait = !sideLayout(), top = 0, left = 0, right = vw - sideWidth(), bottom = vh;
     var hud = document.getElementById("hud");
-    if (portrait && hud && !hud.hidden) top = hud.getBoundingClientRect().bottom + 4;
+    // Rooms and stops go right up under the meters (it's only ceiling and sky there); streets and roads start below them.
+    var under = portrait && /^(room|stop|end)$/.test(scene.type);
+    if (portrait && !under && hud && !hud.hidden) top = hud.getBoundingClientRect().bottom + 4;
     if (portrait && document.body.classList.contains("side")) {
       var p = document.getElementById("panel");  // puzzles on an upright phone sit above their short panel
       if (p && !p.hidden) bottom = p.getBoundingClientRect().top - 8;
@@ -174,8 +176,8 @@
     if (scene.full) { top = 0; left = 0; right = vw; bottom = vh; }
     var aw = Math.max(50, right - left), ah = Math.max(50, bottom - top);
     // Upright phones: the scene is nearly half the screen tall, cropped at the sides (never past what the scene needs).
-    var can = portrait && !/^(mini|map|street|title)$/.test(scene.type), crop = scene.type === "road" ? 0.62 : 0.5;
-    var s = can ? Math.max(Math.min(aw / W, ah / H), Math.min(aw / (W * crop), Math.min(ah, vh * 0.45) / H)) : Math.min(aw / W, ah / H);
+    var can = portrait && !/^(mini|map|street|title)$/.test(scene.type), crop = scene.type === "road" ? 0.56 : 0.47;
+    var s = can ? Math.max(Math.min(aw / W, ah / H), Math.min(aw / (W * crop), Math.min(ah, vh * (under ? 0.53 : 0.45)) / H)) : Math.min(aw / W, ah / H);
     if (scene.cover) s = Math.max(aw / W, ah / H);
     var fx = scene.type === "room" ? 0.5 : scene.focus == null ? 0.5 : scene.focus;
     var sw = W * s, sh = H * s;
@@ -405,14 +407,17 @@
       cx.save(); cx.translate(x, yy); cx.rotate(-0.12); cx.scale(1, 0.75 + f * 0.25); cx.drawImage(i, -32, -32 * a.h / a.w, 64, 64 * a.h / a.w); cx.restore();
     }
   }
+  // Each street's sidewalk, far lane and near lane (scene y, where feet and wheels touch).
+  var LANES = { _: [928, 996, 1034], brickport: [944, 1020, 1066], hometown: [938, 1010, 1058], drywells: [826, 884, 924], sunsprawl: [862, 950, 1034], twangville: [906, 988, 1054], rustwater: [926, 1000, 1046] };
   function streetLife() {
-    if (reduced()) { passer("sprite-walker", W * 0.46, 918, 180, 1); return; }
+    var ln = LANES[scene.city] || LANES._;
+    if (reduced()) { passer("sprite-walker", W * 0.46, ln[0], 180, 1); return; }
     var s = (String(scene.city).length * 0.37 + (scene.sel == null ? 0 : 0)) % 1, w = crossing(62, 10, s + 0.3), c = crossing(210, 17, s + 0.1);
     birds(3, 150, s);
-    passer("sprite-walker", w, 918, 180, 1, Math.abs(Math.sin(t * 5)) * 4);
-    passer("sprite-passcar1", crossing(430, 15, s + 0.55), 1000, 150, -1, Math.sin(t * 20) * 1.2);
-    if (scene.season !== "winter") passer("sprite-cyclist", c, 1012, 205, 1, Math.abs(Math.sin(t * 6)) * 2);
-    passer("sprite-passcar2", crossing(380, 19, s + 0.8), 1060, 168, 1, Math.sin(t * 19) * 1.2);
+    passer("sprite-walker", w, ln[0], 180, 1, Math.abs(Math.sin(t * 5)) * 4);
+    passer("sprite-passcar1", crossing(430, 15, s + 0.55), ln[1], 150, -1, Math.sin(t * 20) * 1.2);
+    if (scene.season !== "winter") passer("sprite-cyclist", c, ln[1] + 14, 190, 1, Math.abs(Math.sin(t * 6)) * 2);
+    passer("sprite-passcar2", crossing(380, 19, s + 0.8), ln[2], 162, 1, Math.sin(t * 19) * 1.2);
   }
   draw.street = function () {
     var c = MT.CITIES[scene.city];
@@ -434,7 +439,7 @@
       var r = { x: 40 + d * 470, y: 260, w: 420, h: 660, id: d };
       hots.push(r);
       if (scene.sel === d) selBox(r);
-      tag(names[d], r.x + r.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0), 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
+      if (!scene.bare) tag(names[d], r.x + r.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0), names[d].length > 26 ? 26 : 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
     }
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
     // The town's bonus game, on the building it's in, until it's been played this season.
@@ -666,6 +671,7 @@
   // Each leg looks different: a time of day, a mirrored or shifted backdrop, and landmarks rolling past.
   var LIGHT = {
     morning: ["rgba(255,190,170,.16)", null], day: [null, null], golden: ["rgba(255,170,60,.16)", null],
+    storm: ["rgba(40,55,70,.32)", null],
     dusk: ["rgba(120,60,110,.26)", "rgba(255,120,60,.10)"], night: ["rgba(15,25,70,.5)", null]
   };
   function mirrored(flip, fn) { if (!flip) return fn(); cx.save(); cx.translate(W, 0); cx.scale(-1, 1); fn(); cx.restore(); }
@@ -979,7 +985,7 @@
     });
     var list = scene.cities || [];
     // Postcards from every city, pegged on a string along the top.
-    var sx0 = vl + (innerWidth > innerHeight ? 190 : 20), sx1 = vr - 20, cw = Math.min(250, (sx1 - sx0) / Math.max(1, list.length) - 14), cs = cw / 320, top = v.t + 40;
+    var sx0 = vl + (innerWidth > innerHeight ? 190 : 20), sx1 = vr - 20, cw = Math.min(250, (sx1 - sx0) / Math.max(1, list.length) - 14), cs = cw / 320, top = v.t + (innerHeight > innerWidth ? 60 / view.s : 40);
     function sag(x) { var q = (x - vl) / Math.max(1, vr - vl) * 2 - 1; return top + 46 * (1 - q * q); }
     cx.strokeStyle = "rgba(60,40,24,.9)"; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(vl, sag(vl)); for (var s3 = vl; s3 <= vr; s3 += 40) cx.lineTo(s3, sag(s3)); cx.lineTo(vr, sag(vr)); cx.stroke();
     list.forEach(function (id, n) {

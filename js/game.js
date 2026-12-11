@@ -720,9 +720,30 @@
     var stopLegs = []; t.legs.forEach(function (l, k) { if (l.stops.length && k < t.legs.length - 1) stopLegs.push(k); });
     var sc = MT.stage.set({ type: "road", radio: true, biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: lights[t.leg % lights.length], focus: 0.42,
       variant: t.leg + (t.to.length % 3), driver: r.you.look,
+      riders: { partner: r.partner ? r.partner.look : null, pet: r.pet ? r.pet.kind : null },
       trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: t.leg, frac: 0, stops: stopLegs } });
     MT.stage.preload(["road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
-    driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: false, paused: false, sc: sc };
+    driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: false, paused: false, sc: sc, clock: 0, chatAt: 2.5 };
+    // Somebody in the car always has something to say, every few seconds, and the group chat checks in.
+    function chatter() {
+      var C = MT.CHAT, said = t.said || (t.said = []), pool = [], who = r.partner ? "partner" : "you";
+      function add(list, speaker, weight, extra) { (list || []).forEach(function (s) { if (said.indexOf(s) < 0) for (var k = 0; k < weight; k++) pool.push([s, speaker, extra]); }); }
+      if (sc.sign && lg.stops.length && lg.stops[0] !== "couch") add(C.stop[lg.stops[0]], who, 8);
+      add(C.biome[lg.biome], who, 2);
+      var on = MT.radio && MT.radio.playing && MT.radio.playing();
+      if (on) add(C.radio[on], who, 3);
+      if (r.pet) add(C.pet[r.pet.kind], "pet", 1);
+      if (r.friends.length) add(C.phone, "phone", 1, pick(r.friends).name);
+      if (!r.partner) add(C.you, "you", 1);
+      if (t.pace === "push" && r.partner) add(C.push, "partner", 3);
+      if (!pool.length) return;
+      var c = pool[Math.floor(rnd() * pool.length)], text = c[0];
+      said.push(text); if (said.length > 60) said.shift();
+      var fr = c[2] || (r.friends[0] && r.friends[0].name) || "Someone";
+      text = text.replace(/\{p\}/g, r.partner ? r.partner.name : "").replace(/\{pet\}/g, r.pet ? r.pet.kind : "plant").replace(/\{f\}/g, fr);
+      sc.chat = { text: text, who: c[1], from: c[1] === "phone" ? fr : null, until: driving.clock + 4.5 };
+      if (c[1] === "phone") MT.sfx.tick();
+    }
     paceUI();
     function paceUI() {
       var P = MT.PACE;
@@ -739,8 +760,11 @@
       var p = MT.PACE[t.pace];
       driving.t += dt / driving.secs; sc.trip.frac = driving.t;
       sc.speed = p.speed; sc.dist += dt * 520 * p.speed;
+      driving.clock += dt;
+      if (sc.chat && driving.clock > sc.chat.until) sc.chat = null;
+      if (!sc.chat && driving.clock > driving.chatAt) { chatter(); driving.chatAt = driving.clock + 7 + rnd() * 4; }
       if (!driving.evDone && driving.t >= driving.eventAt) {
-        driving.evDone = true; driving.paused = true;
+        driving.evDone = true; driving.paused = true; sc.chat = null;
         var ev = findEvent("road");
         if (ev) { MT.sfx.honk(); playEvent(ev, function () { MT.stage.set(sc); driving.paused = false; paceUI(); }, { keepScene: true }); }
         else driving.paused = false;

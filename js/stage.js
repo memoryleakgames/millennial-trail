@@ -438,6 +438,31 @@
     cx.save(); cx.translate(-(off % W), 0); fallback(); cx.translate(W, 0); fallback(); cx.restore();
     return null;
   }
+  // Who rides along, seen through the side windows (fractions of the car picture, measured from the art).
+  // The truck's cab only has room for the driver in the picture, so riders there are heard, not seen.
+  var WINDOWS = { hatch: { win: [[0.16, 0.37, 0.36, 0.54]], you: 0.46 }, van: { win: [[0.42, 0.23, 0.64, 0.41], [0.08, 0.23, 0.36, 0.41]], you: 0.75 }, truck: { win: [], you: 0.72 } };
+  function riders(kind, x0, y0, len, hgt, out) {
+    var R = scene.riders || {}, wins = (WINDOWS[kind] || WINDOWS.hatch).win, A = MT.ART || {};
+    out.you = [x0 + (WINDOWS[kind] || WINDOWS.hatch).you * len, y0 + hgt * 0.3];
+    if (!wins.length) { out.partner = out.pet = out.you; return; }
+    var spots = [];   // [window, from, to] as parts of a window's width
+    if (wins.length > 1) { if (R.partner) spots.push(["partner", wins[0], 0.1, 0.9]); if (R.pet) spots.push(["pet", wins[1], 0.3, 0.9]); }
+    else { if (R.partner) spots.push(["partner", wins[0], R.pet ? 0.42 : 0.2, 1]); if (R.pet) spots.push(["pet", wins[0], 0, R.partner ? 0.5 : 0.9]); }
+    spots.forEach(function (s) {
+      var w = s[1], rx = x0 + w[0] * len, ry = y0 + w[1] * hgt, rw = (w[2] - w[0]) * len, rh = (w[3] - w[1]) * hgt;
+      var cxm = rx + rw * (s[2] + s[3]) / 2;
+      out[s[0]] = [cxm, ry];
+      cx.save(); cx.beginPath(); cx.rect(rx, ry, rw, rh); cx.clip();
+      if (s[0] === "partner") {
+        var key = frameOf(R.partner, 2), a = A[key], im = img(key);
+        if (im && a) { var ph = rh * 2.5, pw = ph * a.w / a.h; cx.drawImage(im, cxm - pw / 2, ry + rh * 0.08, pw, ph); }
+      } else {
+        var pk = R.pet === "fish" ? "potted-fish" : "pet-" + R.pet, pa = A[pk], pi = img(pk);
+        if (pi && pa) { var hh = rh * (R.pet === "fish" ? 0.75 : 0.95), ww = hh * pa.w / pa.h; cx.drawImage(pi, cxm - ww / 2, ry + rh * 1.02 - hh, ww, hh); }
+      }
+      cx.restore();
+    });
+  }
   function car(x, roadY, len, kind) {
     if (MT.ART && !MT.ART["car-" + (kind || "hatch")]) kind = "hatch";   // shipping pods: you still drive your own car
     // True to size: a box truck is about 1.6 hatchbacks long, a camper van a bit longer than a hatch.
@@ -453,6 +478,8 @@
     cx.fillStyle = "rgba(0,0,0,.28)"; cx.beginPath(); cx.ellipse(x, roadY - 2, len * 0.47, 11, 0, 0, 7); cx.fill();
     if (i) {
       cx.drawImage(i, x - len / 2, top + bounce, len, hgt);   // the body rides its springs a little
+      var spots = {};
+      if (scene.type === "road") riders(kind || "hatch", x - len / 2, top + bounce, len, hgt, spots);
       // The wheels stay on the road and turn: each is cut out of the same picture and spun in place.
       var sc2 = i.naturalWidth / a.w;
       if (moving && !reduced()) wh.forEach(function (w) {
@@ -463,7 +490,7 @@
         cx.drawImage(i, ix - ir, iy - ir, ir * 2, ir * 2, -r, -r, r * 2, r * 2);
         cx.restore();
       });
-      return { x: x, top: top, len: len };
+      return { x: x, top: top, len: len, spots: spots };
     }
     var y = top + bounce;
     cx.fillStyle = kind === "truck" ? "#E8E2D2" : kind === "van" ? "#E0A33A" : "#9DB59A";
@@ -521,11 +548,17 @@
     var me = car(carX, road, 470, scene.carKind);
     if (sg && sg.clash) roadsideSign(scene.sign, sg.x, verge);
     if (scene.say && me && sg && sg.k > 0.97) bubble(scene.say, me.x + me.len * 0.3, me.top - 30, sg.x - SIGN_HALF - 20);
+    // Chatter: someone in the car says something, or the group chat buzzes.
+    else if (scene.chat && me && scene.chat.who !== "phone") {
+      var sp = (me.spots && me.spots[scene.chat.who]) || [me.x, me.top];
+      bubble(scene.chat.text, sp[0], me.top - 30, sg ? sg.x - SIGN_HALF - 20 : null);
+    }
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
     if (scene.radio && MT.radio) MT.radio.draw(cx, H - Math.max(0, (view.y + view.h - innerHeight) / view.s), Math.max(0, (view.ax - view.x) / view.s), { drawImg: drawImg, label: label });
     if (scene.trip) tripBar(scene.trip);
+    if (scene.chat && scene.chat.who === "phone") phone(scene.chat.from, scene.chat.text);
   };
   // A hand-painted wooden sign on two posts, planted on the verge behind the road, like the landmarks.
   // Roadside signs: blank sign art with the words painted on, a little see-through so the grain shows.
@@ -616,6 +649,27 @@
     cx.beginPath(); cx.moveTo(x - 18, top + bh); cx.lineTo(x + 6, top + bh + 34); cx.lineTo(x + 22, top + bh); cx.stroke();
     cx.fillStyle = "#1E2328"; cx.textAlign = "center"; cx.textBaseline = "middle";
     lines.forEach(function (ln, n) { cx.fillText(ln, l + bw / 2, top + fs * 0.4 + fs * 0.525 + n * fs * 1.05); });
+    cx.restore();
+  }
+  // A text from the group chat, as a phone notification in the corner of the view.
+  function phone(from, text) {
+    cx.save();
+    // Keep it on the part of the scene that's actually on screen (a phone held upright sees only the middle).
+    var visL = Math.max(0, (view.ax - view.x) / view.s), visR = Math.min(W, visL + (view.aw || innerWidth) / view.s);
+    var fs = visR - visL < 1600 ? 48 : 34, fl = Math.max((view.freeL || 0) * W, visL) + 30, bw = Math.min(fs * 18.5, visR - fl - 30);
+    var by = 200 + Math.max(0, -view.y / view.s);
+    cx.font = "500 " + fs + "px Rubik, system-ui, sans-serif";
+    var words = text.split(" "), lines = [""];
+    words.forEach(function (w) { var tl = lines[lines.length - 1]; if (tl && cx.measureText(tl + " " + w).width > bw - 60) lines.push(w); else lines[lines.length - 1] = tl ? tl + " " + w : w; });
+    var bh = fs * 2.25 + lines.length * fs * 1.2;
+    cx.fillStyle = "#000"; cx.fillRect(fl + 6, by + 6, bw, bh);
+    cx.fillStyle = "#FAF7F0"; cx.fillRect(fl, by, bw, bh);
+    cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(fl, by, bw, bh);
+    cx.fillStyle = "#22AA3A"; cx.fillRect(fl, by, 14, bh);
+    cx.fillStyle = "#4C5966"; cx.font = "700 " + Math.round(fs * 0.76) + "px Rubik, system-ui, sans-serif"; cx.textAlign = "left"; cx.textBaseline = "top";
+    cx.fillText("Group chat · " + from, fl + 34, by + fs * 0.5);
+    cx.fillStyle = "#1E2328"; cx.font = "500 " + fs + "px Rubik, system-ui, sans-serif";
+    lines.forEach(function (ln, n) { cx.fillText(ln, fl + 34, by + fs * 1.7 + n * fs * 1.2); });
     cx.restore();
   }
   // The trip so far: the two cities, a little road between them with a notch per leg and a dot per stop,

@@ -96,6 +96,8 @@
       } else st.hold = 0;
     },
     stop: function () { play(false); },
+    // What's on, for the people in the car to have opinions about: talk, song, news, ad, or null.
+    playing: function () { if (!st.on) return null; var s = nearest(); return clarity(s) < 0.4 ? "static" : s === mine() ? "yours" : s.kind; },
     // Drawn by the road scene, bottom-left of whatever part of the scene is on screen.
     draw: function (cx, H, leftX, helpers) {
       // The compact dash radio: a power knob on the left, the display, three buttons (seek down, songs, seek up).

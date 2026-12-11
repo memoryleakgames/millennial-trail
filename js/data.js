@@ -243,6 +243,46 @@
     rustwater: { game: "bowl", booth: "booth-bowling", name: "League night bowling", short: "Bowling" },
     drywells: { game: "gallery", booth: "booth-gallery", name: "The shooting gallery", short: "Shooting gallery" }
   };
+  // Drive chatter (owner, Dec 10): who's in the car talks. {p} partner, {pet} pet, {f} a friend back home.
+  // "me" lines work from you or your partner; "you" lines only make sense from the driver.
+  MT.CHAT = {
+    biome: {
+      plains: ["I've counted 400 cows. I've named nine of them.", "Is this the same silo as an hour ago? Be honest.", "The sky is so big out here. It's a lot of sky."],
+      hills: ["Every town here has a historic marker for a guy who slept somewhere.", "These hills are giving 'fall catalog.'", "That farm stand has nine kinds of cider and no prices."],
+      south: ["It's 9 a.m. and the air is soup.", "Three churches, one gas station, a fireworks outlet. Perfect town.", "Somebody on the porch waved at us. I waved back too hard."],
+      mountains: ["My ears just popped. Both of them. Separately.", "Runaway truck ramp. I hope I never understand that sign.", "If we lived up here I'd become a person who owns crampons."],
+      coast: ["It's been misting for four hours. It's not raining. It's misting.", "Everyone out here has a kayak on their car. We have a mattress.", "That fog is just sitting on the road like it pays rent."],
+      lakes: ["Another lake. I think the lakes here have lakes.", "I'd live in that cabin. I'd become a person who says 'the lake.'", "A sign for bait and espresso. Same store."],
+      desert: ["Nothing for 80 miles. I love it. I'm scared.", "That cactus looked at me.", "The gas station had a sign that said LAST GAS. In capital letters."]
+    },
+    stop: {
+      avocado: ["Giant Avocado. We are stopping. This is not a discussion.", "I need a picture with the avocado for the group chat."],
+      motel: ["The Sleepy Pines. It's giving 'true crime podcast,' but in a cozy way.", "Free ice. Let's be honest, that's why we're stopping."],
+      diner: ["Pie is a vegetable if it's rhubarb. That's science.", "Dot's Diner. I bet Dot has opinions. I bet Dot is right."],
+      truckstop: ["They have showers and a whole aisle of jerky. That's a spa.", "I want one of those hats that says something about a lake I've never been to."],
+      yardsale: ["A yard sale. We have no room. We're stopping.", "What if they have a lamp. What if it's THE lamp."],
+      lookout: ["Scenic lookout. My phone is going to take a terrible picture of it.", "Let's stop. I want to look at something that isn't the dashboard."],
+      outlet: ["Outlet mall. I don't need anything. I'm going to need something.", "I'm just going to look. Famous last words, written on a receipt."],
+      cornmaze: ["A corn maze. We'd die in there. Let's go.", "Is a corn maze fun or a trap? Both? Let's find out."],
+      barnwedding: ["A barn wedding. We don't know them. We could know them.", "There's a barn wedding up here. Do we crash it? I brought a nice shirt."]
+    },
+    radio: {
+      talk: ["Is this guy still talking about his lawn?", "I want to call in. I don't have a question, I just want to be on."],
+      song: ["Oh, I know this one. I don't know any of the words.", "This is the song from that summer. You know the one."],
+      yours: ["THIS IS THE SONG. Turn it up. Turn it UP.", "We're not talking during this song. That's the rule."],
+      news: ["Turn the news off, it's a road trip.", "Gas is up again? Gas is up every time they say it."],
+      ad: ["Mattress sale. Everything must go. Including us, apparently.", "Who buys a cactus from a radio ad. Asking for me."],
+      "static": ["Whatever this is, it's a vibe.", "It's static. It's still better than that ad."]
+    },
+    pet: {
+      dog: ["Bark!", "(head out the window, ears flapping, living the dream)", "Wuff. (needs to pee, immediately)", "(licks the window, slowly)"],
+      cat: ["Mrrrow.", "(stares at you in the mirror like you did this on purpose)", "(the yowl of a cat who has seen a cow)", "(silent judgment)"],
+      fish: ["blub", "(sloshing intensifies)", "(Gary is fine. Gary is a fish.)"]
+    },
+    phone: ["did you make it yet??", "we went to the bar without you. it was bad. please come back", "you left a sock here. it's ours now", "sending a blurry photo of your old street. ok it's just a bus", "{f} cried at brunch. that was me. i'm {f}", "post a picture of the gas station. the weird one", "the new people in your old place have a rooster??", "how's the drive. how's the {pet}. in that order"],
+    you: ["The GPS says 'continue for 212 miles.' Okay. Bold.", "I should have peed at the last stop. I knew it.", "If I eat one more gas station pretzel I become the pretzel.", "Note to self: the plant does not need the AC on full."],
+    push: ["Can we please go the speed limit. Any speed limit.", "I'm fine. My knuckles are just white for fashion."]
+  };
   MT.SOUVENIRS = {
     hometown: ["yearbook", "Mom found your yearbook in the attic. She's not taking it back."],
     collegeville: ["couch", "The bar is closing for renovations. The couch is yours whether you want it or not."],

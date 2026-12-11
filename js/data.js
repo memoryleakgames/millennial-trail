@@ -174,28 +174,28 @@
     push: { name: "Push", speed: 1.5, gas: 1.25, sanity: -5, car: 1.8, secs: 5.5 }
   };
 
-  // Roadside stops. biome: where they appear ("any" = everywhere).
   // Small towns you pass through, one per landscape, for the welcome signs.
   MT.TOWNS = {
     plains: { town: "Corncrib", pop: "1,204" }, hills: { town: "Maple Notch", pop: "3,310" },
     south: { town: "Possum Bend", pop: "912" }, desert: { town: "Dusty Gulch", pop: "418" },
     mountains: { town: "Elk Elbow", pop: "2,040" }, coast: { town: "Fogbank", pop: "1,530" }, lakes: { town: "Loon Lake", pop: "806" }
   };
+  // Roadside stops. biome: where they appear (space-separated, "any" = everywhere). max: most times a life passes one.
   MT.STOPS = {
-    avocado: { name: "The Giant Avocado", biome: "desert", sign: "GIANT AVOCADO 2 MI" },
-    motel: { name: "The Sleepy Pines Motel", biome: "any", sign: "MOTEL · VACANCY · ICE" },
-    diner: { name: "Dot's Diner", biome: "any", sign: "PIE · COFFEE · PIE" },
-    truckstop: { name: "Big Rig Oasis", biome: "plains", sign: "SHOWERS · JERKY · FAITH" },
-    couch: { name: "Dev's couch", biome: "any", sign: "Dev from college lives here. Probably." },
-    yardsale: { name: "A yard sale", biome: "south", sign: "YARD SALE → EVERYTHING MUST GO" },
-    lookout: { name: "Scenic lookout", biome: "hills", sign: "SCENIC VIEW · 1/2 MI" },
-    outlet: { name: "The outlet mall", biome: "hills", sign: "OUTLETS · 40 STORES · NO CLOCKS" },
-    cornmaze: { name: "The corn maze", biome: "plains", sign: "WORLD'S 4TH BIGGEST CORN MAZE" },
-    barnwedding: { name: "A barn wedding", biome: "south", sign: "JESS + TAYLOR → (it's today)" }
+    avocado: { name: "The Giant Avocado", biome: "desert", max: 3, sign: "GIANT AVOCADO 2 MI" },
+    motel: { name: "The Sleepy Pines Motel", biome: "any", max: 2, sign: "MOTEL · VACANCY · ICE" },
+    diner: { name: "Dot's Diner", biome: "any", max: 2, sign: "PIE · COFFEE · PIE" },
+    truckstop: { name: "Big Rig Oasis", biome: "plains desert hills south", max: 3, sign: "SHOWERS · JERKY · FAITH" },
+    couch: { name: "Dev's couch", biome: "any", max: 1, sign: "Dev from college lives here. Probably." },
+    yardsale: { name: "A yard sale", biome: "south hills plains lakes", max: 3, sign: "YARD SALE → EVERYTHING MUST GO" },
+    lookout: { name: "Scenic lookout", biome: "hills mountains coast lakes", max: 3, sign: "SCENIC VIEW · 1/2 MI" },
+    outlet: { name: "The outlet mall", biome: "hills south coast mountains", max: 3, sign: "OUTLETS · 40 STORES · NO CLOCKS" },
+    cornmaze: { name: "The corn maze", biome: "plains hills", max: 3, sign: "WORLD'S 4TH BIGGEST CORN MAZE" },
+    barnwedding: { name: "A barn wedding", biome: "south plains hills lakes", max: 3, sign: "JESS + TAYLOR → (it's today)" }
   };
   MT.stopsFor = function (biome) {
     return Object.keys(MT.STOPS).filter(function (k) {
-      var b = MT.STOPS[k].biome; return b === "any" || b === biome;
+      var b = MT.STOPS[k].biome; return b === "any" || b.split(" ").indexOf(biome) >= 0;
     });
   };
 
@@ -237,7 +237,8 @@
     options: { name: "Stock options, framed", slots: 1, kind: "souvenir", value: 0, joy: 1, say: "might pay out big someday", perk: { chapter: { chance: 0.2, money: 2500 } } },
     starter: { name: "Gerald, the sourdough starter", slots: 1, kind: "souvenir", value: 0, joy: 4, say: "costs $10 a season, +3 sanity", perk: { season: { money: -10, sanity: 3 } } }
   };
-  // Town games (owner, Dec 10): a bonus inside the Hangout, once a season. One per city. lead: how it comes up in there.
+  // Town games (owner, Dec 10): a bonus inside the Hangout (or at: another building), once a season. One per city.
+  // lead: how it comes up in there. stay: the other choice there, when it isn't the Hangout.
   // art: the pictures the game needs, loaded with the city.
   MT.CITY_GAMES = {
     hometown: { game: "claw", name: "The claw machine", short: "Claw machine", lead: "There's a claw machine by the restrooms. It has been here since you were nine.", art: ["mini-claw", "sprite-claw", "sprite-plush", "sprite-alien", "sprite-duck", "sprite-retainer"] },
@@ -245,8 +246,8 @@
     brickport: { game: "darts", name: "Darts at the pub", short: "Darts", lead: "The dartboard in the back just opened up. A man named Declan is stretching.", art: ["mini-darts", "sprite-dartboard", "sprite-dart-1", "sprite-dart-2", "sprite-dart-3"] },
     rustwater: { game: "bowl", name: "League night bowling", short: "Bowling", lead: "It's league night at the lanes next door, and they're one bowler short.", art: ["mini-bowling"] },
     twangville: { game: "shot", name: "Salt, shot, lime", short: "Salt, shot, lime", lead: "A bachelorette party has lined up salt, a shot and a lime. They're waving you over.", art: ["mini-shot", "sprite-salt", "sprite-shotglass", "sprite-lime"] },
-    sunsprawl: { game: "lawn", name: "Mow the stripes", short: "Mow the stripes", lead: "The HOA president is at the next table, describing your lawn to everyone.", art: ["mini-lawn", "sprite-mower", "sprite-gnome", "sprite-birdbath"] },
-    drywells: { game: "gallery", name: "The shooting gallery", short: "Shooting gallery", lead: "Out back there's an old shooting gallery. It still takes quarters.", art: ["mini-gallery", "sprite-tincan", "sprite-cactus", "sprite-tumbleweed"] },
+    sunsprawl: { game: "lawn", name: "Mow the stripes", short: "Mow the stripes", at: "odd", stay: "Look around the competition", lead: "The HOA president hands you a mower. The judges are already squinting.", art: ["mini-lawn", "sprite-mower", "sprite-gnome", "sprite-birdbath"] },
+    drywells: { game: "gallery", name: "The shooting gallery", short: "Shooting gallery", lead: "Out back, past the pie case, there's an old shooting gallery. It still takes quarters.", art: ["mini-gallery", "sprite-tincan", "sprite-cactus", "sprite-tumbleweed"] },
     capitolflats: { game: "lanyard", name: "Untangle the lanyards", short: "Lanyards", lead: "Someone dumped a week of conference lanyards on the bar. They've become one lanyard.", art: ["mini-lanyard", "sprite-badge"] },
     saltair: { game: "storm", name: "Board up for the storm", short: "Board up", lead: "The radio says a storm's coming in. Everyone's heading home to board up.", art: ["mini-storm", "sprite-plywood"] },
     lakeshore: { game: "icefish", name: "Ice fishing", short: "Ice fishing", lead: "Your uncle is here, and he already has a bucket and two rods.", art: ["mini-icefish", "sprite-rod", "sprite-lure", "sprite-walleye", "sprite-perch", "sprite-boot", "sprite-thermos", "sprite-bobber"] },

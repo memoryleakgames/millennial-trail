@@ -245,12 +245,14 @@
   function findEvent(at) { return RU.findEvent(run(), at, rnd); }
   var QUIET = { id: "quiet", who: "you", say: "A quiet stretch. You did laundry, paid a bill on time and felt like a grown-up.", c: [["Treasure it", { sanity: 3 }, "Nobody saw it, but it happened."]] };
 
-  var ROOM_WORK = { hometown: "counter", collegeville: "office", brickport: "office", rustwater: "office", twangville: "counter", sunsprawl: "office", drywells: "office", capitolflats: "office", saltair: "counter", lakeshore: "counter", pinepeak: "counter", drizzleton: "office", startupbay: "office", nowherejunction: "counter" };
+  var ROOM_WORK = { hometown: "counter", collegeville: "office", brickport: "office", rustwater: "office", twangville: "counter", sunsprawl: "office", drywells: "office", capitolflats: "office", saltair: "counter", lakeshore: "counter", pinepeak: "counter", drizzleton: "office", startupbay: "office", nowherejunction: "office" };
+  // Towns whose hangout is a coffee shop, a diner or a gas station lunch counter, not a bar.
+  var NO_BAR = ["drizzleton", "drywells", "nowherejunction", "sunsprawl"];
   var EMPTY = { hometown: "house", collegeville: "apartment", brickport: "apartment", rustwater: "loft", twangville: "apartment", sunsprawl: "house", drywells: "house", capitolflats: "apartment", saltair: "house", lakeshore: "house", pinepeak: "house", drizzleton: "apartment", startupbay: "apartment", nowherejunction: "house" };
   function roomFor(at) {
     var c = run().city;
     if (at === "work") return "work-" + ROOM_WORK[c];
-    if (at === "hang") return "hang-bar";
+    if (at === "hang") return NO_BAR.indexOf(c) >= 0 ? "work-counter" : "hang-bar";
     if (at === "odd") return "odd-" + c;
     return "home-" + c;
   }
@@ -574,13 +576,14 @@
     var r = run(); r.phase = "live"; save(); hud(); wantArt("city");
     if (r.season >= 3) return moveReason();
     var c = MT.CITIES[r.city];
-    var cg = MT.CITY_GAMES[r.city], boothKey = "booth" + r.chapter + "_" + r.season, played = cg && r.flags[boothKey];
+    var ats = ["home", "work", "hang", "odd"], cg = MT.CITY_GAMES[r.city], gameAt = cg ? ats.indexOf(cg.at || "hang") : -1;
+    var boothKey = "booth" + r.chapter + "_" + r.season, played = cg && r.flags[boothKey];
     var sc = MT.stage.set({ type: "street", city: r.city, season: SEASONS[r.season].toLowerCase(), sel: 0, focus: 0.15, done: r.done,
-      bonus: cg && !played ? cg.short : null });
-    var names = MT.doorNames(r.city), ats = ["home", "work", "hang", "odd"];
+      bonus: cg && !played ? cg.short : null, bonusAt: gameAt });
+    var names = MT.doorNames(r.city);
     var subs = ["Where your stuff lives", r.chapter === 1 ? "A job, technically" : "Pays the rent, mostly", "Friends, drinks, vibes", "Only in " + c.name];
     var doorItems = names.map(function (n, i) {
-      return { label: n, sub: subs[i], chips: (r.done.indexOf(i) >= 0 ? [["been there", ""]] : []).concat(i === 2 && cg && !played ? [["bonus: " + cg.short.toLowerCase(), "good"]] : []), onPick: function () { i === 2 && cg && !played ? hangout() : door(i); } };
+      return { label: n, sub: subs[i], chips: (r.done.indexOf(i) >= 0 ? [["been there", ""]] : []).concat(i === gameAt && !played ? [["bonus: " + cg.short.toLowerCase(), "good"]] : []), onPick: function () { i === gameAt && !played ? hangout() : door(i); } };
     });
     MT.stage.setHots([]);
     panel({ title: c.name + " · " + SEASONS[r.season] + ", year " + (r.season + 1) + " of 3",
@@ -588,13 +591,13 @@
       items: doorItems,
       doors: true,  // on wide screens these hide and you click the buildings instead (css: body.inworld)
       onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85][i]; } });
-    // Inside the Hangout: the town's own game, as a bonus, or the season's visit itself. The game doesn't use up the visit.
+    // Inside the Hangout (or wherever it fits better): the town's own game, as a bonus, or the season's visit itself. The game doesn't use up the visit.
     function hangout() {
       clickDoor = null;
-      roomScene(roomFor("hang"), "f1", names[2]);
-      panel({ title: names[2], text: cg.lead, choices: true, items: [
+      roomScene(roomFor(ats[gameAt]), gameAt === 2 ? "f1" : "you", names[gameAt]);
+      panel({ title: names[gameAt], text: cg.lead, choices: true, items: [
         { label: cg.name, sub: "A bonus game, once a season", chips: [["bonus", "good"]], onPick: townGame },
-        { label: r.friends.length ? "Hang out with your friends" : "Just hang out", sub: "Spends this season's outing", onPick: function () { door(2); } }
+        { label: cg.stay || (r.friends.length ? "Hang out with your friends" : "Just hang out"), sub: "Spends this season's outing", onPick: function () { door(gameAt); } }
       ], actions: [{ label: "Back to the street", back: true, onClick: live }] });
     }
     function townGame() {
@@ -602,7 +605,7 @@
         r.flags[boothKey] = true;
         var notes = apply(res.fx || {}); save(); hud();
         panel({ html: esc(res.text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
-          actions: [{ label: "Stay and hang out", go: true, def: true, onClick: function () { door(2); } }, { label: "Back to the street", onClick: live }].concat(res.skipped ? [] : [again()]) });
+          actions: [{ label: cg.stay || "Stay and hang out", go: true, def: true, onClick: function () { door(gameAt); } }, { label: "Back to the street", onClick: live }].concat(res.skipped ? [] : [again()]) });
       });
     }
     clickDoor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
@@ -690,7 +693,7 @@
           plans[k].forEach(function (lg) { lg.stops.forEach(function (s) { if (stops.indexOf(s) < 0) stops.push(s); }); });
           return { label: R.name + ": " + R.line, sub: "Stops: " + (stops.map(function (s) { return MT.STOPS[s].name; }).join(", ") || "none"),
             chips: [[plans[k].length + " legs", ""], ["gas ~" + money(R.gas * plans[k].length), "bad"], [R.sanity >= 0 ? "easy on sanity" : "long hours", R.sanity >= 0 ? "good" : "bad"]],
-            onPick: function () { r.trip = { to: o.to, route: k, legs: plans[k], leg: 0, pace: "normal", options: opts }; r.phase = "pack"; save(); wantArt("trip"); pack(); } };
+            onPick: function () { RU.takeRoute(r, plans[k]); r.trip = { to: o.to, route: k, legs: plans[k], leg: 0, pace: "normal", options: opts }; r.phase = "pack"; save(); wantArt("trip"); pack(); } };
         }),
         actions: [{ label: "Back to the map", onClick: choose }] });
     }
@@ -750,9 +753,11 @@
       trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: t.leg, frac: 0, stops: stopLegs } });
     MT.stage.preload(["road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
     driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: false, paused: false, sc: sc, clock: 0, chatAt: 2.5 };
+    // A short stand-in for a line, so the save stays small.
+    function lineId(s) { for (var h = 7, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 46655; return h.toString(36); }
     // Somebody in the car always has something to say, every few seconds, and the group chat checks in.
     function chatter() {
-      var C = MT.CHAT, said = t.said || (t.said = []), pool = [], who = r.partner ? "partner" : "you";
+      var C = MT.CHAT, said = t.said || (t.said = []), heard = r.heard || (r.heard = []), pool = [], who = r.partner ? "partner" : "you";
       function add(list, speaker, weight, extra) { (list || []).forEach(function (s) { if (said.indexOf(s) < 0) for (var k = 0; k < weight; k++) pool.push([s, speaker, extra]); }); }
       if (sc.sign && lg.stops.length && lg.stops[0] !== "couch") add(C.stop[lg.stops[0]], who, 8);
       add(C.biome[lg.biome], who, 2);
@@ -764,8 +769,12 @@
       if (t.pace === "push" && r.partner) add(C.push, "partner", 3);
       if ((r.kids || []).length) add(C.kid, r.partner ? "partner" : "you", 3);
       if (!pool.length) return;
+      // Lines nobody has said yet in this life come before ones from an earlier drive.
+      var fresh = pool.filter(function (x) { return heard.indexOf(lineId(x[0])) < 0; });
+      if (fresh.length) pool = fresh;
       var c = pool[Math.floor(rnd() * pool.length)], text = c[0];
       said.push(text); if (said.length > 60) said.shift();
+      heard.push(lineId(text)); if (heard.length > 120) heard.shift();
       var fr = c[2] || (r.friends[0] && r.friends[0].name) || "Someone";
       text = text.replace(/\{p\}/g, r.partner ? r.partner.name : "").replace(/\{pet\}/g, r.pet ? r.pet.kind : "plant").replace(/\{f\}/g, fr).replace(/\{k\}/g, (r.kids || [])[0] ? pick(r.kids).name : "the baby");
       sc.chat = { text: text, who: c[1], from: c[1] === "phone" ? fr : null, until: driving.clock + 4.5 };

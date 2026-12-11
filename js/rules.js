@@ -194,18 +194,30 @@
   // ---------- The road ----------
   // Plans the legs of a route: farther moves add up to two legs. Each leg's biome follows the path.
   R.planRoute = function (r, opt, routeKey, rnd) {
-    var RT = MT.ROUTES[routeKey], legs = [], n = RT.legs + Math.min(2, (opt.hops || 1) - 1);
+    var RT = MT.ROUTES[routeKey], legs = [], passed = r.passed || {}, last = r.lastStops || [], used = {}, n = RT.legs + Math.min(2, (opt.hops || 1) - 1);
     for (var l = 0; l < n; l++) {
       var biome = opt.biomes[Math.min(opt.biomes.length - 1, Math.floor(l * opt.biomes.length / n))];
       var stops = [];
       if (l < n - 1) {
-        var all = MT.stopsFor(biome).slice();
+        // Never the same stop twice on one drive, and never one with nothing new to say. Ones you've passed
+        // least in this life come first, and ones from your last drive come last.
+        var all = MT.stopsFor(biome).filter(function (s) {
+          return !used[s] && (passed[s] || 0) < (MT.STOPS[s].max || 2) && MT.EVENTS.some(function (e) { return e.at === "stop:" + s && r.seen.indexOf(e.id) < 0 && R.needOK(r, e); });
+        });
         for (var i = all.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = all[i]; all[i] = all[j]; all[j] = t; }
+        var rank = function (s) { return (passed[s] || 0) + (last.indexOf(s) >= 0 ? 10 : 0); };
+        all.sort(function (a, b) { return rank(a) - rank(b); });
         stops = all.slice(0, RT.stops);
+        stops.forEach(function (s) { used[s] = true; });
       }
       legs.push({ biome: biome, stops: stops });
     }
     return legs;
+  };
+  // You picked this route: remember its stops so later drives show different ones.
+  R.takeRoute = function (r, legs) {
+    r.passed = r.passed || {}; r.lastStops = [];
+    legs.forEach(function (l) { l.stops.forEach(function (s) { r.passed[s] = (r.passed[s] || 0) + 1; r.lastStops.push(s); }); });
   };
   // Leaving town: the vehicle's cost and whatever the leftovers sold for.
   R.slotsFor = function (r, vehicle) { return MT.VEHICLES[vehicle].slots - (r.kids || []).length * R.KID_SLOTS; };

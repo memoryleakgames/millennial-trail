@@ -85,6 +85,7 @@ function Life(policy, seed) {
     var o = rnd() < 0.7 ? pick(opts.slice(0, 5)) : pick(opts);
     var route = pick(Object.keys(MT.ROUTES));
     var t = { to: o.to, route: route, legs: RU.planRoute(r, o, route, rnd), leg: 0, pace: pick(["chill", "normal", "normal", "push"]) };
+    RU.takeRoute(r, t.legs);
     // Vehicle: the van if a friend has one, a truck if you can afford it and own a lot, else the hatchback.
     var slotsOwned = r.stuff.reduce(function (s, id) { return s + MT.STUFF[id].slots; }, 0);
     var veh = r.friends.some(function (f) { return f.quirk === "van"; }) ? "van" : slotsOwned > 14 && r.money > 1200 ? "truck" : "hatch";

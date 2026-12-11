@@ -342,8 +342,8 @@
       tag(names[d], r.x + r.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0), 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
     }
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
-    // The town's bonus game, inside the Hangout, until it's been played this season.
-    if (scene.bonus) { var hb = hots[2]; tag("+ " + scene.bonus, hb.x + hb.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + 58, 26, "#CFF1D5"); }
+    // The town's bonus game, on the building it's in, until it's been played this season.
+    if (scene.bonus) { var hb = hots[scene.bonusAt]; tag("+ " + scene.bonus, hb.x + hb.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + 58, 26, "#CFF1D5"); }
     // No snowfall in the two warm cities: their winter art is frost and string lights.
     if (scene.season === "spring" || scene.season === "fall" || (scene.season === "winter" && !/^(drywells|sunsprawl|saltair|drizzleton|startupbay)$/.test(scene.city))) drift(scene.season);
   };

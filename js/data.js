@@ -4,7 +4,7 @@
   "use strict";
   var MT = (window.MT = window.MT || {});
 
-  // Map positions are fractions of the map board (x right, y down). v1 = the eastern half plus Dry Wells.
+  // Map positions are fractions of the map board (x right, y down). 14 cities across the whole country.
   MT.CITIES = {
     hometown: {
       name: "Hometown", type: "Where you grew up", region: "Midwest", x: 0.52, y: 0.40,
@@ -47,6 +47,48 @@
       rent: 700, pay: 1000, biome: "desert", oddity: "The Crystal Shop And Notary",
       reasons: ["Cheap, sunny, nothing open after 8", "Remote job, zero distractions", "Your aunt left you a trailer. And her cats."],
       blurb: "Your skin has never been this dry or this calm."
+    },
+    capitolflats: {
+      name: "Capitol Flats", type: "Government town", region: "Mid-Atlantic", x: 0.83, y: 0.42,
+      rent: 1900, pay: 2100, biome: "hills", oddity: "The Lanyard Store",
+      reasons: ["A stable job with a lanyard", "Your internship turned into a real job", "Your partner got a fellowship. It has a lanyard too."],
+      blurb: "Everyone's job is 'policy.' Nobody explains which."
+    },
+    saltair: {
+      name: "Saltair", type: "Beach town", region: "Gulf Coast", x: 0.66, y: 0.80,
+      rent: 1300, pay: 1200, biome: "south", oddity: "The Hurricane Party Supply",
+      reasons: ["Remote job by the sea", "Your parents retired here and need 'help'", "Rent is cheap until hurricane season"],
+      blurb: "Flip-flops are formalwear. Insurance is a myth."
+    },
+    lakeshore: {
+      name: "Lakeshore", type: "Lake town", region: "Great Lakes", x: 0.62, y: 0.30,
+      rent: 900, pay: 1100, biome: "lakes", oddity: "The Polar Plunge Club",
+      reasons: ["Your partner's family is here", "A lake house for the price of a parking spot", "Your aunt needs help running the marina"],
+      blurb: "Every house has a canoe. Every canoe has a story."
+    },
+    pinepeak: {
+      name: "Pinepeak", type: "Mountain ski town", region: "Mountains", x: 0.33, y: 0.42,
+      rent: 1600, pay: 1300, biome: "mountains", oddity: "The Gondola To Nowhere",
+      reasons: ["The 'I'll live outdoors now' phase", "A ski-lift job with a free season pass", "Eight roommates, one cabin, zero regrets"],
+      blurb: "Everyone has three jobs and a very expensive bike."
+    },
+    drizzleton: {
+      name: "Drizzleton", type: "Rainy coffee city", region: "Pacific Northwest", x: 0.13, y: 0.16,
+      rent: 2000, pay: 2300, biome: "coast", oddity: "The Umbrella Museum",
+      reasons: ["A tech job, and it's always raining", "Your friend opened a coffee roaster", "You want to own a raincoat that means it"],
+      blurb: "It isn't raining. It's 'misting.' It's always misting."
+    },
+    startupbay: {
+      name: "Startup Bay", type: "Tech city", region: "California", x: 0.08, y: 0.50,
+      rent: 3200, pay: 3400, biome: "coast", oddity: "The Robot Delivery Depot",
+      reasons: ["Stock options in a company that might fold", "A backyard cottage, only $3,200", "Your partner's startup got funding. Allegedly."],
+      blurb: "Your landlord is 26 and has a podcast about real estate."
+    },
+    nowherejunction: {
+      name: "Nowhere Junction", type: "Tiny prairie town", region: "Plains", x: 0.44, y: 0.32,
+      rent: 300, pay: 700, biome: "plains", oddity: "The $1 Ghost Town",
+      reasons: ["A whole house for $300", "A bet on a ghost town that's for sale", "Absolutely nobody will find you here"],
+      blurb: "Population 61. Sixty-two now. The sign guy is on his way."
     }
   };
   MT.START_CITY = "hometown";
@@ -65,7 +107,24 @@
     ["twangville", "sunsprawl", ["south"]],
     ["twangville", "drywells", ["south", "desert"]],
     ["sunsprawl", "brickport", ["south", "hills"]],
-    ["sunsprawl", "drywells", ["south", "desert"]]
+    ["sunsprawl", "drywells", ["south", "desert"]],
+    ["capitolflats", "brickport", ["hills"]],
+    ["capitolflats", "rustwater", ["hills"]],
+    ["capitolflats", "sunsprawl", ["hills", "south"]],
+    ["saltair", "sunsprawl", ["south"]],
+    ["saltair", "twangville", ["south"]],
+    ["saltair", "drywells", ["south", "desert"]],
+    ["lakeshore", "hometown", ["lakes", "plains"]],
+    ["lakeshore", "collegeville", ["lakes", "plains"]],
+    ["lakeshore", "rustwater", ["lakes"]],
+    ["nowherejunction", "hometown", ["plains"]],
+    ["nowherejunction", "lakeshore", ["plains", "lakes"]],
+    ["nowherejunction", "pinepeak", ["plains", "mountains"]],
+    ["drywells", "pinepeak", ["desert", "mountains"]],
+    ["pinepeak", "drizzleton", ["mountains", "coast"]],
+    ["pinepeak", "startupbay", ["mountains", "desert"]],
+    ["drizzleton", "startupbay", ["coast"]],
+    ["startupbay", "drywells", ["desert"]]
   ];
   MT.neighbors = function (id) {
     var out = [];
@@ -76,10 +135,29 @@
     return out;
   };
 
+  // A trip to any city: the shortest chain of roads, the cities it passes through, and the road biomes in order.
+  MT.tripTo = function (from, to) {
+    var prev = {}, queue = [from], seen = {}; seen[from] = 1;
+    while (queue.length) {
+      var c = queue.shift(); if (c === to) break;
+      MT.neighbors(c).forEach(function (n) { if (!seen[n.to]) { seen[n.to] = 1; prev[n.to] = c; queue.push(n.to); } });
+    }
+    if (!seen[to]) return null;
+    var path = [to]; while (path[0] !== from) path.unshift(prev[path[0]]);
+    var biomes = [];
+    for (var i = 1; i < path.length; i++) {
+      MT.neighbors(path[i - 1]).filter(function (n) { return n.to === path[i]; })[0].biomes.forEach(function (b) { if (biomes[biomes.length - 1] !== b) biomes.push(b); });
+    }
+    return { to: to, path: path, hops: path.length - 1, biomes: biomes };
+  };
+
   MT.BIOMES = {
     plains: { name: "Farmland plains", sky: "#F3D9A8", ground: "#B9A46A", far: "#9DB06A" },
     hills: { name: "Northeast hills", sky: "#E7D7B8", ground: "#7E9A5B", far: "#6B8A63" },
     south: { name: "The humid South", sky: "#F2D0A0", ground: "#8DAA5C", far: "#5E8A4E" },
+    mountains: { name: "The mountains", sky: "#E6DCC8", ground: "#8FA46A", far: "#9AA6B0" },
+    coast: { name: "The misty Pacific coast", sky: "#DCD8C8", ground: "#6F8E58", far: "#5E7A6A" },
+    lakes: { name: "Lakes and woods", sky: "#E8DCC0", ground: "#88A65E", far: "#6E9AB0" },
     desert: { name: "The desert", sky: "#F4CFA0", ground: "#D8B27A", far: "#C07B52" }
   };
 
@@ -100,7 +178,8 @@
   // Small towns you pass through, one per landscape, for the welcome signs.
   MT.TOWNS = {
     plains: { town: "Corncrib", pop: "1,204" }, hills: { town: "Maple Notch", pop: "3,310" },
-    south: { town: "Possum Bend", pop: "912" }, desert: { town: "Dusty Gulch", pop: "418" }
+    south: { town: "Possum Bend", pop: "912" }, desert: { town: "Dusty Gulch", pop: "418" },
+    mountains: { town: "Elk Elbow", pop: "2,040" }, coast: { town: "Fogbank", pop: "1,530" }, lakes: { town: "Loon Lake", pop: "806" }
   };
   MT.STOPS = {
     avocado: { name: "The Giant Avocado", biome: "desert", sign: "GIANT AVOCADO 2 MI" },

@@ -268,17 +268,19 @@
     var k = "street-" + scene.city + (scene.season ? "-" + scene.season : "");
     return (MT.ART || {})[k] ? k : "street-" + scene.city;
   }
-  // Petals in spring and leaves in fall drift across the street. Still with reduced motion.
+  // Petals in spring, leaves in fall and snow in winter drift across the street. Still with reduced motion.
   function drift(kind) {
-    var cols = kind === "spring" ? ["#F6D6E0", "#FBEFF2", "#EDB8C8"] : ["#D8692A", "#E59A2E", "#B8452A", "#C98A2B"];
-    var n = kind === "spring" ? 26 : 20, tt = reduced() ? 0 : t;
+    var snow = kind === "winter";
+    var cols = snow ? ["#FFFFFF", "#F2F5F8", "#E4EAF0"] : kind === "spring" ? ["#F6D6E0", "#FBEFF2", "#EDB8C8"] : ["#D8692A", "#E59A2E", "#B8452A", "#C98A2B"];
+    var n = snow ? 60 : kind === "spring" ? 26 : 20, tt = reduced() ? 0 : t;
     cx.save();
     for (var i = 0; i < n; i++) {
       var sp = 40 + (i * 37) % 50, x = ((i * 397 + tt * (60 + (i * 13) % 50)) % (W + 200)) - 100;
       var y = ((i * 211 + tt * sp) % (H + 100)) - 50, a = tt * (1 + (i % 3)) + i;
       x += Math.sin(tt * 1.3 + i) * 30;
       cx.save(); cx.translate(x, y); cx.rotate(a); cx.fillStyle = cols[i % cols.length];
-      cx.beginPath(); if (kind === "spring") cx.ellipse(0, 0, 7, 4.5, 0, 0, 7); else cx.ellipse(0, 0, 11, 6, 0, 0, 7);
+      if (snow) cx.globalAlpha = 0.85;
+      cx.beginPath(); if (snow) cx.arc(0, 0, 3 + (i % 3) * 1.5, 0, 7); else if (kind === "spring") cx.ellipse(0, 0, 7, 4.5, 0, 0, 7); else cx.ellipse(0, 0, 11, 6, 0, 0, 7);
       cx.fill(); cx.restore();
     }
     cx.restore();
@@ -305,7 +307,8 @@
       tag(names[d], r.x + r.w / 2, 210 + (d % 2) * 0, 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
     }
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
-    if (scene.season === "spring" || scene.season === "fall") drift(scene.season);
+    // No snowfall in the two warm cities: their winter art is frost and string lights.
+    if (scene.season === "spring" || scene.season === "fall" || (scene.season === "winter" && !/^(drywells|sunsprawl|saltair|drizzleton|startupbay)$/.test(scene.city))) drift(scene.season);
   };
 
   draw.room = function () {
@@ -654,8 +657,9 @@
     hots = [];
     MT.ROADS.forEach(function (r) {
       var a = mapXY(MT.CITIES[r[0]]), b = mapXY(MT.CITIES[r[1]]);
-      var lit = scene.from && ((r[0] === scene.from && scene.options.indexOf(r[1]) >= 0) || (r[1] === scene.from && scene.options.indexOf(r[0]) >= 0));
-      var chosen = scene.sel != null && scene.options[scene.sel] && (r[0] === scene.from && r[1] === scene.options[scene.sel] || r[1] === scene.from && r[0] === scene.options[scene.sel]);
+      // The picked city's whole chain of roads is red; roads out of town are lit.
+      var lit = scene.from && (r[0] === scene.from || r[1] === scene.from), path = scene.paths && scene.sel != null && scene.paths[scene.sel], chosen = false;
+      if (path) for (var pi = 1; pi < path.length; pi++) if ((r[0] === path[pi - 1] && r[1] === path[pi]) || (r[1] === path[pi - 1] && r[0] === path[pi])) chosen = true;
       cx.strokeStyle = chosen ? "#E0392B" : lit ? "#B84A3A" : "rgba(120,60,40,.35)";
       cx.lineWidth = chosen ? 12 : lit ? 7 : 4; cx.setLineDash(chosen || lit ? [] : [10, 10]);
       cx.beginPath(); cx.moveTo(a.x, a.y);

@@ -166,7 +166,7 @@
   function hud() {
     var r = run(); if (!r) { $("hud").hidden = true; return; }
     $("hud").hidden = false;
-    MT.stage.cast({ chapter: r.chapter, you: r.you.look, mood: r.sanity < 30 ? "tired" : null });
+    MT.stage.cast({ chapter: r.chapter, you: r.you.look, mood: r.sanity < 30 || r.burnout >= 60 ? "tired" : null });
     $("where").textContent = "Age " + r.age + " · " + MT.CITIES[r.city].name;
     var m = $("mmoney"); m.querySelector("i").textContent = money(r.money).replace("$", ""); m.classList.toggle("neg", r.money < 0);
     m.querySelector("b").textContent = r.money < 0 ? "−$" : "$";
@@ -212,7 +212,7 @@
     var c = [];
     if (fx.money) c.push([(fx.money > 0 ? "+" : "−") + "$" + Math.abs(fx.money), fx.money > 0 ? "good" : "bad"]);
     if (fx.sanity) c.push([(fx.sanity > 0 ? "+" : "−") + Math.abs(fx.sanity) + " sanity", fx.sanity > 0 ? "good" : "bad"]);
-    if (fx.burnout) c.push([(fx.burnout > 0 ? "+" : "−") + Math.abs(fx.burnout) + " burnout", fx.burnout > 0 ? "bad" : "good"]);
+    if (fx.burnout) { var bo = fx.burnout > 0 && run().sanity < 30 ? fx.burnout * 2 : fx.burnout; c.push([(bo > 0 ? "+" : "−") + Math.abs(bo) + " burnout" + (bo !== fx.burnout ? " (running on empty)" : ""), bo > 0 ? "bad" : "good"]); }
     if (fx.car) c.push([(fx.car > 0 ? "+" : "−") + Math.abs(fx.car) + " car", fx.car > 0 ? "good" : "bad"]);
     if (fx.plant) c.push([fx.plant > 0 ? "plant perks up" : "plant suffers", fx.plant > 0 ? "good" : "bad"]);
     if (fx.pet) c.push([fx.pet > 0 ? "happy " + run().pet.kind : "grumpy " + run().pet.kind, fx.pet > 0 ? "good" : "bad"]);
@@ -226,7 +226,8 @@
     var r = run(), notes = [];
     if (fx.money) r.money += fx.money;
     if (fx.sanity) r.sanity = clamp(r.sanity + fx.sanity, 0, 100);
-    if (fx.burnout) r.burnout = clamp(r.burnout + fx.burnout, 0, 100);
+    // Burnout compounds: while sanity is low, every burnout gain counts double (owner, Dec 10: wrong choices should be possible).
+    if (fx.burnout) r.burnout = clamp(r.burnout + (fx.burnout > 0 && r.sanity < 30 ? fx.burnout * 2 : fx.burnout), 0, 100);
     if (fx.car) r.car = clamp(r.car + fx.car, 0, 100);
     if (fx.plant) r.plants.forEach(function (p) { p.health = clamp(p.health + fx.plant, 0, 100); });
     if (fx.pet) r.pet.mood = clamp(r.pet.mood + fx.pet, 0, 100);
@@ -272,8 +273,8 @@
   }
   var QUIET = { id: "quiet", who: "you", say: "A quiet stretch. You did laundry, paid a bill on time and felt like a grown-up.", c: [["Treasure it", { sanity: 3 }, "Nobody saw it, but it happened."]] };
 
-  var ROOM_WORK = { hometown: "counter", collegeville: "office", brickport: "office", rustwater: "office", twangville: "counter", sunsprawl: "office", drywells: "office" };
-  var EMPTY = { hometown: "house", collegeville: "apartment", brickport: "apartment", rustwater: "loft", twangville: "apartment", sunsprawl: "house", drywells: "house" };
+  var ROOM_WORK = { hometown: "counter", collegeville: "office", brickport: "office", rustwater: "office", twangville: "counter", sunsprawl: "office", drywells: "office", capitolflats: "office", saltair: "counter", lakeshore: "counter", pinepeak: "counter", drizzleton: "office", startupbay: "office", nowherejunction: "counter" };
+  var EMPTY = { hometown: "house", collegeville: "apartment", brickport: "apartment", rustwater: "loft", twangville: "apartment", sunsprawl: "house", drywells: "house", capitolflats: "apartment", saltair: "house", lakeshore: "house", pinepeak: "house", drizzleton: "apartment", startupbay: "apartment", nowherejunction: "house" };
   function roomFor(at) {
     var c = run().city;
     if (at === "work") return "work-" + ROOM_WORK[c];
@@ -521,7 +522,8 @@
 
   // ---------- Live: three seasons on a city street ----------
   MT.doorNames = function (city) { return ["Home", "Work", "Hangout", MT.CITIES[city].oddity]; };
-  var SEASONS = ["Spring", "Summer", "Fall"];
+  // You arrive in spring; the three seasons you live through are summer, fall and winter, and you move the next spring.
+  var SEASONS = ["Summer", "Fall", "Winter"];
   function live() {
     var r = run(); r.phase = "live"; save(); hud();
     if (r.season >= 3) return moveReason();
@@ -545,7 +547,12 @@
       playEvent(ev, afterDoor, { room: roomFor(ats[i]), title: names[i] });
     }
     function afterDoor() {
-      // Life also happens on its own.
+      // Life also happens on its own. Past 60 burnout, a friend checks in first (once a chapter).
+      if (r.burnout >= 60 && !r.flags["checkin" + r.chapter]) {
+        r.flags["checkin" + r.chapter] = true;
+        var ck = MT.EVENTS.filter(function (e) { return e.id === "burn_checkin"; })[0];
+        if (ck) return playEvent(ck, payday, { room: "home-" + r.city, title: "Meanwhile, at home" });
+      }
       var ev = rnd() < 0.55 ? findEvent("life") : null;
       if (ev) playEvent(ev, payday, { room: "home-" + r.city, title: "Meanwhile, at home" });
       else payday();
@@ -577,12 +584,15 @@
   function choose() {
     var r = run(); r.phase = "choose"; save(); hud();
     if (!r.trip || !r.trip.options) {
-      var nb = shuffle(MT.neighbors(r.city)).slice(0, 4);
-      r.trip = { options: nb.map(function (n) { return { to: n.to, biomes: n.biomes, reason: pick(MT.CITIES[n.to].reasons) }; }) };
+      // Every other city is on offer, nearest first. Farther moves cross more roads: more legs, gas and stops.
+      var nb = Object.keys(MT.CITIES).filter(function (id) { return id !== r.city; }).map(function (id) { return MT.tripTo(r.city, id); })
+        .filter(Boolean).sort(function (a, b) { return a.hops - b.hops || dist(a.to) - dist(b.to); });
+      r.trip = { options: nb.map(function (n) { return { to: n.to, biomes: n.biomes, path: n.path, hops: n.hops, reason: pick(MT.CITIES[n.to].reasons) }; }) };
       save();
     }
     var opts = r.trip.options;
-    var sc = MT.stage.set({ type: "map", from: r.city, options: opts.map(function (o) { return o.to; }), lived: r.lived, sel: 0, focus: MT.CITIES[r.city].x, carAt: r.city });
+    opts.forEach(function (o) { if (!o.path) { var tr = MT.tripTo(r.city, o.to); o.path = tr.path; o.hops = tr.hops; } });  // older saves
+    var sc = MT.stage.set({ type: "map", from: r.city, options: opts.map(function (o) { return o.to; }), paths: opts.map(function (o) { return o.path; }), lived: r.lived, sel: 0, focus: MT.CITIES[r.city].x, carAt: r.city });
     panel({ title: "Where next?", text: "Your three years in " + MT.CITIES[r.city].name + " are up. Postcards on the map say why you might go.",
       items: opts.map(function (o, i) {
         var c = MT.CITIES[o.to];
@@ -591,16 +601,17 @@
       }),
       onFocus: function (i) { sc.sel = i; sc.focus = MT.CITIES[opts[i].to].x; } });
     clickCity = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
+    function dist(id) { var a = MT.CITIES[r.city], b = MT.CITIES[id]; return Math.hypot(a.x - b.x, a.y - b.y); }
     function routes(i) {
       clickCity = null;
       var o = opts[i];
       sc.sel = i;
       var plans = {};
       Object.keys(MT.ROUTES).forEach(function (k) {
-        var R = MT.ROUTES[k], legs = [];
-        for (var l = 0; l < R.legs; l++) {
-          var biome = o.biomes[Math.min(o.biomes.length - 1, Math.floor(l * o.biomes.length / R.legs))];
-          legs.push({ biome: biome, stops: l < R.legs - 1 ? shuffle(MT.stopsFor(biome)).slice(0, R.stops) : [] });
+        var R = MT.ROUTES[k], legs = [], n = R.legs + Math.min(2, (o.hops || 1) - 1);  // farther adds up to 2 legs
+        for (var l = 0; l < n; l++) {
+          var biome = o.biomes[Math.min(o.biomes.length - 1, Math.floor(l * o.biomes.length / n))];
+          legs.push({ biome: biome, stops: l < n - 1 ? shuffle(MT.stopsFor(biome)).slice(0, R.stops) : [] });
         }
         plans[k] = legs;
       });
@@ -609,7 +620,7 @@
           var R = MT.ROUTES[k], stops = [];
           plans[k].forEach(function (lg) { lg.stops.forEach(function (s) { if (stops.indexOf(s) < 0) stops.push(s); }); });
           return { label: R.name + ": " + R.line, sub: "Stops: " + (stops.map(function (s) { return MT.STOPS[s].name; }).join(", ") || "none"),
-            chips: [[R.legs + " legs", ""], ["gas ~" + money(R.gas * R.legs), "bad"], [R.sanity >= 0 ? "easy on sanity" : "long hours", R.sanity >= 0 ? "good" : "bad"]],
+            chips: [[plans[k].length + " legs", ""], ["gas ~" + money(R.gas * plans[k].length), "bad"], [R.sanity >= 0 ? "easy on sanity" : "long hours", R.sanity >= 0 ? "good" : "bad"]],
             onPick: function () { r.trip = { to: o.to, route: k, legs: plans[k], leg: 0, pace: "normal", options: opts }; r.phase = "pack"; save(); pack(); } };
         }),
         actions: [{ label: "Back to the map", onClick: choose }] });
@@ -772,7 +783,7 @@
     function minis() {
       var list = [];
       if (!t.parked) list.push("park");   // every vehicle has to be parked at the new place
-      if (r.stuff.indexOf("couch") >= 0 && !t.couched && /brickport|twangville|collegeville/.test(to)) list.push("couch");
+      if (r.stuff.indexOf("couch") >= 0 && !t.couched && /brickport|twangville|collegeville|capitolflats/.test(to)) list.push("couch");
       if (!list.length) return chapterEnd();
       var kind = list[0];
       if (kind === "park") t.parked = true; else t.couched = true;
@@ -859,12 +870,14 @@
     if (openSheets()) dt = 0;  // a sheet pauses the world
     if (MT.mini.active()) { if (dt) MT.mini.update(dt, input); }
     else if (driving && driving.tick) {
-      if (!openSheets() && !driving.paused) {
-        var order = ["chill", "normal", "push"], t = run().trip, i = order.indexOf(t.pace);
+      var tr = run() && run().trip;
+      if (!tr) driving = null;
+      else if (!openSheets() && !driving.paused) {
+        var order = ["chill", "normal", "push"], t = tr, i = order.indexOf(t.pace);
         if (input.pressed("faster") && i < 2 && document.activeElement && !document.activeElement.closest("#panel")) { t.pace = order[i + 1]; driving.secs = MT.PACE[t.pace].secs; driving.paceUI(); }
         if (input.pressed("slower") && i > 0 && document.activeElement && !document.activeElement.closest("#panel")) { t.pace = order[i - 1]; driving.secs = MT.PACE[t.pace].secs; driving.paceUI(); }
       }
-      driving.tick(dt);
+      if (driving) driving.tick(dt);
     }
     if (MT.radio) MT.radio.frame(dt, !!(driving && !driving.paused && !openSheets() && MT.stage.scene.type === "road"), input);
     MT.stage.frame(dt);

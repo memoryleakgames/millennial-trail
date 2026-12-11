@@ -1039,6 +1039,28 @@ MT.ART = {
 "src": "art/pup-you2-tired.webp",
 "w": 258
 },
+"road-coast-far": {
+"h": 339,
+"src": "art/road-coast-far.webp",
+"w": 2319
+},
+"road-coast-ground": {
+"h": 438,
+"roadBot": 0.671,
+"roadTop": 0.379,
+"src": "art/road-coast-ground.webp",
+"w": 2319
+},
+"road-coast-mid": {
+"h": 354,
+"src": "art/road-coast-mid.webp",
+"w": 2319
+},
+"road-coast-sky": {
+"h": 1080,
+"src": "art/road-coast-sky.webp",
+"w": 1920
+},
 "road-desert-far": {
 "h": 368,
 "src": "art/road-desert-far.webp",
@@ -1079,6 +1101,50 @@ MT.ART = {
 "road-hills-sky": {
 "h": 1080,
 "src": "art/road-hills-sky.webp",
+"w": 1920
+},
+"road-lakes-far": {
+"h": 334,
+"src": "art/road-lakes-far.webp",
+"w": 2319
+},
+"road-lakes-ground": {
+"h": 438,
+"roadBot": 0.669,
+"roadTop": 0.379,
+"src": "art/road-lakes-ground.webp",
+"w": 2319
+},
+"road-lakes-mid": {
+"h": 460,
+"src": "art/road-lakes-mid.webp",
+"w": 2319
+},
+"road-lakes-sky": {
+"h": 1080,
+"src": "art/road-lakes-sky.webp",
+"w": 1920
+},
+"road-mountains-far": {
+"h": 350,
+"src": "art/road-mountains-far.webp",
+"w": 2319
+},
+"road-mountains-ground": {
+"h": 437,
+"roadBot": 0.67,
+"roadTop": 0.378,
+"src": "art/road-mountains-ground.webp",
+"w": 2319
+},
+"road-mountains-mid": {
+"h": 395,
+"src": "art/road-mountains-mid.webp",
+"w": 2319
+},
+"road-mountains-sky": {
+"h": 1080,
+"src": "art/road-mountains-sky.webp",
 "w": 1920
 },
 "road-plains-far": {
@@ -1150,9 +1216,19 @@ MT.ART = {
 "src": "art/room-home-brickport.webp",
 "w": 1920
 },
+"room-home-capitolflats": {
+"h": 1080,
+"src": "art/room-home-capitolflats.webp",
+"w": 1920
+},
 "room-home-collegeville": {
 "h": 1080,
 "src": "art/room-home-collegeville.webp",
+"w": 1920
+},
+"room-home-drizzleton": {
+"h": 1080,
+"src": "art/room-home-drizzleton.webp",
 "w": 1920
 },
 "room-home-drywells": {
@@ -1165,9 +1241,34 @@ MT.ART = {
 "src": "art/room-home-hometown.webp",
 "w": 1920
 },
+"room-home-lakeshore": {
+"h": 1080,
+"src": "art/room-home-lakeshore.webp",
+"w": 1920
+},
+"room-home-nowherejunction": {
+"h": 1080,
+"src": "art/room-home-nowherejunction.webp",
+"w": 1920
+},
+"room-home-pinepeak": {
+"h": 1080,
+"src": "art/room-home-pinepeak.webp",
+"w": 1920
+},
 "room-home-rustwater": {
 "h": 1080,
 "src": "art/room-home-rustwater.webp",
+"w": 1920
+},
+"room-home-saltair": {
+"h": 1080,
+"src": "art/room-home-saltair.webp",
+"w": 1920
+},
+"room-home-startupbay": {
+"h": 1080,
+"src": "art/room-home-startupbay.webp",
 "w": 1920
 },
 "room-home-sunsprawl": {
@@ -1185,9 +1286,19 @@ MT.ART = {
 "src": "art/room-odd-brickport.webp",
 "w": 1920
 },
+"room-odd-capitolflats": {
+"h": 1080,
+"src": "art/room-odd-capitolflats.webp",
+"w": 1920
+},
 "room-odd-collegeville": {
 "h": 1080,
 "src": "art/room-odd-collegeville.webp",
+"w": 1920
+},
+"room-odd-drizzleton": {
+"h": 1080,
+"src": "art/room-odd-drizzleton.webp",
 "w": 1920
 },
 "room-odd-drywells": {
@@ -1200,9 +1311,34 @@ MT.ART = {
 "src": "art/room-odd-hometown.webp",
 "w": 1920
 },
+"room-odd-lakeshore": {
+"h": 1080,
+"src": "art/room-odd-lakeshore.webp",
+"w": 1920
+},
+"room-odd-nowherejunction": {
+"h": 1080,
+"src": "art/room-odd-nowherejunction.webp",
+"w": 1920
+},
+"room-odd-pinepeak": {
+"h": 1080,
+"src": "art/room-odd-pinepeak.webp",
+"w": 1920
+},
 "room-odd-rustwater": {
 "h": 1080,
 "src": "art/room-odd-rustwater.webp",
+"w": 1920
+},
+"room-odd-saltair": {
+"h": 1080,
+"src": "art/room-odd-saltair.webp",
+"w": 1920
+},
+"room-odd-startupbay": {
+"h": 1080,
+"src": "art/room-odd-startupbay.webp",
 "w": 1920
 },
 "room-odd-sunsprawl": {
@@ -1305,6 +1441,31 @@ MT.ART = {
 "src": "art/street-brickport-summer.webp",
 "w": 1920
 },
+"street-brickport-winter": {
+"h": 1080,
+"src": "art/street-brickport-winter.webp",
+"w": 1920
+},
+"street-capitolflats": {
+"h": 1080,
+"src": "art/street-capitolflats.webp",
+"w": 1920
+},
+"street-capitolflats-fall": {
+"h": 1080,
+"src": "art/street-capitolflats-fall.webp",
+"w": 1920
+},
+"street-capitolflats-summer": {
+"h": 1080,
+"src": "art/street-capitolflats-summer.webp",
+"w": 1920
+},
+"street-capitolflats-winter": {
+"h": 1080,
+"src": "art/street-capitolflats-winter.webp",
+"w": 1920
+},
 "street-collegeville": {
 "h": 1080,
 "src": "art/street-collegeville.webp",
@@ -1323,6 +1484,31 @@ MT.ART = {
 "street-collegeville-summer": {
 "h": 1080,
 "src": "art/street-collegeville-summer.webp",
+"w": 1920
+},
+"street-collegeville-winter": {
+"h": 1080,
+"src": "art/street-collegeville-winter.webp",
+"w": 1920
+},
+"street-drizzleton": {
+"h": 1080,
+"src": "art/street-drizzleton.webp",
+"w": 1920
+},
+"street-drizzleton-fall": {
+"h": 1080,
+"src": "art/street-drizzleton-fall.webp",
+"w": 1920
+},
+"street-drizzleton-summer": {
+"h": 1080,
+"src": "art/street-drizzleton-summer.webp",
+"w": 1920
+},
+"street-drizzleton-winter": {
+"h": 1080,
+"src": "art/street-drizzleton-winter.webp",
 "w": 1920
 },
 "street-drywells": {
@@ -1345,6 +1531,11 @@ MT.ART = {
 "src": "art/street-drywells-summer.webp",
 "w": 1920
 },
+"street-drywells-winter": {
+"h": 1080,
+"src": "art/street-drywells-winter.webp",
+"w": 1920
+},
 "street-hometown": {
 "h": 1080,
 "src": "art/street-hometown.webp",
@@ -1363,6 +1554,71 @@ MT.ART = {
 "street-hometown-summer": {
 "h": 1080,
 "src": "art/street-hometown-summer.webp",
+"w": 1920
+},
+"street-hometown-winter": {
+"h": 1080,
+"src": "art/street-hometown-winter.webp",
+"w": 1920
+},
+"street-lakeshore": {
+"h": 1080,
+"src": "art/street-lakeshore.webp",
+"w": 1920
+},
+"street-lakeshore-fall": {
+"h": 1080,
+"src": "art/street-lakeshore-fall.webp",
+"w": 1920
+},
+"street-lakeshore-summer": {
+"h": 1080,
+"src": "art/street-lakeshore-summer.webp",
+"w": 1920
+},
+"street-lakeshore-winter": {
+"h": 1080,
+"src": "art/street-lakeshore-winter.webp",
+"w": 1920
+},
+"street-nowherejunction": {
+"h": 1080,
+"src": "art/street-nowherejunction.webp",
+"w": 1920
+},
+"street-nowherejunction-fall": {
+"h": 1080,
+"src": "art/street-nowherejunction-fall.webp",
+"w": 1920
+},
+"street-nowherejunction-summer": {
+"h": 1080,
+"src": "art/street-nowherejunction-summer.webp",
+"w": 1920
+},
+"street-nowherejunction-winter": {
+"h": 1080,
+"src": "art/street-nowherejunction-winter.webp",
+"w": 1920
+},
+"street-pinepeak": {
+"h": 1080,
+"src": "art/street-pinepeak.webp",
+"w": 1920
+},
+"street-pinepeak-fall": {
+"h": 1080,
+"src": "art/street-pinepeak-fall.webp",
+"w": 1920
+},
+"street-pinepeak-summer": {
+"h": 1080,
+"src": "art/street-pinepeak-summer.webp",
+"w": 1920
+},
+"street-pinepeak-winter": {
+"h": 1080,
+"src": "art/street-pinepeak-winter.webp",
 "w": 1920
 },
 "street-rustwater": {
@@ -1385,6 +1641,51 @@ MT.ART = {
 "src": "art/street-rustwater-summer.webp",
 "w": 1920
 },
+"street-rustwater-winter": {
+"h": 1080,
+"src": "art/street-rustwater-winter.webp",
+"w": 1920
+},
+"street-saltair": {
+"h": 1080,
+"src": "art/street-saltair.webp",
+"w": 1920
+},
+"street-saltair-fall": {
+"h": 1080,
+"src": "art/street-saltair-fall.webp",
+"w": 1920
+},
+"street-saltair-summer": {
+"h": 1080,
+"src": "art/street-saltair-summer.webp",
+"w": 1920
+},
+"street-saltair-winter": {
+"h": 1080,
+"src": "art/street-saltair-winter.webp",
+"w": 1920
+},
+"street-startupbay": {
+"h": 1080,
+"src": "art/street-startupbay.webp",
+"w": 1920
+},
+"street-startupbay-fall": {
+"h": 1080,
+"src": "art/street-startupbay-fall.webp",
+"w": 1920
+},
+"street-startupbay-summer": {
+"h": 1080,
+"src": "art/street-startupbay-summer.webp",
+"w": 1920
+},
+"street-startupbay-winter": {
+"h": 1080,
+"src": "art/street-startupbay-winter.webp",
+"w": 1920
+},
 "street-sunsprawl": {
 "h": 1080,
 "src": "art/street-sunsprawl.webp",
@@ -1405,6 +1706,11 @@ MT.ART = {
 "src": "art/street-sunsprawl-summer.webp",
 "w": 1920
 },
+"street-sunsprawl-winter": {
+"h": 1080,
+"src": "art/street-sunsprawl-winter.webp",
+"w": 1920
+},
 "street-twangville": {
 "h": 1080,
 "src": "art/street-twangville.webp",
@@ -1423,6 +1729,11 @@ MT.ART = {
 "street-twangville-summer": {
 "h": 1080,
 "src": "art/street-twangville-summer.webp",
+"w": 1920
+},
+"street-twangville-winter": {
+"h": 1080,
+"src": "art/street-twangville-winter.webp",
 "w": 1920
 },
 "title": {

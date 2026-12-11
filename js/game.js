@@ -874,7 +874,7 @@
   // Before you pick a city: who would be coming, and who you'd live with there.
   function party(to) {
     var r = run(), n = r.friends.length, fr = n ? friendNames() : "", p = r.partner && r.partner.name;
-    if (innerHeight < 521) return n || p ? "Coming too: " + andList([p].filter(Boolean).concat(n ? r.friends.map(function (f) { return f.name; }) : [])) : "Just you and " + r.pet.name;
+    if (innerHeight < 521 || innerHeight < 780 && innerWidth < innerHeight) return n || p ? "Coming too: " + andList([p].filter(Boolean).concat(n ? r.friends.map(function (f) { return f.name; }) : [])) : "Just you and " + r.pet.name;
     if (to === MT.START_CITY) return n || p ? andList([p].filter(Boolean).concat(r.friends.map(function (f) { return f.name; }))) + (n + (p ? 1 : 0) > 1 ? " come" : " comes") + " with you. You'd live at your mom's." : "It's just you. You'd live at your mom's.";
     if (p) return p + " comes with you, to a place of your own." + (n ? " " + fr + (n > 1 ? " move too, but live" : " moves too, but lives") + " nearby." : "");
     return n ? fr + (n > 1 ? " come" : " comes") + " with you, and you split the rent." : "No friends are coming. It's just you and " + r.pet.name + ", and all the rent.";
@@ -954,7 +954,7 @@
     MT.stage.scene.items = r.stuff; MT.stage.scene.place = placed();
     MT.stage.scene.actors = [{ look: r.you.look, x: 0.5 }];
     var vanFriend = r.friends.filter(function (f) { return f.quirk === "van"; })[0];
-    panel({ title: "Pick a vehicle", duo: true, text: "Your stuff has to fit. The plant rides up front.",
+    panel({ title: "Pick a vehicle", duo: true, text: innerHeight < 780 ? "" : "Your stuff has to fit. The plant rides up front.",
       items: Object.keys(MT.VEHICLES).map(function (k) {
         var v = MT.VEHICLES[k];
         var ok = (k !== "van" || vanFriend) && (k !== "pods" || r.money >= v.cost);

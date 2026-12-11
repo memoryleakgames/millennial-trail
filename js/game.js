@@ -247,6 +247,12 @@
     if (r.sanity <= 0) { r.burnout = clamp(r.burnout + 15, 0, 100); r.sanity = 30; toast("Sanity hit zero. Burnout went up."); MT.sfx.bad(); }
   }
   function burnedOut() { return run().burnout >= 100; }
+  // Souvenir perks: each item you own may carry one. kind: season | leg | stop | chapter.
+  function perks(kind) {
+    var r = run(), out = [];
+    r.stuff.forEach(function (id) { var p = MT.STUFF[id].perk; if (p && p[kind]) out.push({ id: id, p: p[kind] }); });
+    return out;
+  }
 
   // ---------- Events ----------
   function needOK(ev) {
@@ -528,17 +534,32 @@
     var r = run(); r.phase = "live"; save(); hud();
     if (r.season >= 3) return moveReason();
     var c = MT.CITIES[r.city];
-    var sc = MT.stage.set({ type: "street", city: r.city, season: SEASONS[r.season].toLowerCase(), sel: 0, focus: 0.15, done: r.done });
+    var cg = MT.CITY_GAMES[r.city], boothKey = "booth" + r.chapter + "_" + r.season, played = cg && r.flags[boothKey];
+    var sc = MT.stage.set({ type: "street", city: r.city, season: SEASONS[r.season].toLowerCase(), sel: 0, focus: 0.15, done: r.done,
+      booth: cg ? { key: cg.booth, label: cg.short, played: !!played } : null });
     var names = MT.doorNames(r.city), ats = ["home", "work", "hang", "odd"];
     var subs = ["Where your stuff lives", r.chapter === 1 ? "A job, technically" : "Pays the rent, mostly", "Friends, drinks, vibes", "Only in " + c.name];
+    var doorItems = names.map(function (n, i) {
+      return { label: n, sub: subs[i], chips: r.done.indexOf(i) >= 0 ? [["been there", ""]] : [], onPick: function () { door(i); } };
+    });
+    if (cg) doorItems.push({ label: cg.name, sub: played ? "Played this season" : "A bonus game, once a season", disabled: !!played,
+      chips: [[played ? "played" : "bonus", played ? "" : "good"]], onPick: booth });
     MT.stage.setHots([]);
     panel({ title: c.name + " · " + SEASONS[r.season] + ", year " + (r.season + 1) + " of 3",
       text: r.season === 0 ? c.blurb : "Where to?",
-      items: names.map(function (n, i) {
-        return { label: n, sub: subs[i], chips: r.done.indexOf(i) >= 0 ? [["been there", ""]] : [], onPick: function () { door(i); } };
-      }),
+      items: doorItems,
       doors: true,  // on wide screens these hide and you click the buildings instead (css: body.inworld)
-      onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85][i]; } });
+      onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85, 0.5][i]; } });
+    // The booth: the city's own game, as a bonus. It doesn't use up the season's door.
+    function booth() {
+      clickDoor = null;
+      MT.mini.start(cg.game, mctx(), function (res) {
+        r.flags[boothKey] = true;
+        var notes = apply(res.fx || {}); save(); hud();
+        panel({ html: esc(res.text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
+          actions: [{ label: "Back to the street", go: true, def: true, onClick: live }].concat(res.skipped ? [] : [again()]) });
+      });
+    }
     clickDoor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
     function door(i) {
       clickDoor = null;
@@ -558,8 +579,17 @@
       else payday();
     }
     function payday() {
-      var pay = r.pay, rent = c.rent * (r.friends.length ? 0.7 : 1), petc = 40, life = 250;
-      var net = pay - rent - petc - life;
+      var pay = r.pay, rent = c.rent * (r.friends.length ? 0.7 : 1), petc = 40, life = 250, extra = 0, perkNotes = [];
+      perks("season").forEach(function (o) {
+        var p = o.p, nm = MT.STUFF[o.id].name;
+        if (p.payPct) pay = Math.round(pay * (1 + p.payPct / 100));
+        if (p.rent && rent) rent = Math.max(0, rent + p.rent);
+        if (p.life) life += p.life;
+        if (p.money) extra += p.money;
+        if (p.sanity) r.sanity = clamp(r.sanity + p.sanity, 0, 100);
+        perkNotes.push(nm + ": " + MT.STUFF[o.id].say);
+      });
+      var net = pay - rent - petc - life + extra;
       r.money += net;
       r.plants.forEach(function (p) { p.health = clamp(p.health - 4 + (r.flags.green ? 4 : 0), 0, 100); });
       r.sanity = clamp(r.sanity - 3 + (r.pet.mood > 60 ? 3 : 0), 0, 100);
@@ -567,8 +597,19 @@
       r.season++; save();
       if (burnedOut()) return ending("burned");
       panel({ title: SEASONS[r.season - 1] + " is over",
-        html: "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>. Groceries, phone, streaming: <b>−$" + life + "</b>.<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.",
-        actions: [{ label: r.season < 3 ? "Next season" : "Next", go: true, def: true, onClick: live }] });
+        html: (perkNotes.length ? "<small>" + esc(perkNotes.join(" · ")) + "</small><br>" : "") + "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>. Groceries, phone, streaming: <b>−$" + life + "</b>.<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.",
+        actions: [{ label: r.season < 3 ? "Next season" : "Next", go: true, def: true, onClick: r.season === 2 ? souvenir : live }] });
+    }
+    // Winter: the city hands you its souvenir, wanted or not. It takes up room when you pack.
+    function souvenir() {
+      var sv = MT.SOUVENIRS[r.city];
+      if (!sv || r.flags["souv_" + r.city] || r.stuff.indexOf(sv[0]) >= 0) return live();
+      r.flags["souv_" + r.city] = true; r.stuff.push(sv[0]); save();
+      var it = MT.STUFF[sv[0]], line = sv[1].replace(/\{partner\|([^}]*)\}/, function (m, alt) { return r.partner ? r.partner.name + "'s family" : alt; });
+      roomScene("home-" + r.city, "you", "A souvenir");
+      MT.sfx.good();
+      panel({ title: "You got: " + it.name, text: line + (it.say ? " (" + it.say + " while you own it. It takes " + it.slots + " slot" + (it.slots > 1 ? "s" : "") + " when you pack.)" : ""),
+        actions: [{ label: "Fine. It's mine now.", go: true, def: true, onClick: live }] });
     }
   }
   var clickDoor = null;
@@ -717,6 +758,11 @@
       r.money -= gas;
       r.sanity = clamp(r.sanity + R.sanity / 2 + p.sanity + (r.pet.mood > 60 ? 1 : 0), 0, 100);
       r.car = clamp(r.car - 5 * p.car, 0, 100);
+      perks("leg").forEach(function (o) {
+        if (o.p.biome && o.p.biome !== lg.biome) return;
+        if (o.p.sanity) r.sanity = clamp(r.sanity + o.p.sanity, 0, 100);
+        if (o.p.car) r.car = clamp(r.car + o.p.car, 0, 100);
+      });
       r.plants.forEach(function (pl) { pl.health = clamp(pl.health - (t.pace === "push" ? 6 : 3), 0, 100); });
       var notes = ["Gas: −" + money(gas)];
       if (t.pace === "push" && r.stuff.length && rnd() < 0.2) { var id = pick(r.stuff); r.stuff.splice(r.stuff.indexOf(id), 1); notes.push("Something broke in the back: " + MT.STUFF[id].name); MT.sfx.thump(); }
@@ -751,6 +797,7 @@
       if (!ev) ev = MT.EVENTS.filter(function (e) { return e.at === "stop:" + s; })[0] || QUIET;
       var other = whoLook(ev.who);
       if (other) st.actors.push({ look: other, x: 0.48 });
+      perks("stop").forEach(function (o) { if (o.p.id === s) { r.sanity = clamp(r.sanity + o.p.sanity, 0, 100); toast(MT.STUFF[o.id].name + ": " + MT.STUFF[o.id].say + "."); hud(); } });
       playEvent(ev, drive, { keepScene: true });
     }
   }
@@ -794,6 +841,9 @@
     }
     function chapterEnd() {
       r.trip = null;
+      perks("chapter").forEach(function (o) {
+        if (rnd() < o.p.chance && !r.flags["paid_" + o.id]) { r.flags["paid_" + o.id] = true; r.money += o.p.money; toast(MT.STUFF[o.id].name + " paid out: +" + money(o.p.money) + "!"); MT.sfx.good(); hud(); }
+      });
       r.phase = "live"; save();
       if (r.chapter > CHAPTERS) {
         var kq = MT.EVENTS.filter(function (e) { return e.id === "kids_q"; })[0];
@@ -890,7 +940,7 @@
     song: function () { var r = data.run; if (!r) return; r.sanity = clamp(r.sanity + 3, 0, 100); hud(); MT.sfx.good(); toast("Your song! +3 sanity"); }
   });
   MT.stage.preloadAll(["title", "wheel", "room-home-hometown", "pup-you1", "pup-you2"].concat(Object.keys(MT.ART || {}).filter(function (k) { return /^(pet|petbed|prop|plant|car|cab|street-hometown|map)/.test(k); })));
-  MT.debug = { step: step, mctx: mctx, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
+  MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
   showTitle();
   requestAnimationFrame(loop);
 })();

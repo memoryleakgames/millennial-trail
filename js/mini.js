@@ -556,7 +556,7 @@
         text: pile.length ? "Drag your things into the back, or tap one here. Whatever doesn't fit stays on the curb." : "Everything's in. Somehow.",
         items: pile.map(function (i) {
           var s = MT.STUFF[c.stuff[i]];
-          return { label: s.name, chips: [[s.slots + " slot" + (s.slots > 1 ? "s" : ""), ""], [s.kind, s.kind === "sentimental" ? "good" : ""]], onPick: function () { PACK.hold(i); } };
+          return { label: s.name, chips: [[s.slots + " slot" + (s.slots > 1 ? "s" : ""), ""], [s.say || s.kind, s.kind === "sentimental" || s.say ? "good" : ""]], onPick: function () { PACK.hold(i); } };
         }),
         actions: [{ label: "Done packing", go: true, onClick: function () { PACK.finish(); } },
           { label: "Pack it for me", onClick: function () { PACK.autoAll(); } },
@@ -672,6 +672,281 @@
     }
   };
 
+  // ---------- City booth games: a bonus once a season, never part of the story ----------
+  // Each one is short (three darts, two rolls, twelve corks), skippable, and pays a little sanity or money.
+  function aimMove(c, input, dt, speed, box) {
+    var m = input.move ? input.move() : { x: 0, y: 0 };
+    if (m.x || m.y) { c.ax = Math.max(box[0], Math.min(box[2], c.ax + m.x * speed * dt)); c.ay = Math.max(box[1], Math.min(box[3], c.ay + m.y * speed * dt)); c.keys = true; }
+  }
+  function reticle(cx, x, y, r, col) {
+    cx.strokeStyle = "#000"; cx.lineWidth = 10; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.moveTo(x - r - 16, y); cx.lineTo(x + r + 16, y); cx.moveTo(x, y - r - 16); cx.lineTo(x, y + r + 16); cx.stroke();
+    cx.strokeStyle = col || "#FFC845"; cx.lineWidth = 5; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.moveTo(x - r - 14, y); cx.lineTo(x + r + 14, y); cx.moveTo(x, y - r - 14); cx.lineTo(x, y + r + 14); cx.stroke();
+  }
+
+  // Brickport: darts at the pub. Your aim drifts in a lazy loop; the lower your sanity, the wider it drifts.
+  var DARTS = {
+    BX: 960, BY: 500, BR: 330,
+    start: function () {
+      var s = ctx.run.sanity;
+      cur = { kind: "darts", ax: 960, ay: 500, darts: [], wob: 26 + (100 - s) * 0.9, hold: false, ended: 0, keys: false };
+      this.panel();
+    },
+    panel: function () {
+      var c = cur, left = 3 - c.darts.length;
+      ctx.panel({ title: "Darts at the pub", text: left ? "Three darts. Aim, then throw. Your hand wanders more when you're frazzled. Bull 50, outer bull 25, inner ring 30, outer ring 20. Darts left: " + left + "." : "That's three.",
+        actions: [{ label: "Throw", go: true, disabled: !left, onClick: function () { DARTS.throw(); } }, skipBtn("Not tonight", { fx: {}, text: "You hold the coats instead. Someone has to." })] });
+      ctx.input.menu(null);
+    },
+    at: function (tt) { var c = cur, k = MT.reducedMotion() ? 0.45 : 1; return { x: c.ax + Math.sin(tt * 1.3 * k) * c.wob, y: c.ay + Math.sin(tt * 2.1 * k + 1) * c.wob * 0.8 }; },
+    score: function (x, y) {
+      var d = Math.hypot(x - this.BX, y - this.BY) / this.BR;
+      if (d <= 0.045) return [50, "Bull!"]; if (d <= 0.1) return [25, "Outer bull"];
+      if (d >= 0.57 && d <= 0.64) return [30, "Inner ring"]; if (d >= 0.93 && d <= 1) return [20, "Outer ring"];
+      if (d < 1) return [d < 0.6 ? 10 : 5, d < 0.6 ? "10" : "5"]; return [0, "The wall"];
+    },
+    throw: function () {
+      var c = cur; if (c.darts.length >= 3) return;
+      var p = this.at(t), s = this.score(p.x, p.y);
+      c.darts.push({ x: p.x, y: p.y, pts: s[0], say: s[1], age: 0 });
+      ctx.sfx[s[0] >= 25 ? "good" : s[0] ? "box" : "thump"]();
+      this.panel();
+    },
+    total: function () { return cur.darts.reduce(function (a, d) { return a + d.pts; }, 0); },
+    update: function (input, dt) {
+      var c = cur; aimMove(c, input, dt, 520, [400, 120, 1520, 900]);
+      if (input.pressed("confirm")) this.throw();
+      c.darts.forEach(function (d) { d.age += dt; });
+      if (c.darts.length === 3) { c.ended += dt; if (c.ended > 1.1 && !c.done) { c.done = true; this.done(); } }
+    },
+    done: function () {
+      var n = this.total();
+      end({ fx: n >= 100 ? { sanity: 10, money: 40 } : n >= 50 ? { sanity: 6 } : { sanity: 2 },
+        text: (n >= 100 ? n + " points. The regulars go quiet, then buy you a pint. You won the $40 pot nobody told you about." :
+          n >= 50 ? n + " points. Respectable. A man named Declan nods at you once, which is apparently a lot." :
+          (cur.darts.some(function (d) { return !d.pts; }) ? n + " points. One dart is in the wall. The bartender says it's 'part of the décor now.'" : n + " points. The regulars very politely don't comment.")) });
+    },
+    draw: function (cx, W, Hh, tt) {
+      var c = cur, self = this;
+      cover(cx, "mini-darts", W, Hh);
+      cx.fillStyle = "rgba(0,0,0,.35)"; cx.beginPath(); cx.arc(this.BX + 12, this.BY + 16, this.BR * 1.02, 0, 7); cx.fill();
+      sprite(cx, "sprite-dartboard", this.BX, this.BY, this.BR * 2.04, this.BR * 2.04);
+      c.darts.forEach(function (d, i) {
+        var k = Math.min(1, d.age * 6), x = d.x, y = d.y;
+        cx.strokeStyle = "#000"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 46 * k, y + 30 * k); cx.stroke();
+        cx.fillStyle = ["#FF6B57", "#3DA5F4", "#FFC845"][i]; cx.beginPath(); cx.moveTo(x + 46 * k, y + 30 * k); cx.lineTo(x + 78 * k, y + 8 * k); cx.lineTo(x + 70 * k, y + 52 * k); cx.closePath(); cx.fill();
+        cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke();
+        if (d.age < 1.4) H.tag(d.pts ? "+" + d.pts + " · " + d.say : d.say, x, y - 60, 30, d.pts >= 25 ? "#CFF1D5" : "#FAF7F0");
+      });
+      if (c.darts.length < 3) { var p = this.at(t); reticle(cx, p.x, p.y, 26); }
+      H.tag("Score: " + this.total() + "   Darts: " + (3 - c.darts.length), 960, 1020, 34, "#FFC845");
+    },
+    // Press and hold to aim at a spot (the wobble still applies); let go to throw.
+    pointer: function (type, p) {
+      var c = cur; if (c.darts.length >= 3) return;
+      if (type === "down") { c.hold = true; c.ax = p.x; c.ay = p.y; }
+      else if (type === "move" && c.hold) { c.ax = p.x; c.ay = p.y; }
+      else if (type === "up" && c.hold) { c.hold = false; this.throw(); }
+    }
+  };
+
+  // Rustwater: league night bowling, seen from above. Slide the ball along the line, tilt the aim, roll.
+  // Two rolls. Pins knock pins. The gutters are real.
+  var BOWL = {
+    TOP: 352, BOT: 728, LINE: 230,
+    PINS: [[1603, 541], [1682, 496], [1683, 585], [1760, 451], [1760, 541], [1760, 629], [1838, 408], [1838, 496], [1839, 585], [1838, 673]],
+    start: function () {
+      cur = { kind: "bowl", roll: 0, down: [], firstDown: 0, ball: null, by: 540, ang: 0, drag: null, settle: 0, ended: false };
+      this.rack(true); this.panel();
+    },
+    rack: function (all) {
+      var c = cur;
+      c.pins = this.PINS.map(function (p, i) { return { x: p[0], y: p[1], vx: 0, vy: 0, down: false, gone: c.down.indexOf(i) >= 0 && !all, i: i }; });
+    },
+    panel: function () {
+      var c = cur;
+      if (c.ball) { ctx.panel({ title: "League night", text: "Rolling…" }); ctx.input.menu(null); return; }
+      ctx.panel({ title: "League night, roll " + (c.roll + 1) + " of 2",
+        text: "Drag the ball up or down the line, then pull back and let go to roll it (the arrows and confirm work too). Ten pins, two rolls. Rustwater takes this very seriously.",
+        actions: [{ label: "Roll", go: true, onClick: function () { BOWL.go(); } }, skipBtn("Just here for the nachos", { fx: { sanity: 1 }, text: "You eat the nachos. They're league nachos. They're great." })] });
+      ctx.input.menu(null);
+    },
+    go: function () {
+      var c = cur; if (c.ball) return;
+      var sp = 1500;
+      c.ball = { x: this.LINE, y: c.by, vx: Math.cos(c.ang) * sp, vy: Math.sin(c.ang) * sp, gutter: false };
+      ctx.sfx.thump(); this.panel();
+    },
+    update: function (input, dt) {
+      var c = cur, self = this;
+      if (!c.ball) {
+        var m = input.move ? input.move() : { x: 0, y: 0 };
+        c.by = Math.max(this.TOP + 40, Math.min(this.BOT - 40, c.by + m.y * 300 * dt));
+        c.ang = Math.max(-0.22, Math.min(0.22, c.ang + m.x * 0.35 * dt));
+        if (input.pressed("confirm")) this.go();
+        return;
+      }
+      var steps = 4, h = dt / steps;
+      for (var s = 0; s < steps; s++) this.step(h);
+      var moving = Math.abs(c.ball.vx) > 5 || c.pins.some(function (p) { return !p.gone && Math.hypot(p.vx, p.vy) > 8; });
+      if (c.ball.x > 1960 || !moving) { c.settle += dt; if (c.settle > 0.9) this.after(); }
+    },
+    step: function (h) {
+      var c = cur, b = c.ball, R = 34, PR = 22, self = this;
+      b.x += b.vx * h; b.y += b.vy * h;
+      if (!b.gutter && (b.y < this.TOP + 6 || b.y > this.BOT - 6)) { b.gutter = true; b.vy = 0; b.y = b.y < 540 ? this.TOP - 30 : this.BOT + 30; ctx.sfx.thump(); }
+      var live = c.pins.filter(function (p) { return !p.gone; });
+      live.forEach(function (p) {
+        if (!b.gutter) {
+          var dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy);
+          if (d < R + PR && d > 0) {
+            var nx = dx / d, ny = dy / d, rel = b.vx * nx + b.vy * ny;
+            if (rel > 0) { p.vx += nx * rel * 1.7; p.vy += ny * rel * 1.7; b.vx -= nx * rel * 0.25; b.vy -= ny * rel * 0.25; if (!p.down) ctx.sfx.box(); p.down = true; }
+            p.x = b.x + nx * (R + PR); p.y = b.y + ny * (R + PR);
+          }
+        }
+        p.x += p.vx * h; p.y += p.vy * h; p.vx *= Math.pow(0.35, h); p.vy *= Math.pow(0.35, h);
+        if (p.y < self.TOP || p.y > self.BOT || p.x > 1915) { p.gone = true; p.down = true; }
+      });
+      for (var i = 0; i < live.length; i++) for (var j = i + 1; j < live.length; j++) {
+        var a = live[i], q = live[j], ex = q.x - a.x, ey = q.y - a.y, e = Math.hypot(ex, ey);
+        if (e < PR * 2 && e > 0) {
+          var ux = ex / e, uy = ey / e, rv = (a.vx - q.vx) * ux + (a.vy - q.vy) * uy;
+          if (rv > 0) { a.vx -= ux * rv; a.vy -= uy * rv; q.vx += ux * rv; q.vy += uy * rv; if (rv > 60) { a.down = true; q.down = true; } }
+          var push = (PR * 2 - e) / 2; a.x -= ux * push; a.y -= uy * push; q.x += ux * push; q.y += uy * push;
+        }
+      }
+      if (b.gutter) b.vx *= Math.pow(0.9, h); else b.vx *= Math.pow(0.95, h);
+    },
+    after: function () {
+      var c = cur; if (c.ended) return;
+      var newly = c.pins.filter(function (p) { return p.down && c.down.indexOf(p.i) < 0; }).map(function (p) { return p.i; });
+      c.down = c.down.concat(newly); c.ball = null; c.settle = 0;
+      if (c.roll === 0) {
+        c.firstDown = c.down.length;
+        if (c.down.length === 10) return this.done();
+        c.roll = 1; c.by = 540; c.ang = 0; this.rack(false);
+        ctx.toast(c.down.length ? c.down.length + " down." : "Gutter. The league goes very quiet.");
+        this.panel();
+      } else this.done();
+    },
+    done: function () {
+      var c = cur, n = c.down.length; c.ended = true;
+      var strike = c.firstDown === 10, spare = !strike && n === 10;
+      end({ fx: strike ? { sanity: 10, money: 30 } : spare ? { sanity: 7 } : { sanity: Math.round(n / 3) },
+        text: strike ? "STRIKE. The league captain, a retired welder named Barb, gives you a shirt with someone else's name on it. You won the $30 side bet." :
+          spare ? "A spare! The scoreboard plays a little animation from 1994. Barb says you 'might be league material.'" :
+          n + " pins. Barb says the lanes are 'warped this time of year,' which is kind of her." });
+    },
+    draw: function (cx, W, Hh, tt) {
+      var c = cur, self = this;
+      cover(cx, "mini-bowling", W, Hh);
+      c.pins.forEach(function (p) {
+        if (p.gone) return;
+        var r = 22;
+        if (p.down) { cx.save(); cx.translate(p.x, p.y); cx.rotate(Math.atan2(p.vy, p.vx || 1)); cx.fillStyle = "rgba(0,0,0,.3)"; cx.fillRect(-r * 1.6 + 5, -r * 0.7 + 6, r * 3.2, r * 1.4);
+          cx.fillStyle = "#FAF7F0"; cx.fillRect(-r * 1.6, -r * 0.7, r * 3.2, r * 1.4); cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(-r * 1.6, -r * 0.7, r * 3.2, r * 1.4);
+          cx.fillStyle = "#E23B2E"; cx.fillRect(r * 0.3, -r * 0.7, 8, r * 1.4); cx.restore(); return; }
+        cx.fillStyle = "rgba(0,0,0,.3)"; cx.beginPath(); cx.arc(p.x + 5, p.y + 7, r, 0, 7); cx.fill();
+        cx.fillStyle = "#FAF7F0"; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 7); cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke();
+        cx.strokeStyle = "#E23B2E"; cx.lineWidth = 4; cx.beginPath(); cx.arc(p.x, p.y, r * 0.55, 0, 7); cx.stroke();
+        cx.fillStyle = "#FAF7F0"; cx.beginPath(); cx.arc(p.x, p.y, r * 0.3, 0, 7); cx.fill();
+      });
+      var b = c.ball || { x: this.LINE, y: c.by };
+      if (!c.ball) {   // the aim line
+        cx.setLineDash([36, 22]); cx.lineCap = "butt";
+        [["#000", 22], ["#FFC845", 12]].forEach(function (st) { cx.strokeStyle = st[0]; cx.lineWidth = st[1]; cx.beginPath(); cx.moveTo(b.x + 50, b.y + Math.sin(c.ang) * 50); cx.lineTo(b.x + Math.cos(c.ang) * 900, b.y + Math.sin(c.ang) * 900); cx.stroke(); });
+        cx.setLineDash([]);
+        if (c.drag && c.drag.pull) { cx.strokeStyle = "#FF6B57"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(b.x, b.y); cx.lineTo(c.drag.x, c.drag.y); cx.stroke(); }
+      }
+      cx.fillStyle = "rgba(0,0,0,.35)"; cx.beginPath(); cx.arc(b.x + 6, b.y + 8, 34, 0, 7); cx.fill();
+      cx.fillStyle = "#3A2A6E"; cx.beginPath(); cx.arc(b.x, b.y, 34, 0, 7); cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.stroke();
+      cx.fillStyle = "#7A5CFF"; cx.beginPath(); cx.arc(b.x - 9, b.y - 10, 12, 0, 7); cx.fill();
+      cx.fillStyle = "#000"; [[8, -6], [14, 6], [2, 10]].forEach(function (o) { cx.beginPath(); cx.arc(b.x + o[0], b.y + o[1], 4.5, 0, 7); cx.fill(); });
+      H.tag("Roll " + (c.roll + 1) + " of 2 · Pins down: " + c.down.length, 960, 1010, 34, "#FFC845");
+    },
+    // Press on the ball and drag up or down to slide it; drag back to the left and let go to roll toward the pins.
+    pointer: function (type, p) {
+      var c = cur; if (c.ball) return;
+      if (type === "down") c.drag = { sx: p.x, sy: p.y, x: p.x, y: p.y, pull: false, by: c.by };
+      else if (type === "move" && c.drag) {
+        c.drag.x = p.x; c.drag.y = p.y;
+        if (p.x < this.LINE - 30 || c.drag.pull) { c.drag.pull = true; c.ang = Math.max(-0.22, Math.min(0.22, Math.atan2(c.by - p.y, this.LINE - p.x))); }
+        else c.by = Math.max(this.TOP + 40, Math.min(this.BOT - 40, c.drag.by + (p.y - c.drag.sy)));
+      } else if (type === "up" && c.drag) { var d = c.drag; c.drag = null; if (d.pull && Math.hypot(p.x - this.LINE, p.y - c.by) > 60) this.go(); }
+    }
+  };
+
+  // Dry Wells: the desert shooting gallery. Cans and cardboard cacti ride the shelves; a tumbleweed rolls by.
+  // Twelve corks. Corks take a moment to get there, so lead the moving ones.
+  var GALLERY = {
+    SHELF: [404, 606, 818],
+    start: function () {
+      var tg = [], k;
+      for (var row = 0; row < 3; row++) for (k = 0; k < 4; k++) tg.push({ row: row, x: 180 + k * 420 + row * 130, kind: (k + row) % 3 === 0 ? "cactus" : "can", hit: 0, up: 1 });
+      cur = { kind: "gallery", tg: tg, corks: 12, shots: [], pts: 0, ax: 960, ay: 520, weed: { x: -200, wait: 3, on: false }, ended: 0 };
+      this.panel();
+    },
+    panel: function () {
+      ctx.panel({ title: "The shooting gallery", text: cur.corks ? "Tap a target to fire a cork (or aim with the arrows and press confirm). Cans 1, cacti 2, the tumbleweed 5. Corks left: " + cur.corks + "." : "Out of corks.",
+        actions: [{ label: "Fire", go: true, disabled: !cur.corks, onClick: function () { GALLERY.fire(cur.ax, cur.ay); } }, skipBtn("Hold my lemonade", { fx: {}, text: "You watch a kid win the giant crystal. Good for them." })] });
+      ctx.input.menu(null);
+    },
+    speed: function (row) { return [150, -110, 190][row] * (MT.reducedMotion() ? 0.6 : 1); },
+    size: function (kind) { return kind === "cactus" ? [110, 150] : kind === "weed" ? [120, 120] : [70, 92]; },
+    fire: function (x, y) {
+      var c = cur; if (!c.corks) return;
+      c.corks--; c.shots.push({ x: x, y: y, t: 0, done: false }); ctx.sfx.tick(); this.panel();
+    },
+    land: function (s) {
+      var c = cur, self = this, best = null;
+      c.tg.forEach(function (g) {
+        if (!g.up) return; var z = self.size(g.kind), gy = self.SHELF[g.row] - z[1] / 2;
+        if (Math.abs(s.x - g.x) < z[0] / 2 + 10 && Math.abs(s.y - gy) < z[1] / 2 + 10) best = g;
+      });
+      if (c.weed.on && Math.hypot(s.x - c.weed.x, s.y - 960) < 75) { c.weed.on = false; c.weed.wait = 4; c.pts += 5; s.say = "+5 tumbleweed!"; ctx.sfx.good(); return; }
+      if (best) { best.up = 0; best.hit = 2.2; var v = best.kind === "cactus" ? 2 : 1; c.pts += v; s.say = "+" + v; ctx.sfx.box(); }
+      else { s.say = "miss"; }
+    },
+    update: function (input, dt) {
+      var c = cur, self = this;
+      aimMove(c, input, dt, 700, [60, 160, 1860, 1040]);
+      if (input.pressed("confirm")) this.fire(c.ax, c.ay);
+      c.tg.forEach(function (g) {
+        g.x += self.speed(g.row) * dt;
+        if (g.x > 1980) g.x -= 2080; if (g.x < -100) g.x += 2080;
+        if (!g.up) { g.hit -= dt; if (g.hit <= 0) g.up = 1; }
+      });
+      var w = c.weed;
+      if (w.on) { w.x += 260 * dt * (MT.reducedMotion() ? 0.6 : 1); if (w.x > 2050) { w.on = false; w.wait = 5; } }
+      else if ((w.wait -= dt) <= 0) { w.on = true; w.x = -100; }
+      c.shots.forEach(function (s) { s.t += dt; if (!s.done && s.t >= 0.22) { s.done = true; self.land(s); } });
+      if (!c.corks && c.shots.every(function (s) { return s.done; })) { c.ended += dt; if (c.ended > 1 && !c.fin) { c.fin = true; this.done(); } }
+    },
+    done: function () {
+      var n = cur.pts;
+      end({ fx: n >= 14 ? { sanity: 8, money: 25 } : n >= 8 ? { sanity: 5 } : { sanity: 2 },
+        text: n >= 14 ? n + " points. You win the big prize: a plush scorpion and a $25 gift card to the crystal shop. You spend it on rent." :
+          n >= 8 ? n + " points. You win a keychain shaped like a cow skull. It goes on every key you own." :
+          n + " points. The carny gives you a pity prize: a single smooth rock. 'For grounding,' he says." });
+    },
+    draw: function (cx, W, Hh, tt) {
+      var c = cur, self = this;
+      cover(cx, "mini-gallery", W, Hh);
+      c.tg.forEach(function (g) {
+        var z = self.size(g.kind), base = self.SHELF[g.row], k = g.up ? 1 : Math.max(0.12, 1 - (2.2 - g.hit) * 4);
+        cx.save(); cx.translate(g.x, base); cx.scale(1, k); sprite(cx, "sprite-" + (g.kind === "cactus" ? "cactus" : "tincan"), 0, -z[1] / 2, z[0], z[1]); cx.restore();
+      });
+      if (c.weed.on) { cx.save(); cx.translate(c.weed.x, 960); cx.rotate(c.weed.x / 60); sprite(cx, "sprite-tumbleweed", 0, 0, 120, 120); cx.restore(); }
+      c.shots.forEach(function (s) {
+        if (!s.done) { var k = s.t / 0.22; cx.fillStyle = "#D9B98A"; cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.beginPath(); cx.arc(s.x, s.y, 30 - k * 20, 0, 7); cx.fill(); cx.stroke(); }
+        else if (s.t < 1.2) H.tag(s.say, s.x, s.y - 50, 28, s.say === "miss" ? "#FAF7F0" : "#CFF1D5");
+      });
+      if (c.keys || !("ontouchstart" in window)) reticle(cx, c.ax, c.ay, 24, "#FF6B57");
+      H.tag("Points: " + c.pts + "   Corks: " + c.corks, 960, 50, 34, "#FFC845");
+    },
+    pointer: function (type, p) { var c = cur; if (type === "move") { c.ax = p.x; c.ay = p.y; } if (type === "down") { c.ax = p.x; c.ay = p.y; this.fire(p.x, p.y); } }
+  };
+
   var last = null;
   // Put an object back to an earlier copy of itself in place, so anything holding a piece of it (the trip,
   // the stuff list) still sees the same objects.
@@ -683,7 +958,7 @@
       if (d && v && typeof d === "object" && typeof v === "object" && Array.isArray(d) === Array.isArray(v)) restore(d, v); else dst[k] = v;
     });
   }
-  var GAMES = { park: PARK, couch: COUCH, bill: BILL, load: LOAD, pack: PACK, yard: YARD };
+  var GAMES = { park: PARK, couch: COUCH, bill: BILL, load: LOAD, pack: PACK, yard: YARD, darts: DARTS, bowl: BOWL, gallery: GALLERY };
   MT.mini = {
     start: function (kind, c, done) {
       // Remember the life as it was, so "Try again" can undo whatever this attempt cost or earned.

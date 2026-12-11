@@ -307,6 +307,15 @@
       tag(names[d], r.x + r.w / 2, 210 + (d % 2) * 0, 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
     }
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
+    // The city's game booth stands on the sidewalk in front, between the second and third buildings.
+    if (scene.booth) {
+      var bb = { x: 810, y: 590, w: 300, h: 320, id: 4 };
+      cx.fillStyle = "rgba(0,0,0,.3)"; cx.fillRect(bb.x + 30, bb.y + bb.h - 30, bb.w - 40, 24);
+      drawImg(scene.booth.key, bb.x, bb.y, bb.w, bb.h);
+      hots.push(bb);
+      if (scene.sel === 4) selBox(bb);
+      tag(scene.booth.played ? scene.booth.label + " ✓" : scene.booth.label, bb.x + bb.w / 2, bb.y - 10, 30, scene.sel === 4 ? "#FFC845" : scene.booth.played ? "#CFF1D5" : "#FAF7F0");
+    }
     // No snowfall in the two warm cities: their winter art is frost and string lights.
     if (scene.season === "spring" || scene.season === "fall" || (scene.season === "winter" && !/^(drywells|sunsprawl|saltair|drizzleton|startupbay)$/.test(scene.city))) drift(scene.season);
   };
@@ -374,7 +383,9 @@
     mattress: [0, "w", 170], couch: [0, "w", 190], kitchenbox: [0, "w", 50], records: [0, "w", 60], lamp: [0, "h", 150],
     guitar: [0, "h", 100], bike: [0, "w", 165], tv: [0, "w", 95], books: [0, "h", 55], quilt: [0, "w", 70], console: [0, "w", 40],
     airfryer: [0, "h", 38], desk: [0, "h", 105], poster: [1, "h", 75], beanbag: [0, "w", 90], espresso: [0, "h", 38],
-    dresser: [0, "h", 105], yogamat: [0, "w", 65], knife: [1, "w", 32], ficus: [0, "h", 150]
+    dresser: [0, "h", 105], yogamat: [0, "w", 65], knife: [1, "w", 32], ficus: [0, "h", 150],
+    yearbook: [0, "h", 40], totes: [0, "h", 60], mug: [0, "h", 22], boots: [0, "h", 50], leafblower: [0, "h", 90], crystal: [0, "h", 45],
+    lanyard: [1, "h", 50], generator: [0, "h", 70], canoe: [0, "w", 230], skis: [0, "h", 160], raincoat: [1, "h", 90], options: [1, "h", 60], starter: [0, "h", 40]
   };
   // Unpacked things stand along the back wall, behind everyone, sized for that depth.
   function roomItems(list, key) {

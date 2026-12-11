@@ -220,7 +220,44 @@
     dresser: { name: "Curbside dresser", slots: 3, kind: "heavy", value: 20, joy: 1 },
     yogamat: { name: "Yoga mat, mint condition", slots: 1, kind: "useful", value: 10, joy: 1 },
     knife: { name: "One really good knife", slots: 1, kind: "useful", value: 40, joy: 2 },
-    ficus: { name: "Fake ficus", slots: 1, kind: "heavy", value: 0, joy: 0 }
+    ficus: { name: "Fake ficus", slots: 1, kind: "heavy", value: 0, joy: 0 },
+    // City souvenirs (owner, Dec 10): each city hands you one in its winter. Each has one small perk while you own it.
+    // perk: season {money, sanity, rent, life, payPct} each season end; leg {biome, sanity, car} each leg; stop {id, sanity}; chapter {chance, money}.
+    yearbook: { name: "Your old yearbook", slots: 1, kind: "souvenir", value: 0, joy: 3, say: "+2 sanity a season", perk: { season: { sanity: 2 } } },
+    totes: { name: "A tote bag of tote bags", slots: 1, kind: "souvenir", value: 5, joy: 1, say: "groceries $50 less", perk: { season: { life: -50 } } },
+    mug: { name: "A lumpy handmade mug", slots: 1, kind: "souvenir", value: 15, joy: 3, say: "+5 sanity at diners", perk: { stop: { id: "diner", sanity: 5 } } },
+    boots: { name: "Cowboy boots", slots: 1, kind: "souvenir", value: 60, joy: 2, say: "+6 sanity at weddings", perk: { stop: { id: "barnwedding", sanity: 6 } } },
+    leafblower: { name: "A leaf blower", slots: 2, kind: "souvenir", value: 70, joy: 1, say: "neighbors pay you $60 a season", perk: { season: { money: 60 } } },
+    crystal: { name: "The anti-lease crystal", slots: 1, kind: "souvenir", value: 30, joy: 2, say: "rent $50 less (landlords fear it)", perk: { season: { rent: -50 } } },
+    lanyard: { name: "The good lanyard", slots: 1, kind: "souvenir", value: 10, joy: 2, say: "+10% pay", perk: { season: { payPct: 10 } } },
+    generator: { name: "A generator with a bow on it", slots: 2, kind: "souvenir", value: 150, joy: 1, say: "+2 car every leg", perk: { leg: { car: 2 } } },
+    canoe: { name: "A canoe", slots: 4, kind: "souvenir", value: 200, joy: 4, say: "+3 sanity on lake roads", perk: { leg: { biome: "lakes", sanity: 3 } } },
+    skis: { name: "Skis", slots: 2, kind: "souvenir", value: 120, joy: 3, say: "+3 sanity on mountain roads", perk: { leg: { biome: "mountains", sanity: 3 } } },
+    raincoat: { name: "The serious raincoat", slots: 1, kind: "souvenir", value: 90, joy: 2, say: "+3 sanity on the misty coast", perk: { leg: { biome: "coast", sanity: 3 } } },
+    options: { name: "Stock options, framed", slots: 1, kind: "souvenir", value: 0, joy: 1, say: "might pay out big someday", perk: { chapter: { chance: 0.2, money: 2500 } } },
+    starter: { name: "Gerald, the sourdough starter", slots: 1, kind: "souvenir", value: 0, joy: 4, say: "costs $10 a season, +3 sanity", perk: { season: { money: -10, sanity: 3 } } }
+  };
+  // City booth games (owner, Dec 10): a bonus on the street, once a season. More cities to come.
+  MT.CITY_GAMES = {
+    brickport: { game: "darts", booth: "booth-darts", name: "Darts at the pub", short: "Darts" },
+    rustwater: { game: "bowl", booth: "booth-bowling", name: "League night bowling", short: "Bowling" },
+    drywells: { game: "gallery", booth: "booth-gallery", name: "The shooting gallery", short: "Shooting gallery" }
+  };
+  MT.SOUVENIRS = {
+    hometown: ["yearbook", "Mom found your yearbook in the attic. She's not taking it back."],
+    collegeville: ["couch", "The bar is closing for renovations. The couch is yours whether you want it or not."],
+    brickport: ["totes", "Every store, museum and bank in Brickport gave you a free tote bag. You keep them in a tote bag."],
+    rustwater: ["mug", "Your roommate's pottery class made you a mug. It's lumpy. It's perfect."],
+    twangville: ["boots", "You went to so many bachelorette parties that someone left their boots at your place."],
+    sunsprawl: ["leafblower", "Gary moved away and left you his leaf blower 'to keep the street's standards up.'"],
+    drywells: ["crystal", "The crystal shop gave you the anti-lease crystal. Free with your third notarization."],
+    capitolflats: ["lanyard", "Your agency upgraded your lanyard. You're 'mid-level' now, legally."],
+    saltair: ["generator", "Your neighbor gave you a generator for your birthday. With a bow. In hurricane country, that's love."],
+    lakeshore: ["canoe", "{partner|Your landlord} gave you the family canoe. It's huge. It's yours. It's an heirloom now."],
+    pinepeak: ["skis", "Someone left their skis at the cabin in 2019. They're yours now, by cabin law."],
+    drizzleton: ["raincoat", "You finally bought the serious raincoat. You'll never use an umbrella again."],
+    startupbay: ["options", "Your stock options vested. You framed the certificate. It's worth $0 or $2 million."],
+    nowherejunction: ["starter", "Dot at the gas station gave you a jar of sourdough starter named Gerald. He needs feeding."]
   };
   MT.START_STUFF = ["mattress", "kitchenbox", "records", "lamp", "books", "quilt", "console", "poster", "beanbag", "dresser", "guitar"];
 

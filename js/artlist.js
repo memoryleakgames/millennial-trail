@@ -174,14 +174,54 @@ MT.ART = {
 "src": "art/end-bedroom.webp",
 "w": 1920
 },
+"end-billionaire": {
+"h": 1080,
+"src": "art/end-billionaire.webp",
+"w": 1920
+},
 "end-burned": {
 "h": 1080,
 "src": "art/end-burned.webp",
 "w": 1920
 },
+"end-career": {
+"h": 1080,
+"src": "art/end-career.webp",
+"w": 1920
+},
+"end-cult": {
+"h": 1080,
+"src": "art/end-cult.webp",
+"w": 1920
+},
+"end-family": {
+"h": 1080,
+"src": "art/end-family.webp",
+"w": 1920
+},
+"end-found": {
+"h": 1080,
+"src": "art/end-found.webp",
+"w": 1920
+},
+"end-guitar": {
+"h": 1080,
+"src": "art/end-guitar.webp",
+"w": 1920
+},
+"end-known": {
+"h": 1080,
+"src": "art/end-known.webp",
+"w": 1920
+},
 "end-own": {
 "h": 1080,
 "src": "art/end-own.webp",
+"w": 1920
+},
+"end-queenpin": {
+"h": 1080,
+"src": "art/end-queenpin.webp",
 "w": 1920
 },
 "end-roommates": {

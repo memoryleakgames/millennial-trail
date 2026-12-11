@@ -237,6 +237,7 @@
       if (id && r.stuff.indexOf(id) >= 0) { r.stuff.splice(r.stuff.indexOf(id), 1); notes.push("Gone: " + MT.STUFF[id].name); }
     }
     if (fx.flag) r.flags[fx.flag] = true;
+    if (fx.lean) { r.lean = r.lean || {}; r.lean[fx.lean] = (r.lean[fx.lean] || 0) + 1; }
     checkSanity();
     hud();
     return notes;
@@ -880,9 +881,25 @@
 
   // ---------- Endings ----------
   function pickEnding() {
-    var r = run();
+    var r = run(), L = r.lean || {};
     if (r.burnout >= 100) return "burned";
-    if (r.city === "hometown" || r.money < -500) return "bedroom";
+    // Schemes win if you leaned into them enough: which dark ending depends on where you schemed.
+    var top = ["career", "people", "creative", "roots", "scheme"].sort(function (a, b) { return (L[b] || 0) - (L[a] || 0); });
+    var lead = (L[top[0]] || 0) - (L[top[1]] || 0);
+    if ((L.scheme || 0) >= 4 && top[0] === "scheme") {
+      if (r.flags.pivot || r.flags.paid_options || (r.lived.indexOf("startupbay") >= 0 && r.money >= 5000)) return "billionaire";
+      if (r.flags.robe || r.stuff.indexOf("crystal") >= 0 || r.lived.indexOf("drywells") >= 0) return "cult";
+      return "queenpin";
+    }
+    if (r.money < -500) return "bedroom";
+    // Otherwise, a clear leaning (at least 4, and 2 ahead of the next) picks a happy ending that isn't about money.
+    if ((L[top[0]] || 0) >= 4 && lead >= 2) {
+      if (top[0] === "career") return "career";
+      if (top[0] === "creative") return "guitar";
+      if (top[0] === "roots") return "known";
+      if (top[0] === "people") return r.partner ? "family" : "found";
+    }
+    if (r.city === "hometown") return "bedroom";
     if (r.money >= 2500 && (r.partner || MT.CITIES[r.city].rent <= 1000)) return "own";
     return "roommates";
   }
@@ -899,13 +916,13 @@
     rec.lives.push({ name: r.you.name, ending: id, cities: r.lived.slice(), score: sc, age: r.age, at: Date.now() });
     if (rec.lives.length > 30) rec.lives.shift();
     var cities = r.lived.slice();
-    var extra = id === "burned" ? "The party drove you back to your parents' place to recover." : r.flags.kids_maybe ? fill("And {partner} is still holding that tiny sock. To be continued.") : "";
+    var line = fill(E.line), extra = id === "burned" ? "The party drove you back to your parents' place to recover." : r.flags.kids_maybe ? fill("And {partner} is still holding that tiny sock. To be continued.") : "";
     data.run = null; save();
     $("hud").hidden = true;
     MT.stage.set({ type: "end", ending: id, cities: cities, focus: 0.5 });
     MT.sfx[id === "burned" ? "bad" : "good"]();
     panel({ title: E.name,
-      html: esc(E.line) + (extra ? " " + esc(extra) : "") + "<br><small>Score " + sc + " · " + cities.map(function (c) { return MT.CITIES[c].name; }).join(" → ") +
+      html: esc(line) + (extra ? " " + esc(extra) : "") + "<br><small>Score " + sc + " · " + cities.map(function (c) { return MT.CITIES[c].name; }).join(" → ") +
         " · Endings found: " + rec.endings.length + " of " + Object.keys(MT.ENDINGS).length + ". This first version ends at 31; more life comes in later updates.</small>",
       actions: [{ label: "Share", onClick: function () { share(E, cities, sc); } }, { label: "New life", go: true, def: true, onClick: function () { setup(); } }, { label: "Title", onClick: showTitle }] });
   }

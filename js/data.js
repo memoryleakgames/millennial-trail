@@ -338,6 +338,15 @@
     own: { name: "A place of your own", line: "Thirty-one, a mortgage, and a drawer just for batteries." },
     roommates: { name: "Still renting, with roommates", line: "Thirty-one and the chore wheel still has your name on it." },
     bedroom: { name: "Back in your childhood bedroom", line: "The glow-in-the-dark stars still work. So do you, mostly." },
-    burned: { name: "You have burned out", line: "Your friends drove you home. Your mom made soup. You'll be okay." }
+    burned: { name: "You have burned out", line: "Your friends drove you home. Your mom made soup. You'll be okay." },
+    // By what you leaned toward (owner, Dec 10). Happy without money first, then the dark and funny ones.
+    career: { name: "Loves the job", line: "You complained about every job for ten years. Then one of them turned out to be yours. You even like some of the meetings." },
+    found: { name: "Found family", line: "You kept your friends through every move. Sunday dinner is at your place now, and nobody ever brings a fork." },
+    family: { name: "Family life", line: "{partner} and you, a full kitchen and something always sticky. It's chaos. It's the good kind." },
+    guitar: { name: "Finally learned the guitar", line: "You play in a band that plays one bar, every other Thursday. Eleven fans. You know them all by name." },
+    known: { name: "Known by name", line: "You stayed long enough that the diner starts your order when you walk in. You're the regular now. You have a hook for your mug." },
+    queenpin: { name: "The side hustle queenpin", line: "The oils, the closet, the cereal receipts. You run all of it now. Your business card just says 'Founder.' Of what? Yes." },
+    cult: { name: "Wellness cult leader", line: "You don't have followers. You have a community. The community wears matching robes and pays monthly." },
+    billionaire: { name: "The app that raised everyone's rent", line: "You're worth two billion dollars. Every other ending in this game is a little worse because of you. Your rent is $0." }
   };
 })();

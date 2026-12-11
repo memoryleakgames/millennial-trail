@@ -281,7 +281,11 @@
     },
     phone: ["did you make it yet??", "we went to the bar without you. it was bad. please come back", "you left a sock here. it's ours now", "sending a blurry photo of your old street. ok it's just a bus", "{f} cried at brunch. that was me. i'm {f}", "post a picture of the gas station. the weird one", "the new people in your old place have a rooster??", "how's the drive. how's the {pet}. in that order"],
     you: ["The GPS says 'continue for 212 miles.' Okay. Bold.", "I should have peed at the last stop. I knew it.", "If I eat one more gas station pretzel I become the pretzel.", "Note to self: the plant does not need the AC on full."],
-    push: ["Can we please go the speed limit. Any speed limit.", "I'm fine. My knuckles are just white for fashion."]
+    push: ["Can we please go the speed limit. Any speed limit.", "I'm fine. My knuckles are just white for fashion."],
+    // Said up front about whoever is in the car seat ({k} is a kid's name).
+    kid: ["{k} wants to know if we're there yet. For the ninth time.", "{k} is asleep. Nobody breathe. Nobody change the song.",
+          "{k} dropped the snack. The snack is gone forever. We mourn the snack.", "How is there a crayon in the cup holder. We don't own crayons.",
+          "{k} named every cow we've passed. That one's Gary.", "We've heard the same kids' song eleven times. I know all the words. I am the words."]
   };
   MT.SOUVENIRS = {
     hometown: ["yearbook", "Mom found your yearbook in the attic. She's not taking it back."],
@@ -323,6 +327,11 @@
     { id: "p1", names: ["Alex", "Jordan", "Robin"] },
     { id: "p2", names: ["Sky", "Casey", "Noor"] }
   ];
+  // Kids (optional): two looks, named when they arrive. They grow from baby to toddler to kid between chapters.
+  MT.KIDS = [
+    { id: "k1", names: ["Milo", "Ezra", "June"] },
+    { id: "k2", names: ["Hazel", "Theo", "Pip"] }
+  ];
   MT.PETS = {
     cat: { name: "Cat", names: ["Waffles", "Biscuit", "Mr. Pickles"], line: "Judges everyone. Escapes at rest stops." },
     dog: { name: "Dog", names: ["Pancake", "Moose", "Gravy"], line: "Loves the car. Hates the vet. Same car." },
@@ -335,8 +344,8 @@
   MT.YOU_NAMES = ["Sam", "Jess", "Chris", "Taylor", "Jamie", "Riley"];
 
   MT.ENDINGS = {
-    own: { name: "A place of your own", line: "Thirty-one, a mortgage, and a drawer just for batteries." },
-    roommates: { name: "Still renting, with roommates", line: "Thirty-one and the chore wheel still has your name on it." },
+    own: { name: "A place of your own", line: "Forty, a mortgage, and a drawer just for batteries." },
+    roommates: { name: "Still renting, with roommates", line: "Forty and the chore wheel still has your name on it. It's a nice chore wheel, at least." },
     bedroom: { name: "Back in your childhood bedroom", line: "The glow-in-the-dark stars still work. So do you, mostly." },
     burned: { name: "You have burned out", line: "Your friends drove you home. Your mom made soup. You'll be okay." },
     // By what you leaned toward (owner, Dec 10). Happy without money first, then the dark and funny ones.
@@ -347,6 +356,9 @@
     known: { name: "Known by name", line: "You stayed long enough that the diner starts your order when you walk in. You're the regular now. You have a hook for your mug." },
     queenpin: { name: "The side hustle queenpin", line: "The oils, the closet, the cereal receipts. You run all of it now. Your business card just says 'Founder.' Of what? Yes." },
     cult: { name: "Wellness cult leader", line: "You don't have followers. You have a community. The community wears matching robes and pays monthly." },
+    vanlife: { name: "Van life", line: "You sold almost everything and live in a van by the ocean. The plant rides up front. The Wi-Fi is a rumor." },
+    abroad: { name: "Moved abroad with the cat", line: "A tiny apartment, a language you're bad at, and a cat who acts like this was all her idea." },
+    culdesac: { name: "The minivan in the cul-de-sac", line: "A minivan, a basketball hoop and a group chat with the other parents. You swore this would never happen. It's great." },
     billionaire: { name: "The app that raised everyone's rent", line: "You're worth two billion dollars. Every other ending in this game is a little worse because of you. Your rent is $0." }
   };
 })();

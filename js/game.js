@@ -182,6 +182,9 @@
       if (k === "pet") return r.pet.name;
       if (k === "plant") return r.plants[0] ? r.plants[0].name : "the plant";
       if (k === "partner") return r.partner ? r.partner.name : "your date";
+      if (k === "kid") return r.kids && r.kids[0] ? r.kids[0].name : "the baby";
+      if (k === "kid2") return r.kids && r.kids[1] ? r.kids[1].name : (r.kids && r.kids[0] ? r.kids[0].name : "the baby");
+      if (k === "gone") return r.gone && r.gone.length ? r.gone[r.gone.length - 1] : "your old friend";
       if (k === "city") return MT.CITIES[r.city].name;
       if (k === "vanfriend") { var v = r.friends.filter(function (f) { return f.quirk === "van"; })[0]; return v ? v.name : "your friend"; }
       return k;
@@ -246,6 +249,7 @@
     var other = whoLook(who);
     if (other) actors.push({ look: other, x: 0.64 });
     else if (r.partner && key.indexOf("home") === 0) actors.push({ look: r.partner.look, x: 0.6 });
+    if (key.indexOf("home") === 0 || who === "kid") (r.kids || []).forEach(function (k) { actors.push({ look: RU.kidLook(r, k), x: 0.5 }); });
     return MT.stage.set({ type: "room", key: key, title: title, actors: actors, focus: 0.5,
       pet: key.indexOf("home") === 0 || who === "pet" ? r.pet.kind : null,
       plant: key.indexOf("home") === 0 || who === "plant" ? r.plants[0] : null });
@@ -372,6 +376,7 @@
   function cycle(n, i, dir) { return (i + dir + n) % n; }
 
   function setup() {
+    MT.mini.stop(); driving = null;
     MT.stage.cast({ chapter: 1, you: null, mood: null });
     var r = RU.newRun((Math.random() * 1e9) | 0);
     var PK = Object.keys(MT.PETS), PL = Object.keys(MT.PLANTS);
@@ -561,7 +566,7 @@
       hud(); save();
       if (burnedOut()) return ending("burned");
       panel({ title: SEASONS[r.season - 1] + " is over",
-        html: (perkNotes.length ? "<small>" + esc(perkNotes.join(" · ")) + "</small><br>" : "") + "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>. Groceries, phone, streaming: <b>−$" + life + "</b>.<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.<br><small>Life took " + Math.abs(b.sanity) + " sanity" + (b.petHappy ? " (" + esc(r.pet.name) + " helped)" : "") + (b.grind ? ", and work added " + b.grind + " burnout" : "") + ".</small>",
+        html: (perkNotes.length ? "<small>" + esc(perkNotes.join(" · ")) + "</small><br>" : "") + "Pay: <b>+" + money(pay) + "</b>. Rent" + (r.friends.length && c.rent ? " (split with friends)" : "") + ": <b>−" + money(rent) + "</b>. " + esc(r.pet.name) + "'s food: <b>−$" + petc + "</b>. Groceries, phone, streaming: <b>−$" + life + "</b>." + (b.care ? " Childcare: <b>−" + money(b.care) + "</b>." : "") + "<br>That's <b>" + (net >= 0 ? "+" : "") + money(net) + "</b> this season.<br><small>Life took " + Math.abs(b.sanity) + " sanity" + (b.petHappy ? " (" + esc(r.pet.name) + " helped)" : "") + (b.grind ? ", and work added " + b.grind + " burnout" : "") + ".</small>",
         actions: [{ label: r.season < 3 ? "Next season" : "Next", go: true, def: true, onClick: r.season === 2 ? souvenir : live }] });
     }
     // Winter: the city hands you its souvenir, wanted or not. It takes up room when you pack.
@@ -616,7 +621,7 @@
         var legs = RU.planRoute(r, o, k, rnd);
         plans[k] = legs;
       });
-      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: "Each route shows its roadside stops ahead of time.",
+      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: innerHeight < 420 ? "" : "Each route shows its roadside stops ahead of time.",
         items: Object.keys(MT.ROUTES).map(function (k) {
           var R = MT.ROUTES[k], stops = [];
           plans[k].forEach(function (lg) { lg.stops.forEach(function (s) { if (stops.indexOf(s) < 0) stops.push(s); }); });
@@ -641,11 +646,11 @@
       items: Object.keys(MT.VEHICLES).map(function (k) {
         var v = MT.VEHICLES[k];
         var ok = (k !== "van" || vanFriend) && (k !== "pods" || r.money >= v.cost);
-        return { label: v.name, sub: fill(v.line), disabled: !ok, chips: [[v.slots + " slots", ""], [v.cost ? money(v.cost) : "free", v.cost ? "bad" : "good"]],
+        return { label: v.name, sub: fill(v.line), disabled: !ok, chips: [[RU.slotsFor(r, k) + " slots" + ((r.kids || []).length ? " after car seats" : ""), ""], [v.cost ? money(v.cost) : "free", v.cost ? "bad" : "good"]],
           onPick: function () { t.vehicle = k; shelf(); } };
       }) });
     function shelf() {
-      var c = mctx(); c.opts = { vehicle: t.vehicle, stuff: r.stuff, take: t.take };
+      var c = mctx(); c.opts = { vehicle: t.vehicle, stuff: r.stuff, take: t.take, seats: (r.kids || []).length };
       MT.mini.start("pack", c, function (res) {
         if (res.change) { t.take = null; return pack(); }
         t.take = res.take; leftovers();
@@ -694,11 +699,12 @@
       if (r.friends.length) add(C.phone, "phone", 1, pick(r.friends).name);
       if (!r.partner) add(C.you, "you", 1);
       if (t.pace === "push" && r.partner) add(C.push, "partner", 3);
+      if ((r.kids || []).length) add(C.kid, r.partner ? "partner" : "you", 3);
       if (!pool.length) return;
       var c = pool[Math.floor(rnd() * pool.length)], text = c[0];
       said.push(text); if (said.length > 60) said.shift();
       var fr = c[2] || (r.friends[0] && r.friends[0].name) || "Someone";
-      text = text.replace(/\{p\}/g, r.partner ? r.partner.name : "").replace(/\{pet\}/g, r.pet ? r.pet.kind : "plant").replace(/\{f\}/g, fr);
+      text = text.replace(/\{p\}/g, r.partner ? r.partner.name : "").replace(/\{pet\}/g, r.pet ? r.pet.kind : "plant").replace(/\{f\}/g, fr).replace(/\{k\}/g, (r.kids || [])[0] ? pick(r.kids).name : "the baby");
       sc.chat = { text: text, who: c[1], from: c[1] === "phone" ? fr : null, until: driving.clock + 4.5 };
       if (c[1] === "phone") MT.sfx.tick();
     }
@@ -775,9 +781,9 @@
   function arrive() {
     var r = run(), t = r.trip; r.phase = "arrive"; driving = null;
     var to = t.to;
-    if (r.city !== to) { RU.arrive(r, to); save(); }
+    if (r.city !== to) { RU.arrive(r, to); var born = RU.birth(r, rnd); if (born) t.baby = born.look; save(); }
     hud();
-    var sc = MT.stage.set({ type: "room", key: "empty-" + EMPTY[to], title: "The new place", items: [], actors: [{ look: r.you.look, x: 0.5 }], pet: r.pet.kind, plant: r.plants[0], focus: 0.5 });
+    var sc = MT.stage.set({ type: "room", key: "empty-" + EMPTY[to], title: "The new place", items: [], actors: [{ look: r.you.look, x: 0.5 }].concat((r.kids || []).map(function (kd) { return { look: RU.kidLook(r, kd), x: 0.5 }; })), pet: r.pet.kind, plant: r.plants[0], focus: 0.5 });
     var k = 0;
     (function unpack() {
       if (k < Math.min(8, r.stuff.length)) { sc.items.push(r.stuff[k++]); MT.sfx.box(); setTimeout(unpack, MT.reducedMotion() ? 0 : 260); }
@@ -789,7 +795,17 @@
     panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " " +
       (fav ? "You unpack. Once the " + MT.STUFF[fav].name.toLowerCase().replace(/^the /, "") + " is out, it feels like home." : "You own nothing. It's freeing.") +
       " (+" + gain + " sanity)",
-      actions: [{ label: "Continue", go: true, def: true, onClick: function () { minis(); } }] });
+      actions: [{ label: "Continue", go: true, def: true, onClick: function () { if (t.baby && !t.named) newKid(); else minis(); } }] });
+    // The baby arrived somewhere between the old place and the new one. Name them, then carry on.
+    function newKid() {
+      var kd = (r.kids || []).filter(function (x) { return x.look === t.baby; })[0], K = MT.KIDS.filter(function (x) { return x.id === t.baby; })[0];
+      if (!kd || !K) { t.named = true; return minis(); }
+      MT.sfx.good();
+      panel({ title: "Somebody new", text: (r.partner ? r.partner.name + " and you" : "You") + " had a baby somewhere between the last place and this one. The plant has been demoted to second-youngest.",
+        actions: [{ label: "Name the baby", go: true, def: true, onClick: function () {
+          askName("What's the baby's name?", K.names, function (name) { kd.name = name; t.named = true; save(); toast(name + " joined the party."); minis(); });
+        } }] });
+    }
     function minis() {
       var list = [];
       if (!t.parked) list.push("park");   // every vehicle has to be parked at the new place
@@ -807,8 +823,6 @@
       RU.chapterPerks(r, rnd).forEach(function (o) { toast(MT.STUFF[o.id].name + " paid out: +" + money(o.p.money) + "!"); MT.sfx.good(); hud(); });
       r.phase = "live"; save();
       if (RU.lifeOver(r)) {
-        var kq = RU.eventById("kids_q");
-        if (r.partner && r.seen.indexOf("kids_q") < 0) return playEvent(kq, function () { ending(pickEnding()); }, { room: "empty-" + EMPTY[to] });
         return ending(pickEnding());
       }
       live();
@@ -827,14 +841,14 @@
     rec.lives.push({ name: r.you.name, ending: id, cities: r.lived.slice(), score: sc, age: r.age, at: Date.now() });
     if (rec.lives.length > 30) rec.lives.shift();
     var cities = r.lived.slice();
-    var line = fill(E.line), extra = id === "burned" ? "The party drove you back to your parents' place to recover." : r.flags.kids_maybe ? fill("And {partner} is still holding that tiny sock. To be continued.") : "";
+    var line = fill(E.line), extra = id === "burned" ? "The party drove you back to your parents' place to recover." : r.flags.kids_maybe && !(r.kids || []).length ? fill("And {partner} is still holding that tiny sock.") : (r.kids || []).length ? fill("{kid} drew the whole trip on the fridge. You're the tall one.") : "";
     data.run = null; save();
     $("hud").hidden = true;
     MT.stage.set({ type: "end", ending: id, cities: cities, focus: 0.5 });
     MT.sfx[id === "burned" ? "bad" : "good"]();
     panel({ title: E.name,
       html: esc(line) + (extra ? " " + esc(extra) : "") + "<br><small>Score " + sc + " · " + cities.map(function (c) { return MT.CITIES[c].name; }).join(" → ") +
-        " · Endings found: " + rec.endings.length + " of " + Object.keys(MT.ENDINGS).length + ". This first version ends at 31; more life comes in later updates.</small>",
+        " · Endings found: " + rec.endings.length + " of " + Object.keys(MT.ENDINGS).length + ".</small>",
       actions: [{ label: "Share", onClick: function () { share(E, cities, sc); } }, { label: "New life", go: true, def: true, onClick: function () { setup(); } }, { label: "Title", onClick: showTitle }] });
   }
   function share(E, cities, sc) {
@@ -897,7 +911,7 @@
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/^(file|blob|data):/.test(location.href))
       navigator.serviceWorker.register("sw.js").catch(function () {});
   } catch (e) {}
-  MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); } };
+  MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); }, pack: function () { pack(); }, arrive: function () { arrive(); }, event: function (id) { var e = RU.eventById(id); if (e) playEvent(e, live, { room: "home-" + run().city }); } };
   showTitle();
   requestAnimationFrame(loop);
 })();

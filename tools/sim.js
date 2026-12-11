@@ -86,7 +86,7 @@ function Life(policy, seed) {
     // Vehicle: the van if a friend has one, a truck if you can afford it and own a lot, else the hatchback.
     var slotsOwned = r.stuff.reduce(function (s, id) { return s + MT.STUFF[id].slots; }, 0);
     var veh = r.friends.some(function (f) { return f.quirk === "van"; }) ? "van" : slotsOwned > 14 && r.money > 1200 ? "truck" : "hatch";
-    var room = MT.VEHICLES[veh].slots, take = [];
+    var room = RU.slotsFor(r, veh), take = [];
     r.stuff.slice().sort(function (a, b) { return MT.STUFF[b].joy - MT.STUFF[a].joy; }).forEach(function (id) { if (MT.STUFF[id].slots <= room) { take.push(id); room -= MT.STUFF[id].slots; } });
     var left = r.stuff.filter(function (id) { return take.indexOf(id) < 0; });
     var gain = rnd() < 0.6 ? Math.round(left.reduce(function (s, id) { return s + MT.STUFF[id].value; }, 0) * 0.8) : 0;
@@ -103,7 +103,7 @@ function Life(policy, seed) {
       }
     }
     if (over) return;
-    RU.arrive(r, t.to); RU.unpack(r);
+    RU.arrive(r, t.to); RU.birth(r, rnd); RU.unpack(r);
     eff(MINI.park);
     if (RU.needsCouchGame(r, t.to)) eff(MINI.couch);
     RU.chapterPerks(r, rnd);
@@ -114,7 +114,7 @@ function Life(policy, seed) {
     if (over) break;
     move();
     if (over) break;
-    if (RU.lifeOver(r)) { if (r.partner) play(RU.eventById("kids_q")); break; }
+    if (RU.lifeOver(r)) break;
   }
   var end = RU.burnedOut(r) ? "burned" : RU.pickEnding(r);
   return { end: end, r: r, log: log };
@@ -130,18 +130,18 @@ function pct(n) { return (100 * n / N).toFixed(1).padStart(5) + "%"; }
 function q(a, p) { a = a.slice().sort(function (x, y) { return x - y; }); return a[Math.floor(p * (a.length - 1))]; }
 var t0 = Date.now();
 POLICIES.forEach(function (pol, pi) {
-  var ends = {}, money = [], sanity = [], minS = [], burn = [], zero = 0, partner = 0, minM = [], evs = [];
+  var ends = {}, money = [], sanity = [], minS = [], burn = [], zero = 0, partner = 0, kidsN = 0, minM = [], evs = [];
   for (var i = 0; i < N; i++) {
     var L = Life(pol, (pi + 1) * 1e6 + i * 7919);
     ends[L.end] = (ends[L.end] || 0) + 1;
     money.push(L.r.money); sanity.push(L.r.sanity); minS.push(L.log.minSan); burn.push(L.r.burnout); minM.push(L.log.minMoney);
-    if (L.log.zero) zero++; if (L.r.partner) partner++;
+    if (L.log.zero) zero++; if (L.r.partner) partner++; if ((L.r.kids || []).length) kidsN++;
     evs.push(L.log.events.length);
     L.log.events.forEach(function (id) { seen[id] = (seen[id] || 0) + 1; });
     L.log.choices.forEach(function (id) { chosen[id] = (chosen[id] || 0) + 1; });
   }
   out.policies[pol] = { ends: ends, money: [Math.round(q(money, 0.1)), Math.round(q(money, 0.5)), Math.round(q(money, 0.9))], minMoney: q(minM, 0.5), burnout: q(burn, 0.5), zeroPct: zero / N, partnerPct: partner / N, events: q(evs, 0.5) };
-  if (BRIEF) { console.log(pol.padEnd(9) + ENDS.map(function (e) { return e.slice(0, 5) + " " + Math.round(100 * (ends[e] || 0) / N); }).join("  ") + "  | burnout med " + q(burn, 0.5) + " p90 " + q(burn, 0.9) + ", lowest sanity med " + q(minS, 0.5) + " p10 " + q(minS, 0.1) + ", zero " + Math.round(100 * zero / N) + "%"); return; }
+  if (BRIEF) { console.log(pol.padEnd(9) + ENDS.map(function (e) { return e.slice(0, 5) + " " + Math.round(100 * (ends[e] || 0) / N); }).join("  ") + "  | burnout med " + q(burn, 0.5) + " p90 " + q(burn, 0.9) + ", lowest sanity med " + q(minS, 0.5) + " p10 " + q(minS, 0.1) + ", zero " + Math.round(100 * zero / N) + "%, partner " + Math.round(100 * partner / N) + "%, kids " + Math.round(100 * kidsN / N) + "%"); return; }
   console.log("\n" + pol.toUpperCase() + "  (money at the end: 10% " + Math.round(q(money, 0.1)) + ", median " + Math.round(q(money, 0.5)) + ", 90% " + Math.round(q(money, 0.9)) +
     "; median lowest money " + q(minM, 0.5) + "; median burnout " + q(burn, 0.5) + "; sanity hit zero in " + pct(zero).trim() +
     "; partner " + pct(partner).trim() + "; events a life " + q(evs, 0.5) + ")");

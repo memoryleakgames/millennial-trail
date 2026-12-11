@@ -14,13 +14,14 @@ function err(where, msg) { errors.push(where + ": " + msg); }
 function warn(where, msg) { warns.push(where + ": " + msg); }
 
 // ---------- What's allowed ----------
-var TOKENS = ["you", "f1", "f2", "pet", "plant", "partner", "city", "vanfriend"];
-var FX = ["money", "sanity", "burnout", "car", "plant", "pet", "add", "lose", "flag", "lean", "mini", "partner"];
+var TOKENS = ["you", "f1", "f2", "pet", "plant", "partner", "city", "vanfriend", "kid", "kid2", "gone"];
+var FX = ["money", "sanity", "burnout", "car", "plant", "pet", "add", "lose", "flag", "unflag", "leave", "lean", "mini", "partner"];
+var NEEDS = ["partner", "nopartner", "friends", "twofriends", "truck", "kids", "nokids", "baby", "bigkid", "room", "cat"];
 var WHO = ["you", "f1", "f2", "pet", "plant", "partner", "mom", "boss", "landlord", "stranger"];
 var PLACES = ["home", "work", "hang", "odd", "life", "road", "kids", "move", "never"];
 var MINIS = (src["mini.js"].match(/var GAMES = \{([^}]*)\}/) || [, ""])[1].split(",").map(function (s) { return s.split(":")[0].trim(); }).filter(Boolean);
 // Flags the engine sets or reads by itself (not through an event's flag).
-var ENGINE_FLAGS = /^(vanTrip|kids_maybe|kids_no|checkin\d|booth\d_\d|souv_\w+|paid_\w+|green|parks)$/;
+var ENGINE_FLAGS = /^(vanTrip|parent|kids_maybe|kids_no|checkin\d|booth\d_\d|souv_\w+|paid_\w+|green|parks)$/;
 // Real brands, products and services that must not appear in player-facing text (studio rule).
 var BRANDS = ["walmart", "target", "costco", "ikea", "starbucks", "dunkin", "mcdonald", "uber", "lyft", "airbnb", "netflix", "hulu", "spotify",
   "iphone", "ipad", "apple", "android", "google", "facebook", "instagram", "twitter", "tiktok", "snapchat", "tinder", "bumble", "hinge",
@@ -64,13 +65,14 @@ MT.EVENTS.forEach(function (e, n) {
   placeCount[at.split(":")[0]] = (placeCount[at.split(":")[0]] || 0) + 1;
   if (e.city && !MT.CITIES[e.city]) err(w, "unknown city " + e.city);
   if (e.who && WHO.indexOf(e.who) < 0) err(w, "unknown speaker " + e.who);
-  if (e.need) {
-    var n2 = e.need;
+  [].concat(e.need || []).forEach(function (n2) {
     if (/^(flag|noflag):/.test(n2)) (needed[n2.split(":")[1]] = needed[n2.split(":")[1]] || []).push(e.id);
     else if (/^item:/.test(n2)) { if (!MT.STUFF[n2.slice(5)]) err(w, "needs unknown item " + n2); }
     else if (/^pet:/.test(n2)) { if (!MT.PETS[n2.slice(4)]) err(w, "needs unknown pet " + n2); }
-    else if (["partner", "nopartner", "friends", "truck"].indexOf(n2) < 0) err(w, "unknown need " + n2);
-  }
+    else if (NEEDS.indexOf(n2) < 0) err(w, "unknown need " + n2);
+  });
+  if (e.peak && e.age && (e.peak < e.age[0] || e.peak > e.age[1])) err(w, "peak age outside its age range");
+  if ([].concat(e.need || []).some(function (n) { return /kid|baby/.test(n); }) && !e.age) { /* kids only exist after 30 anyway */ }
   text(w, e.say);
   if (!e.say) err(w, "no text");
   else if (e.say.length > 200) warn(w, "long text (" + e.say.length + " characters; long on a phone)");
@@ -98,7 +100,7 @@ var unread = Object.keys(set).filter(function (f) {
   return !needed[f] && !new RegExp("flags\\." + f + "\\b|flags\\[\"" + f + "\"\\]").test(src["rules.js"] + src["game.js"] + src["stage.js"] + src["mini.js"]);
 });
 // Engine flags the rules read must be settable by something.
-(src["rules.js"].match(/r\.flags\.(\w+)/g) || []).forEach(function (m) { var f = m.slice(8); if (!set[f] && !/^(vanTrip|paid_\w+)$/.test(f) && !new RegExp("flags\\." + f + " *=|flag: *\"" + f + "\"").test(src["game.js"] + src["mini.js"])) warn("flag " + f, "the rules read it but nothing sets it"); });
+(src["rules.js"].match(/r\.flags\.(\w+)/g) || []).forEach(function (m) { var f = m.slice(8); if (!set[f] && !/^(vanTrip|parent|expecting|paid_\w+)$/.test(f) && !new RegExp("flags\\." + f + " *=|flag: *\"" + f + "\"").test(src["game.js"] + src["mini.js"])) warn("flag " + f, "the rules read it but nothing sets it"); });
 // Every city has its place events.
 Object.keys(MT.CITIES).forEach(function (c) {
   ["home", "work", "hang", "odd"].forEach(function (at) {
@@ -128,7 +130,7 @@ Object.keys(MT.CITY_GAMES || {}).forEach(function (c) {
 });
 var chatN = 0;
 (function walk(o, w) {
-  if (typeof o === "string") { chatN++; text(w, o, ["p", "f"]); return; }
+  if (typeof o === "string") { chatN++; text(w, o, ["p", "f", "k"]); return; }
   if (Array.isArray(o)) return o.forEach(function (x, i) { walk(x, w); });
   Object.keys(o || {}).forEach(function (k) { walk(o[k], w + "." + k); });
 })(MT.CHAT, "drive line");

@@ -32,7 +32,9 @@ function chips(fx) {
 }
 function needText(e) {
   var n = [];
-  if (e.need) n.push("needs " + e.need.replace(":", " "));
+  [].concat(e.need || []).forEach(function (x) { n.push("needs " + x.replace(":", " ")); });
+  if (e.peak) n.push("most likely around " + e.peak);
+  if (e.first) n.push("comes first when it can");
   if (e.age) n.push("ages " + e.age[0] + "–" + e.age[1]);
   return n.length ? "<span class=need>" + esc(n.join(", ")) + "</span>" : "";
 }

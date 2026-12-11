@@ -5,13 +5,35 @@
   "use strict";
   var MT = (window.MT = window.MT || {});
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  var R = MT.rules = { CHAPTERS: 3, START_AGE: 22, clamp: clamp };
+  var R = MT.rules = { CHAPTERS: 6, START_AGE: 22, clamp: clamp };   // six chapters: 22 to 40 (owner, Dec 10)
 
   R.newRun = function (seed) {
     return { seed: seed, rs: seed, chapter: 1, age: R.START_AGE, city: MT.START_CITY, phase: "live", season: 0,
       money: 600, sanity: 70, burnout: 0, car: 80, pay: MT.CITIES[MT.START_CITY].pay, vehicle: "hatch",
       you: null, pet: null, plants: [], friends: [], partner: null,
-      stuff: MT.START_STUFF.slice(), lived: [MT.START_CITY], seen: [], flags: {}, done: [], trip: null, lean: {} };
+      stuff: MT.START_STUFF.slice(), lived: [MT.START_CITY], seen: [], flags: {}, done: [], trip: null, lean: {}, kids: [] };
+  };
+
+  // ---------- Kids (an optional branch: never a push, and "no" is just as good) ----------
+  // A kid is born at the move after you say yes, then grows between chapters: baby, toddler, kid.
+  R.kidStage = function (r, k) { var a = r.age - k.born; return a < 2 ? "baby" : a < 5 ? "toddler" : "kid"; };
+  R.kidLook = function (r, k) { var s = R.kidStage(r, k); return k.look + (s === "kid" ? "" : "-" + s); };
+  R.kidAge = function (r, k) { return Math.max(0, r.age - k.born); };
+  R.MAX_KIDS = 2;
+  R.CARE = { baby: 500, toddler: 450, kid: 250 };   // childcare a season ("more than rent" is the joke)
+  R.KID_SANITY = { baby: -3, toddler: -2, kid: 0 }; // sleep, mostly
+  R.KID_SLOTS = 2;                                    // a car seat takes two slots in any vehicle
+  // At a move: if you were expecting, the baby arrives. Returns the new kid (the game asks for a name).
+  R.birth = function (r, rnd) {
+    r.kids = r.kids || [];
+    if (!r.flags.expecting || r.kids.length >= R.MAX_KIDS) return null;
+    r.flags.expecting = false; r.flags.parent = true;
+    var used = r.kids.map(function (k) { return k.look; });
+    var free = MT.KIDS.filter(function (K) { return used.indexOf(K.id) < 0; });
+    var K = free[Math.floor(rnd() * free.length)] || MT.KIDS[0];
+    var kid = { look: K.id, name: K.names[0], born: r.age };
+    r.kids.push(kid);
+    return kid;
   };
 
   // Seeded random, stored on the run so a resumed life stays the same life.
@@ -40,6 +62,9 @@
       if (id && r.stuff.indexOf(id) >= 0) { r.stuff.splice(r.stuff.indexOf(id), 1); notes.push("Gone: " + MT.STUFF[id].name); }
     }
     if (fx.flag) r.flags[fx.flag] = true;
+    if (fx.unflag) r.flags[fx.unflag] = false;
+    // A friend moves away for good: they leave the party (and the rent split).
+    if (fx.leave && r.friends.length) { var gone = r.friends.splice(fx.leave === "f2" && r.friends.length > 1 ? 1 : 0, 1)[0]; notes.push(gone.name + " moved away"); (r.gone = r.gone || []).push(gone.name); }
     if (fx.lean) { r.lean = r.lean || {}; r.lean[fx.lean] = (r.lean[fx.lean] || 0) + 1; }
     return { notes: notes, zeroed: R.checkSanity(r) };
   };
@@ -63,9 +88,17 @@
     if (ev.city && ev.city !== r.city) return false;
     if (ev.age && (r.age < ev.age[0] || r.age > ev.age[1])) return false;
     if (!n) return true;
+    if (Array.isArray(n)) return n.every(function (x) { return R.needOK(r, { need: x }); });   // all of them
     if (n === "partner") return !!r.partner;
     if (n === "nopartner") return !r.partner;
     if (n === "friends") return r.friends.length > 0;
+    if (n === "twofriends") return r.friends.length > 1;
+    if (n === "kids") return (r.kids || []).length > 0;
+    if (n === "nokids") return !(r.kids || []).length;
+    if (n === "baby") return (r.kids || []).some(function (k) { return R.kidStage(r, k) !== "kid"; });
+    if (n === "bigkid") return (r.kids || []).some(function (k) { return R.kidStage(r, k) === "kid"; });
+    if (n === "room") return (r.kids || []).length < R.MAX_KIDS && !r.flags.expecting;
+    if (n === "cat") return r.pet && r.pet.kind === "cat";
     if (n === "truck") return r.vehicle === "truck" || r.vehicle === "van";
     if (n.indexOf("pet:") === 0) return r.pet.kind === n.slice(4);
     if (n.indexOf("item:") === 0) return r.stuff.indexOf(n.slice(5)) >= 0;
@@ -74,11 +107,19 @@
     return true;
   };
   // City events come first; otherwise any event for that place you haven't seen.
+  // An event with a peak age turns up most around that age (weddings near 28, "should we buy?" near 34).
+  R.PEAK_WIDTH = 4;
+  R.weight = function (r, e) { return e.peak ? 0.15 + Math.exp(-Math.pow((r.age - e.peak) / R.PEAK_WIDTH, 2)) : 1; };
   R.findEvent = function (r, at, rnd) {
     var pool = MT.EVENTS.filter(function (e) { return e.at === at && r.seen.indexOf(e.id) < 0 && R.needOK(r, e); });
+    // Big life moments ("first": true) come before anything else once they can happen.
+    var first = pool.filter(function (e) { return e.first; });
     var local = pool.filter(function (e) { return e.city; });
-    var list = local.length ? local : pool;
-    return list.length ? list[Math.floor(rnd() * list.length)] : null;
+    var list = first.length ? first : local.length ? local : pool;
+    if (!list.length) return null;
+    var tot = list.reduce(function (s, e) { return s + R.weight(r, e); }, 0), x = rnd() * tot;
+    for (var i = 0; i < list.length; i++) { x -= R.weight(r, list[i]); if (x <= 0) return list[i]; }
+    return list[list.length - 1];
   };
   // Leanings are judged by how often you took one when it was offered, so a leaning with many choices
   // (people) doesn't win just by turning up more. Call when an event is shown.
@@ -87,10 +128,10 @@
     var got = {};
     ev.c.forEach(function (c) { var l = c[1].lean; if (l && !got[l]) { got[l] = 1; r.offered[l] = (r.offered[l] || 0) + 1; } });
   };
-  R.LEAN_MIN = 3;        // picks needed for a leaning ending
+  R.LEAN_MIN = 5;        // picks needed for a leaning ending (six chapters)
   R.LEAN_SHARE = 0.7;    // of the times it was offered
-  R.SCHEME_MIN = 3;
-  R.SCHEME_SHARE = 0.6;
+  R.SCHEME_MIN = 5;
+  R.SCHEME_SHARE = 0.65;
   R.leaning = function (r) {
     var L = r.lean || {}, O = r.offered || {}, best = null;
     R.LEANS.forEach(function (k) {
@@ -110,7 +151,7 @@
   R.SEASON_SANITY = 8;   // sanity each season costs you
   R.PET_HAPPY = 3;       // ...given back by a happy pet (mood over 60)
   R.PET_DRIFT = -6;      // pet mood change each season (they need attention)
-  R.GRIND = 3;           // burnout each season from work
+  R.GRIND = 1;           // burnout each season from work (3 when lives ended at 31; 18 seasons now)
   R.PUSH_BURNOUT = 3;    // burnout for each leg driven at Push
 
   // ---------- Money ----------
@@ -127,7 +168,10 @@
       if (p.sanity) r.sanity = clamp(r.sanity + p.sanity, 0, 100);
       perkNotes.push(MT.STUFF[o.id].name + ": " + MT.STUFF[o.id].say);
     });
-    var net = pay - rent - petc - life + extra;
+    var care = 0, kidSan = 0;
+    (r.kids || []).forEach(function (k) { var s = R.kidStage(r, k); care += R.CARE[s]; kidSan += R.KID_SANITY[s]; });
+    if (kidSan) r.sanity = clamp(r.sanity + kidSan, 0, 100);
+    var net = pay - rent - petc - life - care + extra;
     r.money += net;
     r.plants.forEach(function (p) { p.health = clamp(p.health - 4 + (r.flags.green ? 4 : 0), 0, 100); });
     var happy = r.pet && r.pet.mood > 60 ? R.PET_HAPPY : 0, b0 = r.burnout;
@@ -136,7 +180,7 @@
     if (R.GRIND) r.burnout = clamp(r.burnout + R.burnoutGain(r, R.GRIND), 0, 100);
     var zeroed = R.checkSanity(r);
     r.season++;
-    return { sanity: happy - R.SEASON_SANITY, petHappy: !!happy, grind: r.burnout - b0, pay: pay, rent: rent, petc: petc, life: life, extra: extra, net: net, perkNotes: perkNotes, zeroed: zeroed };
+    return { sanity: happy - R.SEASON_SANITY + kidSan, petHappy: !!happy, grind: r.burnout - b0, care: care, pay: pay, rent: rent, petc: petc, life: life, extra: extra, net: net, perkNotes: perkNotes, zeroed: zeroed };
   };
   // Winter: the city hands you its souvenir. Returns the item id, or null.
   R.souvenir = function (r) {
@@ -164,6 +208,7 @@
     return legs;
   };
   // Leaving town: the vehicle's cost and whatever the leftovers sold for.
+  R.slotsFor = function (r, vehicle) { return MT.VEHICLES[vehicle].slots - (r.kids || []).length * R.KID_SLOTS; };
   R.leave = function (r, vehicle, take, gain) {
     r.money += gain - MT.VEHICLES[vehicle].cost;
     r.vehicle = vehicle; r.stuff = take.slice();
@@ -202,6 +247,7 @@
       r.city = to; r.pay = MT.CITIES[to].pay * (r.partner ? 1.3 : 1);
       if (r.lived.indexOf(to) < 0) r.lived.push(to);
       r.age += 3; r.season = 0; r.done = []; r.chapter++;
+      r.kids = r.kids || [];
     }
   };
   R.unpack = function (r) {
@@ -232,7 +278,12 @@
       if (r.flags.robe || r.stuff.indexOf("crystal") >= 0 || r.lived.indexOf("drywells") >= 0) return "cult";
       return "queenpin";
     }
+    // Choices that end a life somewhere else entirely.
+    if (r.flags.abroad) return "abroad";
+    if (r.flags.vanlife) return "vanlife";
     if (r.money < -500) return "bedroom";
+    // Kids, a partner, a house-ish city and enough money: the minivan in the cul-de-sac.
+    if ((r.kids || []).length && r.partner && r.money >= R.CULDESAC_MONEY && MT.CITIES[r.city].rent <= 1700 && r.city !== "hometown") return "culdesac";
     // Otherwise, a leaning you kept choosing picks a happy ending that isn't about money.
     var top = R.leaning(r);
     if (top && top.k !== "scheme") {
@@ -245,8 +296,9 @@
     if (r.money >= 2500 && (r.partner || MT.CITIES[r.city].rent <= 1000)) return "own";
     return "roommates";
   };
+  R.CULDESAC_MONEY = 2000;
   R.score = function (r) {
-    return Math.max(0, Math.round(r.money / 50)) + r.stuff.length * 15 + (r.friends.length + (r.partner ? 1 : 0) + 1) * 60 +
+    return Math.max(0, Math.round(r.money / 50)) + r.stuff.length * 15 + (r.friends.length + (r.partner ? 1 : 0) + (r.kids || []).length + 1) * 60 +
       Math.round(r.plants.reduce(function (s, p) { return s + p.health; }, 0)) + (100 - r.burnout) * 2;
   };
 })();

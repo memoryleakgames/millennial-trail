@@ -489,7 +489,9 @@
   var PACK = {
     start: function () {
       var o = ctx.opts, g = GRIDS[o.vehicle] || GRIDS.hatch;
-      cur = { kind: "pack", vehicle: o.vehicle, cols: g[0], rows: g[1], stuff: o.stuff.slice(), placed: [], held: null, drag: null, cursor: 0 };
+      cur = { kind: "pack", vehicle: o.vehicle, cols: g[0], rows: g[1], stuff: o.stuff.slice(), placed: [], held: null, drag: null, cursor: 0, seats: [] };
+      // Car seats are bolted in: two slots each, at the front of the cargo space.
+      for (var k = 0; k < (o.seats || 0); k++) cur.seats.push({ x: g[0] - 2, y: k % g[1], w: 2, h: 1 });
       (o.take || []).forEach(function (id) { var i = cur.stuff.indexOf(id); if (i >= 0) PACK.autoOne(i); });
       this.panel();
     },
@@ -499,6 +501,7 @@
     used: function () { return cur.placed.reduce(function (s, p) { return s + MT.STUFF[cur.stuff[p.i]].slots; }, 0); },
     fits: function (x, y, w, h) {
       if (x < 0 || y < 0 || x + w > cur.cols || y + h > cur.rows) return false;
+      if (cur.seats.some(function (p) { return x < p.x + p.w && p.x < x + w && y < p.y + p.h && p.y < y + h; })) return false;
       return !cur.placed.some(function (p) { return x < p.x + p.w && p.x < x + w && y < p.y + p.h && p.y < y + h; });
     },
     spot: function (w, h) { for (var y = 0; y < cur.rows; y++) for (var x = 0; x < cur.cols; x++) if (this.fits(x, y, w, h)) return { x: x, y: y }; return null; },
@@ -552,7 +555,7 @@
         return;
       }
       var pile = this.pile();
-      ctx.panel({ title: "Pack the " + nm + ": " + this.used() + " of " + v.slots + " slots",
+      ctx.panel({ title: "Pack the " + nm + ": " + this.used() + " of " + (v.slots - c.seats.length * 2) + " slots",
         text: pile.length ? "Drag your things into the back, or tap one here. Whatever doesn't fit stays on the curb." : "Everything's in. Somehow.",
         items: pile.map(function (i) {
           var s = MT.STUFF[c.stuff[i]];
@@ -623,6 +626,11 @@
       for (var gy = 1; gy < c.rows; gy++) { cx.beginPath(); cx.moveTo(g.x, g.y + gy * g.s); cx.lineTo(g.x + g.w, g.y + gy * g.s); cx.stroke(); }
       cx.setLineDash([]);
       c.placed.forEach(function (p) { PACK.block(cx, p.i, g.x + p.x * g.s + 5, g.y + p.y * g.s + 5, p.w * g.s - 10, p.h * g.s - 10, p.turned); });
+      c.seats.forEach(function (p) {
+        var x = g.x + p.x * g.s + 5, y = g.y + p.y * g.s + 5, w = p.w * g.s - 10, h = p.h * g.s - 10;
+        cx.fillStyle = "#4C5966"; cx.fillRect(x, y, w, h); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(x, y, w, h);
+        H.label("Car seat", x + w / 2, y + h / 2, Math.max(18, h * 0.24), "#FAF7F0", "center", 700);
+      });
       // The curb.
       H.label("On the curb", g.px, g.py - 50, 34, "#1E2328", "left", 800);
       var pr = this.pileRects(g);

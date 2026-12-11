@@ -163,17 +163,22 @@
     g.addColorStop(0, "rgba(25,15,8," + (0.62 * (k || 1)) + ")"); g.addColorStop(0.35, "rgba(25,15,8," + (0.38 * (k || 1)) + ")"); g.addColorStop(1, "rgba(25,15,8,0)");
     cx.save(); cx.translate(x, cy); cx.scale(1, ry / rx); cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, rx, 0, 7); cx.fill(); cx.restore();
   }
-  // The cast's frames: everyone ages with the chapters (22, 26 and 30 looks), the player wears a mood
+  // The cast's frames: everyone ages with the chapters (22, 26, 30, 34 and 38 looks), the player wears a mood
   // (happy after good news, tired when sanity runs low) and everybody blinks now and then. Every frame is
   // the same pose and outline, so swapping them never jumps. Missing frames fall back to the plain puppet.
   var cast = { chapter: 1, you: null, mood: null, until: 0 };
   function frameOf(look, ph, mood) {
-    var A = MT.ART || {}, base = "pup-" + look, ag = cast.chapter >= 3 ? "-30" : cast.chapter === 2 ? "-26" : "";
+    var A = MT.ART || {}, base = "pup-" + look, ag = cast.chapter >= 6 ? "-38" : cast.chapter === 5 ? "-34" : cast.chapter >= 3 ? "-30" : cast.chapter === 2 ? "-26" : "";
+    if (/^k\d/.test(look)) ag = "";   // kids have their own looks for each age
     if (ag && A[base + ag]) base += ag;
     var m = !reduced() && ((t + ph * 1.37) % 4.3) < 0.14 ? "blink" : mood;
     return m && A[base + "-" + m] ? base + "-" + m : base;
   }
+  // Kids stand shorter than grown-ups: a kid, a toddler, a baby sitting on the floor.
+  function kidScale(look) { return !/^k\d/.test(look || "") ? 1 : /-baby$/.test(look) ? 0.3 : /-toddler$/.test(look) ? 0.42 : 0.6; }
+  MT.kidScale = kidScale;
   function puppet(look, x, floor, hgt, face, bob, dim, mood) {
+    hgt *= kidScale(look);
     var ph = (bob || 0) * 1.7;
     if (mood === undefined && look === cast.you) mood = cast.until > Date.now() ? "happy" : cast.mood;
     var key = frameOf(look, bob || 0, mood), a = (MT.ART || {})[key], i = img(key);
@@ -361,7 +366,7 @@
     var acts = sc.actors || [], parts = [], A = MT.ART || {};
     function kAt(y) { return personAt(y) / 170; }
     if (sc.plant) { var pa = A[plantKey(sc.plant)] || { w: 1, h: 1, legs: [0, 1] }; parts.push({ id: "plant", y: rows.plant, w: 55 * kAt(rows.plant) / ((pa.legs || [0, 1])[1] - (pa.legs || [0, 1])[0]) * 0.8 }); }
-    acts.forEach(function (a, n) { var pp = A["pup-" + a.look] || { w: 0.5, h: 1 }; parts.push({ id: n, y: rows.a, w: personAt(rows.a) * pp.w / pp.h * 0.85 }); });
+    acts.forEach(function (a, n) { var pp = A["pup-" + a.look] || { w: 0.5, h: 1 }; parts.push({ id: n, y: rows.a, w: personAt(rows.a) * kidScale(a.look) * pp.w / pp.h * 0.85 }); });
     if (sc.pet) { var py = sc.pet === "fish" ? rows.plant : rows.pet; parts.push({ id: "pet", y: py, w: (sc.pet === "fish" ? 60 : 62) * kAt(py) }); }
     var sum = parts.reduce(function (s2, p) { return s2 + p.w; }, 0), room = x1 - x0;
     if (sum > room && sc.plant) { sum -= parts[0].w; parts[0].tuck = true; }

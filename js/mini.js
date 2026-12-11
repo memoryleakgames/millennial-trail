@@ -14,7 +14,17 @@
 
   // Ending a mini-game puts back the scene it interrupted (the road, the room), never the title art.
   var before = null;
-  function end(res) { var f = finish; cur = null; document.body.classList.remove("side"); if (before) MT.stage.set(before); if (f) f(res); }
+  function end(res) { var f = finish; cur = null; leave(); if (before) MT.stage.set(before); if (f) f(res); }
+  // On wide screens the panel is a bar along the bottom: the whole story at first, then just the buttons once
+  // you start playing ("?" brings the words back). Games where the words are the game (KEEP) stay open.
+  var KEEP = { trivia: 1, yard: 1, bingo: 1 }, openH = 0;
+  // What has to stay in view, in scene units: left, top, right, bottom.
+  var SAFE = { park: [0, 100, 1820, 915], couch: [120, 170, 1900, 930], pack: [60, 60, 1890, 990], bill: [60, 60, 1740, 1000], load: [300, 500, 1740, 950],
+    yard: [340, 420, 1640, 970], darts: [500, 150, 1420, 850], bowl: [180, 300, 1890, 780], gallery: [80, 250, 1840, 880], claw: [150, 120, 1800, 960],
+    trivia: [500, 150, 1420, 490], shot: [420, 190, 1500, 925], lawn: [150, 40, 1770, 940], lanyard: [250, 120, 1670, 985], storm: [200, 200, 1700, 790],
+    icefish: [400, 130, 1920, 985], ski: [280, 100, 1640, 950], latte: [600, 200, 1300, 985], bingo: [330, 190, 1590, 850], corn: [60, 150, 1860, 985] };
+  function fold(on) { if (cur && !KEEP[cur.kind]) document.body.classList.toggle("folded", on); }
+  function leave() { document.body.classList.remove("side", "mini", "folded", "keep"); }
   function skipBtn(label, res) { return { label: label, onClick: function () { res.skipped = true; end(res); } }; }
   function arrows(fn) {
     return [
@@ -178,7 +188,7 @@
         if (!c.done) this.arrows(cx, c);
         if (c.pop) H.tag(c.pop.text, c.x, c.y - 110, 40, c.pop.text === def.bumpWord ? "#FF6B57" : "#FFC845");
         cx.restore();
-        H.tag(def.bumpLabel + ": " + c.bumps, def.hud[0], def.hud[1], 34, c.bumps ? "#FF6B57" : "#CFF1D5");
+        H.score(def.bumpLabel + ": " + c.bumps, def.hud[0], def.hud[1], 34, c.bumps ? "#FF6B57" : "#CFF1D5");
         this.legend(cx, c);
         if (c.joy && c.joy.on) {   // the floating thumbstick
           H.tag("Forward", c.joy.x, c.joy.y - 170, 44, "#80FF84"); H.tag("Reverse", c.joy.x, c.joy.y + 170, 44, "#FF6B57");
@@ -311,7 +321,7 @@
       }
     },
     spot: function (i) { return { x: 760 + (i % 3) * 330, y: 280 + Math.floor(i / 3) * 290 }; },
-    seat: function (k) { return { x: 700 + k * 310, y: 900 }; },
+    seat: function (k) { return { x: 700 + k * 310, y: 868 }; },
     onSeat: function (d) {
       var s = this.seat(d.who), same = cur.dishes.filter(function (e) { return e.who === d.who; }), k = same.indexOf(d);
       var a = -Math.PI / 2 + (k - (same.length - 1) / 2) * 0.6;
@@ -432,7 +442,7 @@
         else if (it.strap) H.tag("strapped", p.x, p.y - z.h - 40, 26, "#CFF1D5");
         else if (it.lean > 0.3) H.tag("!!", p.x, p.y - z.h - 40, 30, "#FFC845");
       });
-      H.tag("Straps left: " + this.straps(), 330, 120, 34, "#FFC845");
+      H.score("Straps left: " + this.straps(), 330, 120, 34, "#FFC845");
     },
     pointer: function (type, p) {
       if (type !== "down") return;
@@ -508,7 +518,7 @@
         if (b.carry) { var ca = art("item-" + b.carry); H.item(b.carry, W * b.x - 60, 820, Math.min(140, 140 * 1.4 * ca.h / ca.w)); }
         else if (b.x < 0.9) H.tag(b.bubble, W * b.x, 470, 40, "#FFC845");
       }
-      H.tag("Earned " + money(c.earned), W * 0.86, 90, 36, "#CFF1D5");
+      H.score("Earned " + money(c.earned), W * 0.86, 90, 36, "#CFF1D5");
     }
   };
 
@@ -588,7 +598,7 @@
       }
       var pile = this.pile();
       ctx.panel({ title: "Pack the " + nm + ": " + this.used() + " of " + (v.slots - c.seats.length * 2) + " slots",
-        text: pile.length ? "Drag your things into the back, or tap one here. Whatever doesn't fit stays on the curb." : "Everything's in. Somehow.",
+        text: pile.length ? "Drag your things into the back, or tap one and then a spot. Whatever doesn't fit stays on the curb." : "Everything's in. Somehow.",
         items: pile.map(function (i) {
           var s = MT.STUFF[c.stuff[i]];
           return { label: s.name, chips: [[s.slots + " slot" + (s.slots > 1 ? "s" : ""), ""], [s.say || s.kind, s.kind === "sentimental" || s.say ? "good" : ""]], onPick: function () { PACK.hold(i); } };
@@ -615,12 +625,14 @@
       return { s: s, x: 70 + (areaW - gw) / 2, y: 210 + (areaH - gh) / 2, w: gw, h: gh, px: 1270, py: 250, pw: 600, ps: Math.max(72, Math.min(124, Math.floor(s * 0.62))) };
     },
     pileRects: function (g) {
-      var out = [], x = g.px, y = g.py, rowH = 0;
-      this.pile().forEach(function (i) {
+      var out = [], x = g.px, y = g.py, rowH = 0, pile = this.pile();
+      pile.forEach(function (i) {
         var sh = PACK.shape(i, false), w = sh[0] * g.ps, hh = sh[1] * g.ps;
         if (x + w > g.px + g.pw) { x = g.px; y += rowH + 18; rowH = 0; }
         out.push({ i: i, x: x, y: y, w: w, h: hh }); x += w + 18; rowH = Math.max(rowH, hh);
       });
+      // A big pile shrinks until it clears the bar along the bottom.
+      if (y + rowH > 950 && g.ps > 50) { g.ps -= 6; return this.pileRects(g); }
       return out;
     },
     block: function (cx, i, x, y, w, h, turned, style) {
@@ -645,8 +657,8 @@
       cx.fillStyle = "#A39E90"; for (var k = 0; k < W; k += 240) cx.fillRect(k, 160, 6, Hh - 160);
       // The vehicle itself, small, so it's clear whose back this is.
       var key = "car-" + (c.vehicle === "pods" ? "truck" : c.vehicle), ca = (MT.ART || {})[key];
-      if (ca && c.vehicle !== "pods") { var cwid = 300; H.drawImg(key, 70, 20, cwid, cwid * ca.h / ca.w); }
-      H.label("The back of the " + MT.VEHICLES[c.vehicle].name.replace("Your ", "").toLowerCase(), c.vehicle === "pods" ? 80 : 400, 90, 42, "#1E2328", "left", 800);
+      if (ca && c.vehicle !== "pods") { var cwid = 300; H.drawImg(key, 70, 56, cwid, cwid * ca.h / ca.w); }
+      H.label("The back of the " + MT.VEHICLES[c.vehicle].name.replace("Your ", "").toLowerCase(), c.vehicle === "pods" ? 80 : 400, 124, 42, "#1E2328", "left", 800);
       // The cargo space: painted frame, dark floor, dashed cells.
       var fr = 26;
       cx.fillStyle = "#000"; cx.fillRect(g.x - fr + 10, g.y - fr + 10, g.w + fr * 2, g.h + fr * 2);
@@ -791,7 +803,7 @@
         if (d.in && d.age < 1.9) H.tag(d.pts ? "+" + d.pts + " · " + d.say : d.say, d.x, d.y - 60, 30, d.pts >= 25 ? "#CFF1D5" : "#FAF7F0");
       });
       if (c.darts.length < 3) { var p = this.at(t); reticle(cx, p.x, p.y, 26); }
-      H.tag("Score: " + this.total() + "   Darts: " + (3 - c.darts.length), 960, 1020, 34, "#FFC845");
+      H.score("Score: " + this.total() + "   Darts: " + (3 - c.darts.length), 960, 1020, 34, "#FFC845");
     },
     // Press and hold to aim at a spot (the wobble still applies); let go to throw.
     pointer: function (type, p) {
@@ -915,7 +927,7 @@
       cx.fillStyle = "#3A2A6E"; cx.beginPath(); cx.arc(b.x, b.y, 34, 0, 7); cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.stroke();
       cx.fillStyle = "#7A5CFF"; cx.beginPath(); cx.arc(b.x - 9, b.y - 10, 12, 0, 7); cx.fill();
       cx.fillStyle = "#000"; [[8, -6], [14, 6], [2, 10]].forEach(function (o) { cx.beginPath(); cx.arc(b.x + o[0], b.y + o[1], 4.5, 0, 7); cx.fill(); });
-      H.tag("Roll " + (c.roll + 1) + " of 2 · Pins down: " + c.down.length, 960, 1010, 34, "#FFC845");
+      H.score("Roll " + (c.roll + 1) + " of 2 · Pins down: " + c.down.length, 960, 1010, 34, "#FFC845");
     },
     // Press on the ball and drag up or down to slide it; drag back to the left and let go to roll toward the pins.
     pointer: function (type, p) {
@@ -995,7 +1007,7 @@
         else if (s.t < 1.2) H.tag(s.say, s.x, s.y - 50, 28, s.say === "miss" ? "#FAF7F0" : "#CFF1D5");
       });
       if (c.keys || !("ontouchstart" in window)) reticle(cx, c.ax, c.ay, 24, "#FF6B57");
-      H.tag("Points: " + c.pts + "   Corks: " + c.corks, 960, 50, 34, "#FFC845");
+      H.score("Points: " + c.pts + "   Corks: " + c.corks, 960, 50, 34, "#FFC845");
     },
     pointer: function (type, p) { var c = cur; if (type === "move") { c.ax = p.x; c.ay = p.y; } if (type === "down") { c.ax = p.x; c.ay = p.y; this.fire(p.x, p.y); } }
   };
@@ -1018,12 +1030,23 @@
       last = { kind: kind, c: c, done: done, run: JSON.stringify(c.run) };
       ctx = c; finish = done; t = 0;
       before = MT.stage.scene;
-      document.body.classList.add("side");  // puzzles get the panel beside them, not over them
+      openH = 0; leave();
+      document.body.classList.add("side", "mini");   // upright: the panel goes under the game; wide: a bar over it
+      if (KEEP[kind]) document.body.classList.add("keep");
       MT.stage.set({ type: "mini", focus: 0.5 });
       if (kind === "bill" && !c.run.friends.length) { end({ fx: {}, skipped: true, text: "You ate alone and paid for yourself. Simple. Bleak. Simple." }); return; }
       GAMES[kind].start();
     },
-    stop: function () { cur = null; },
+    stop: function () { cur = null; leave(); },
+    fold: fold,
+    safe: function () { return SAFE[cur.kind] || [120, 100, 1800, 985]; },
+    // How much of the bottom of the screen the bar takes while you play.
+    barSpace: function () {
+      var p = document.getElementById("panel");
+      if (p.hidden) return 0;
+      if (KEEP[cur.kind]) { openH = Math.max(openH, Math.min(innerHeight * 0.5, p.offsetHeight + 14)); return openH; }
+      return innerHeight <= 520 ? 58 : 74;
+    },
     // Play the last mini-game again from the start, with the life put back the way it was before it.
     retry: function () {
       if (!last) return;
@@ -1032,8 +1055,12 @@
       MT.mini.start(last.kind, last.c, last.done);
     },
     active: function () { return !!cur; },
-    update: function (dt, input) { t += dt; if (cur) GAMES[cur.kind].update(input, dt); },
-    pointer: function (type, e) { if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },
+    update: function (dt, input) {
+      t += dt;
+      var m = cur && input.move ? input.move() : null;
+      if (m && Math.abs(m.x) + Math.abs(m.y) > 0.3) fold(true);
+      if (cur) GAMES[cur.kind].update(input, dt); },
+    pointer: function (type, e) { if (cur && type === "down") fold(true); if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },
     draw: function (cx, W, Hh, tt) { if (cur) GAMES[cur.kind].draw(cx, W, Hh, tt); },
     _test: { games: function () { return GAMES; }, cur: function () { return cur; } },
     // For js/booths.js: the city booth games live in their own file and plug in here.

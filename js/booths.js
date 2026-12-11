@@ -99,7 +99,7 @@
       sprite(cx, "sprite-claw", c.x, c.y, 320, 320);
       if (c.phase === "aim") { cx.setLineDash([14, 14]); cx.strokeStyle = "rgba(255,200,69,.8)"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(c.x, c.y + 100); cx.lineTo(c.x, this.FLOOR - 60); cx.stroke(); cx.setLineDash([]); }
       if (c.say && c.say.t > 0) H.tag(c.say.text, 960, 560, 34, "#FAF7F0");
-      H.tag("Tries left: " + c.tries + "   Prizes: " + c.got.length, 960, 60, 34, "#FFC845");
+      H.score("Tries left: " + c.tries + "   Prizes: " + c.got.length, 960, 60, 34, "#FFC845");
     },
     pointer: function (type, p) {
       var c = cur(); if (c.phase !== "aim") return;
@@ -170,7 +170,7 @@
       fr.forEach(function (f, i) { H.puppet(f.look, xs[i], 1030, 460); });
       var q = c.qs[Math.min(c.i, c.qs.length - 1)];
       if (q) { H.tag("Q" + Math.min(c.i + 1, 5) + " · " + q[0], 960, 220, 46, "#FAF7F0"); }
-      H.tag("Score: " + c.right + " of " + c.qs.length, 960, 320, 34, "#FFC845");
+      H.score("Score: " + c.right + " of " + c.qs.length, 960, 320, 34, "#FFC845");
       if (c.flash && c.flash.t > 0) H.tag(c.flash.ok ? "Correct!" : "Wrong!", 960, 440, 54, c.flash.ok ? "#80FF84" : "#FF6B57");
     }
   };
@@ -232,7 +232,7 @@
         }
       });
       c.pops.forEach(function (p, i) { if (p.t > 0) H.tag(p.text, 960, 200 - (1.2 - p.t) * 50, 44, p.ok === 2 ? "#80FF84" : p.ok ? "#FFC845" : "#FAF7F0"); });
-      H.tag("Points: " + c.pts + " of 18", 960, 60, 34, "#FFC845");
+      H.score("Points: " + c.pts + " of 18", 960, 60, 34, "#FFC845");
     },
     pointer: function (type) { if (type === "down") this.hit(); }
   };
@@ -302,7 +302,7 @@
       for (i = 0; i <= this.ROWS; i++) { cx.beginPath(); cx.moveTo(this.X0, this.Y0 + i * S); cx.lineTo(this.X0 + this.COLS * S, this.Y0 + i * S); cx.stroke(); }
       c.obs.forEach(function (o) { sprite(cx, "sprite-" + o.kind, self.X0 + (o.x + 0.5) * S, self.Y0 + (o.y + 0.5) * S, S * 1.4, S * 1.4); });
       sprite(cx, "sprite-mower", this.X0 + (c.mx + 0.5) * S, this.Y0 + (c.my + 0.5) * S, S * 1.6, S * 1.6, c.ang + Math.PI);
-      H.tag("Mowed: " + Math.round(100 * this.mowed() / this.grass()) + "%   Turns: " + c.turns, 960, 100, 34, "#FFC845");
+      H.score("Mowed: " + Math.round(100 * this.mowed() / this.grass()) + "%   Turns: " + c.turns, 960, 100, 34, "#FFC845");
     },
     pointer: function (type, p) {
       var c = cur();
@@ -371,7 +371,7 @@
         if (c.keys && i === c.sel) { cx.strokeStyle = "#FFC845"; cx.lineWidth = 8; cx.strokeRect(p.x - 74, p.y - 74, 148, 148); }
       });
       var n = this.crossings(c.pts);
-      H.tag(n ? "Tangles: " + n : "Untangled!", 960, 70, 36, n ? "#FFC845" : "#80FF84");
+      H.score(n ? "Tangles: " + n : "Untangled!", 960, 70, 36, n ? "#FFC845" : "#80FF84");
     },
     pointer: function (type, p) {
       var c = cur(); if (c.solved) return;
@@ -449,7 +449,7 @@
       });
       if (c.phase === "storm") { cx.strokeStyle = "rgba(200,220,255,.55)"; cx.lineWidth = 3; for (var k = 0; k < 70; k++) { var rx = (k * 173 + now() * 900 * (c.from === "west" ? 1 : -1)) % 2100, ry = (k * 97 + now() * 1400) % 1100; rx = c.from === "west" ? rx - 100 : 2000 - rx; cx.beginPath(); cx.moveTo(rx, ry); cx.lineTo(rx + (c.from === "west" ? 30 : -30), ry + 60); cx.stroke(); } }
       cx.restore();
-      H.tag((c.from === "west" ? "← Storm from the west" : "Storm from the east →") + "   Boards left: " + this.left(), 960, 60, 34, "#FFC845");
+      H.score((c.from === "west" ? "← Storm from the west" : "Storm from the east →") + "   Boards left: " + this.left(), 960, 60, 34, "#FFC845");
     },
     pointer: function (type, p) {
       if (type !== "down") return;
@@ -575,7 +575,7 @@
         H.tag("Reel: " + o.hits + " of " + CATCH[o.k].need, X - 300, by - 55, 34, "#FAF7F0");
       }
       if (c.say) H.tag(c.say.text, X, 60, 36, "#FAF7F0");
-      if (!fighting) H.tag("Worms: " + c.worms + "   Caught: " + c.got.length, X, 1030, 34, "#FFC845");
+      if (!fighting) H.score("Worms: " + c.worms + "   Caught: " + c.got.length, X, 1030, 34, "#FFC845");
     },
     // A mouse moves the hook just by pointing, and clicks to strike. A finger drags it up and down, and taps to strike.
     pointer: function (type, p) {
@@ -645,7 +645,7 @@
       });
       if (c.crash > 0) sprite(cx, "sprite-crash", c.x, self.Y, 200, 200);
       else sprite(cx, "sprite-skier", c.x, self.Y, 170, 170, -c.vx / 2000);
-      H.tag("Gates: " + this.passed() + " of 10", 960, 1020, 34, "#FFC845");
+      H.score("Gates: " + this.passed() + " of 10", 960, 1020, 34, "#FFC845");
     },
     pointer: function (type, p) {
       var c = cur();
@@ -717,7 +717,7 @@
       cx.restore();
       if (!c.served) sprite(cx, "sprite-pitcher", c.ax + 120, c.ay - 120, 260, 260);
       if (c.say && c.served) H.tag(c.say, 960, 950, 40, "#FAF7F0");
-      H.tag("Cup " + c.cup + " of 2", 960, 60, 34, "#FFC845");
+      H.score("Cup " + c.cup + " of 2", 960, 60, 34, "#FFC845");
     },
     pointer: function (type, p) {
       var c = cur(); if (c.served) return;
@@ -800,7 +800,7 @@
         if (c.keys && k === c.sel && !c.won) { cx.strokeStyle = "#FFC845"; cx.lineWidth = 10; cx.strokeRect(p.x - 146, p.y - 71, 292, 142); }
       });
       if (c.won) H.tag("BINGO!", 960, 520, 90, "#80FF84");
-      H.tag("Lines heard: " + (c.i + 1) + " of " + c.said.length, 960, 1000, 32, "#FFC845");
+      if (!MT.stage.side()) H.score("Lines heard: " + (c.i + 1) + " of " + c.said.length, 960, 1000, 32, "#FFC845");
     },
     pointer: function (type, p) {
       if (type !== "down") return; var c = cur(), self = this;
@@ -875,7 +875,7 @@
       }
       if (c.bag) sprite(cx, "sprite-bag", c.bag.x, c.bag.y, 80, 80, c.bag.t * 6);
       if (c.say && c.say.t > 0) H.tag(c.say.text, 960, 160, 38, "#FAF7F0");
-      H.tag("Points: " + c.pts + "   Bags left: " + c.bags, 960, 60, 34, "#FFC845");
+      H.score("Points: " + c.pts + "   Bags left: " + c.bags, 960, 60, 34, "#FFC845");
     },
     pointer: function (type, p) {
       var c = cur(); if (c.bag || !c.bags) return;

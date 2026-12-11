@@ -74,6 +74,8 @@
         if (/Split the bill/.test(ti)) { var bc = MT.mini._test.cur(); if (bc && bc.dishes) { bc.dishes.forEach(function (d) { if (d.who < 0) d.who = d.right; }); MT.mini._test.games().bill.panel(); } }
         window.__minis = (window.__minis || {}); window.__minis[ti.split(" ·")[0]] = 1;
         var sk = Array.prototype.find.call(document.querySelectorAll("#pacts .btn:not([disabled])"), function (b) { return /neighbor|curb|Pay up|Let the rest|Deal|Next buyer|Close up|Throw|^Roll$|^Fire$/.test(b.textContent); });
+        // Any other game: its skip button, which is always the last one before the "?".
+        if (!sk) sk = Array.prototype.slice.call(document.querySelectorAll("#pacts .btn:not(#pmore):not([disabled])")).pop();
         if (sk) sk.click(); continue;
       }
       if (/^Leg /.test(ti)) continue;

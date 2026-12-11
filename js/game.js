@@ -73,7 +73,7 @@
       b.innerHTML = "<span class='l'>" + (i < 9 ? "<span class='keyn'>" + (i + 1) + "</span>" : "") + esc(it.label) + "</span>" +
         (it.sub ? "<span class='s'>" + esc(it.sub) + "</span>" : "") +
         (it.chips && it.chips.length ? "<span class='chips'>" + it.chips.map(function (c) { return "<span class='chip " + (c[1] || "") + "'>" + esc(c[0]) + "</span>"; }).join("") + "</span>" : "");
-      b.addEventListener("click", function () { MT.sfx.pick(); it.onPick(i); });
+      b.addEventListener("click", function () { MT.sfx.pick(); if (MT.mini.active()) MT.mini.fold(true); it.onPick(i); });
       b.addEventListener("focus", function () { if (panelFocus) panelFocus(i); });
       if (it.def) b.setAttribute("data-ml-default", "");
       items.appendChild(b);
@@ -86,9 +86,15 @@
       b.disabled = !!a.disabled;
       if (a.def) b.setAttribute("data-ml-default", "");
       if (a.back) b.setAttribute("data-ml-back", "");
-      b.addEventListener("click", function () { MT.sfx.tick(); a.onClick(); });
+      b.addEventListener("click", function () { MT.sfx.tick(); if (MT.mini.active()) MT.mini.fold(true); a.onClick(); });
       acts.appendChild(b);
     });
+    if (MT.mini.active()) {   // brings a mini-game's instructions back after its bar has folded down (css: body.folded)
+      var q = document.createElement("button");
+      q.type = "button"; q.id = "pmore"; q.className = "btn"; q.textContent = "?"; q.setAttribute("aria-label", "Show or hide the instructions");
+      q.addEventListener("click", function () { MT.mini.fold(!document.body.classList.contains("folded")); });
+      acts.appendChild(q);
+    }
     p.scrollTop = 0;
     if (openSheets() === 0) {
       input.menu(p);

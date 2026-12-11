@@ -49,23 +49,40 @@
     if (!sideLayout()) return 0;
     return Math.min(vw * 0.46, vh <= 520 ? 400 : 440) + 20;
   }
-  // On roomy wide screens (laptops, monitors, TVs) the scene fills the whole window, edge to edge, and the
-  // menu card floats over its right side. Rooms keep their people out from under the card. The table-top
-  // mini-games and the map still fit whole, since nothing on them may be cut off.
+  // On every wide screen (laptops, TVs, phones held sideways) the scene fills the whole window, edge to edge,
+  // and the menu floats over it: a card on the right, or a bar along the bottom for mini-games. Rooms keep
+  // their people out from under the card. The map fits whole on its table, and each mini-game says which part
+  // of its picture must stay in view (MT.mini.safe).
   // Where the board sits inside the map art, past its wood rim (scene units).
   var MAP_BOARD = { x: 64, y: 34, w: 1792, h: 1014 };
   function coverLayout() {
     var vw = innerWidth, vh = innerHeight;
-    return vh > 520 && vw / vh >= 1.2 && vw / vh <= 2.4 && !scene.full && !/^(mini)$/.test(scene.type);
+    return sideLayout() && (vh <= 520 || vw / vh <= 2.4) && !scene.full && scene.type !== "mini";
+  }
+  // A mini-game on a wide screen: fill the window, unless that would push something you need off the edge or
+  // under the bar; then pull back just enough, and a soft copy of the picture fills the rest.
+  function miniView() {
+    var vw = innerWidth, vh = innerHeight, r = MT.mini.safe(), keep = document.body.classList.contains("keep"), room = vh - MT.mini.barSpace();
+    var s = Math.min(Math.max(vw / W, vh / H), vw / (r[2] - r[0]), room / (r[3] - r[1])), w = W * s, h = H * s;
+    function place(size, win, a, b, end) {   // a..b must land inside 0..end; otherwise centered, with no gap if it can be helped
+      var p = Math.max(-a * s, Math.min(end - b * s, (win - size) / 2));
+      return size >= win ? Math.max((keep || innerHeight <= 520 ? end : win) - size, Math.min(0, p)) : p;   // a gap behind an always-open bar doesn't show
+    }
+    view = { x: place(w, vw, r[0], r[2], vw), y: place(h, vh, r[1], r[3], room), s: s, w: w, h: h, ax: 0, ay: 0, aw: vw, ah: vh, freeL: 0, freeR: 1 };
+  }
+  // The part of the scene that's on screen right now, in scene units.
+  function seen() {
+    return { l: Math.max(0, -view.x / view.s), t: Math.max(0, -view.y / view.s), r: Math.min(W, (innerWidth - view.x) / view.s), b: Math.min(H, (innerHeight - view.y) / view.s) };
   }
   function computeView() {
+    if (scene.type === "mini" && sideLayout() && MT.mini.active()) { document.body.classList.remove("inworld"); miniView(); return; }
     var inworld = coverLayout() && scene.type === "street";
     if (document.body.classList.contains("inworld") !== inworld) document.body.classList.toggle("inworld", inworld);
     if (coverLayout()) {
-      var cw = innerWidth, ch = innerHeight, cs = Math.max(cw / W, ch / H), csw = W * cs, csh = H * cs, free = cw - sideWidth();
+      var cw = innerWidth, ch = innerHeight, cs = Math.max(cw / W, ch / H), csw = W * cs, csh = H * cs, short = ch <= 520, free = cw - sideWidth();
       var place = function (fx, mid) { return Math.min(0, Math.max(mid - csw * fx, cw - csw)); };
       var cxv = place(scene.focus == null ? 0.5 : scene.focus, cw / 2);
-      view = { x: cxv, y: (ch - csh) / 2, s: cs, w: csw, h: csh, ax: 0, ay: 0, aw: cw, ah: ch };
+      view = { x: cxv, y: (ch - csh) * (short ? 0.8 : 0.5), s: cs, w: csw, h: csh, ax: 0, ay: 0, aw: cw, ah: ch };
       view.freeL = -cxv / csw; view.freeR = (free - cxv) / csw;
       if (scene.type === "street") {
         // Every building has to stay in view: fit the width, keep the road on the bottom edge (the sky's
@@ -76,7 +93,7 @@
       if (scene.type === "map") {
         // The whole map has to be seen: it lies on the table, fitted into the space left of the card and
         // below the meters; the table fills the rest of the window.
-        var hudEl = document.getElementById("hud"), topM = hudEl && !hudEl.hidden ? hudEl.getBoundingClientRect().bottom + 10 : 20, m = 24;
+        var hudEl = document.getElementById("hud"), topM = short ? 8 : hudEl && !hudEl.hidden ? hudEl.getBoundingClientRect().bottom + 10 : 20, m = short ? 8 : 24;
         // Fit the board itself (the map art's wood rim is cut off), then place the scene around it.
         var B = MAP_BOARD;
         cs = Math.min((free - 2 * m) / B.w, (ch - topM - m) / B.h); csw = W * cs; csh = H * cs;
@@ -117,14 +134,27 @@
     cx.textAlign = align || "center"; cx.textBaseline = "middle";
     cx.fillStyle = color || "#1E2328"; cx.fillText(text, x, y);
   }
+  var soft = false;   // drawing the blurred copy behind the scene: leave the words out
   function tag(text, x, y, size, bg) {
+    if (soft) return { x: x, y: y, w: 0, h: 0 };
     cx.font = "700 " + size + "px Rubik, system-ui, sans-serif";
     var w = cx.measureText(text).width + size * 0.9, h = size * 1.55;
+    if (scene.type === "mini") {   // a label never runs off the screen
+      var v = seen(); x = Math.max(v.l + w / 2 + 8, Math.min(v.r - w / 2 - 14, x)); y = Math.max(v.t + h / 2 + 8, Math.min(v.b - h / 2 - 14, y));
+    }
     cx.fillStyle = "#000"; cx.fillRect(x - w / 2 + 6, y - h / 2 + 6, w, h);
     cx.fillStyle = bg || "#FAF7F0"; cx.fillRect(x - w / 2, y - h / 2, w, h);
     cx.lineWidth = 4; cx.strokeStyle = "#000"; cx.strokeRect(x - w / 2, y - h / 2, w, h);
     label(text, x, y + 1, size);
     return { x: x - w / 2, y: y - h / 2, w: w, h: h };
+  }
+  // A mini-game's score: bottom left on wide screens, across from the menu bar; where the game says otherwise.
+  function score(text, x, y, size, bg) {
+    if (!sideLayout()) { tag(text, x, y, Math.max(size, 12 / view.s), bg); return; }
+    size = Math.max(size, 14 / view.s);
+    var v = seen();
+    if (document.body.classList.contains("keep")) { tag(text, W / 2, v.t + 40 / view.s, size, bg); return; }   // the bar is in the way down there
+    tag(text, v.l, (innerHeight - 34 - view.y) / view.s, size, bg);
   }
   function drawImg(key, x, y, w, h) {
     var i = img(key); if (!i) return false;
@@ -309,7 +339,7 @@
       var r = { x: 40 + d * 470, y: 260, w: 420, h: 660, id: d };
       hots.push(r);
       if (scene.sel === d) selBox(r);
-      tag(names[d], r.x + r.w / 2, 210 + (d % 2) * 0, 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
+      tag(names[d], r.x + r.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0), 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
     }
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
     // The city's game booth stands on the sidewalk in front, between the second and third buildings.
@@ -687,7 +717,7 @@
     var fl = (view.freeL || 0) * W + 30, fr = Math.min(W, (view.freeR || 1) * W) - 30;
     var track = Math.max(220, Math.min(640, fr - fl - (pad * 2 + wA + wB + gap * 2)));
     var bw = pad + wA + gap + track + gap + wB + pad, bh = 100;
-    var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(fl, Math.min(fr - bw, mid - bw / 2)), by = 60 + Math.max(0, -view.y / view.s);
+    var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(fl, Math.min(fr - bw, mid - bw / 2)), by = Math.max(60 + Math.max(0, -view.y / view.s), sideLayout() && innerHeight <= 520 ? (54 - view.y) / view.s : 0);   // clear of the arcade link on phones
     cx.fillStyle = "#000"; cx.fillRect(bx + 6, by + 6, bw, bh);
     cx.fillStyle = "#FAF7F0"; cx.fillRect(bx, by, bw, bh);
     cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(bx, by, bw, bh);
@@ -810,19 +840,19 @@
       cx.save(); cx.shadowColor = "rgba(0,0,0,.45)"; cx.shadowBlur = 28 * dpr; cx.shadowOffsetY = 10 * dpr;
       if (view.board) { var B = MAP_BOARD; cx.fillStyle = "#3A5A70"; cx.fillRect(view.x + B.x * view.s, view.y + B.y * view.s, B.w * view.s, B.h * view.s); }
       cx.restore();
-    } else if (scene.type !== "mini" && (view.w < innerWidth - 2 || view.h < innerHeight - 2)) {
+    } else if ((view.w < innerWidth - 2 || view.h < innerHeight - 2)) {
       if (!amb) { amb = document.createElement("canvas"); amb.width = 96; amb.height = 54; }
       if (ambScene !== scene || (ambT += dt) > 0.4) {
         ambScene = scene; ambT = 0;
-        var real = cx, keep = hots; cx = amb.getContext("2d");
+        var real = cx, keep = hots; cx = amb.getContext("2d"); soft = scene.type === "mini";
         cx.setTransform(96 / W, 0, 0, 54 / H, 0, 0); cx.fillStyle = "#2B2420"; cx.fillRect(0, 0, W, H);
-        try { (draw[scene.type] || draw.title)(); } finally { cx = real; hots = keep; }
+        try { (draw[scene.type] || draw.title)(); } finally { cx = real; hots = keep; soft = false; }
       }
       var s2 = Math.max(innerWidth / W, innerHeight / H);
       cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
       var bw2 = W * s2, bh2 = H * s2;  // centered on the scene, but always covering the whole window
       cx.drawImage(amb, Math.min(0, Math.max(innerWidth - bw2, view.x + view.w / 2 - bw2 / 2)), Math.min(0, Math.max(innerHeight - bh2, view.y + view.h / 2 - bh2 / 2)), bw2, bh2);
-      cx.fillStyle = "rgba(28,22,18,.55)"; cx.fillRect(0, 0, innerWidth, innerHeight);
+      cx.fillStyle = scene.type === "mini" ? "rgba(28,22,18,.3)" : "rgba(28,22,18,.55)"; cx.fillRect(0, 0, innerWidth, innerHeight);
     }
     // A street with room above it: carry its own sky up to the top edge, as a mirror image of the top of the
     // sky, so it joins without a seam.
@@ -894,7 +924,8 @@
     get scene() { return scene; },
     frame: frame, hit: hit, toScene: toScene, img: img, preload: preload, want: want,
     get loading() { return curtain > 0; },
-    helpers: { label: label, tag: tag, cardboard: cardboard, puppet: puppet, item: item, car: car, selBox: selBox, drawImg: drawImg, plant: plant, critter: critter },
+    side: sideLayout,
+    helpers: { label: label, tag: tag, score: score, cardboard: cardboard, puppet: puppet, item: item, car: car, selBox: selBox, drawImg: drawImg, plant: plant, critter: critter },
     setHots: function (h) { hots = h; },
     get view() { return view; }
   };

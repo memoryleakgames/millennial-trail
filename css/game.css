@@ -178,3 +178,43 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
 
 /* Room for the hard shadows on list buttons, so the panel edge and its scrollbar never clip them. */
 .items, .dials { padding: 0 7px 7px 0; }
+
+/* Phones held sideways: the scene fills the screen, so the card is only as tall as its words. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .panel { top: auto; width: min(44vw, 360px); max-height: calc(100dvh - 72px - 2 * var(--safe)); }
+  body.inworld .panel:has(.items.doors) { width: min(520px, 62vw); }
+}
+
+/* Mini-games on wide screens: the game fills the window and the panel is a bar along the bottom, words on the
+   left and buttons on the right. Once you start playing it folds down to its buttons (js/mini.js). */
+#pmore { display: none; }
+@media (min-aspect-ratio: 6/5), (orientation: landscape) and (max-height: 520px) {
+  html body.mini .panel { left: auto; transform: none; top: auto; right: calc(max(10px, env(safe-area-inset-right)) + var(--safe)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--safe));
+    width: min(900px, calc(100vw - 20px - 2 * var(--safe))); max-height: calc(100dvh - 80px - 2 * var(--safe)); padding: 8px 10px 10px 14px;
+    overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
+  html body.mini.keep .panel { right: 50%; transform: translateX(50%); }
+  body.mini .panel > * { grid-column: 1; }
+  body.mini .panel .who { justify-self: start; }
+  body.mini .panel p { display: block; -webkit-line-clamp: none; overflow: visible; font-size: .95em; }
+  body.mini .panel #pacts { grid-column: 2; grid-row: 1 / span 3; align-self: center; position: static; margin: 0; padding: 0 4px 4px 0; border: 0; max-width: 430px; justify-content: flex-end; flex-wrap: wrap; }
+  body.mini .panel #pitems { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  body.mini:not(.keep) #pmore { display: inline-flex; min-width: 44px; }
+  html body.mini.folded .panel { display: block; width: auto; padding: 4px 6px; }
+  body.mini.folded .panel > :not(#pacts) { display: none; }
+  /* The things in the list are also right there to tap in the game; the list is for keys and controllers. */
+  html:not(.kb) body.mini:not(.keep) #pitems { display: none; }
+  html.kb body.mini.folded #pitems:not(:empty) { display: grid; margin-bottom: 6px; }
+  body.mini.folded .panel #pacts { max-width: none; flex-wrap: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body.mini .where, body.mini #hud .meters { display: none; }
+  body.mini #hud { width: auto; }
+  body.mini .panel p { font-size: .85em; }
+  body.mini .panel h2 { font-size: 1em; }
+  body.mini .panel #pacts { max-width: 46vw; }
+}
+/* Very short screens (a phone browser with its bars showing): the street's card is just its title. */
+@media (orientation: landscape) and (max-height: 320px) {
+  body.inworld .panel:has(.items.doors) p { display: none; }
+  body.inworld .panel:has(.items.doors) { width: auto; padding: 4px 12px; }
+}

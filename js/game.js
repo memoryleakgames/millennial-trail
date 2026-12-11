@@ -88,6 +88,7 @@
   // ---------- The panel ----------
   var panelFocus = null;
   function panel(o) {
+    if (MT.mini.card() && !o.title) o.title = "How it went";   // a finished mini-game stays on screen behind its result
     var p = $("panel"), same = !p.hidden && o.title && o.title.replace(/\d/g, "") === lastTitle;   // the same list redrawn, like packing boxes
     if (!same) calmUntil = performance.now() + 350;
     lastTitle = o.title ? o.title.replace(/\d/g, "") : null;
@@ -257,7 +258,8 @@
       if (k === "kid2") return r.kids && r.kids[1] ? r.kids[1].name : (r.kids && r.kids[0] ? r.kids[0].name : "the baby");
       if (k === "gone") return r.gone && r.gone.length ? r.gone[r.gone.length - 1] : "your old friend";
       if (k === "city") return MT.CITIES[r.city].name;
-      if (k === "vanfriend") { var v = r.friends.filter(function (f) { return f.quirk === "van"; })[0]; return v ? v.name : "your friend"; }
+      if (k === "vanfriend") { var v = RU.vanFriend(r); return v ? v.name : "your friend"; }
+      if (k === "date") return MT.dateIn(r.city).name;
       return k;
     });
   }
@@ -268,7 +270,7 @@
     var r = run(), f = folk(who);
     if (f) return f[1];
     return { you: r.you.name, f1: r.friends[0] && r.friends[0].name, f2: (r.friends[1] || r.friends[0] || {}).name, pet: r.pet.name, plant: r.plants[0] && r.plants[0].name,
-      partner: r.partner && r.partner.name, mom: "Mom", boss: "Your boss", landlord: "The landlord", stranger: "Someone" }[who] || "";
+      partner: r.partner && r.partner.name, date: MT.dateIn(r.city).name, mom: "Mom", boss: "Your boss", landlord: "The landlord", stranger: "Someone" }[who] || "";
   }
   function whoLook(who) {
     var r = run(), f = folk(who);
@@ -276,6 +278,7 @@
     if (who === "f1") return r.friends[0] && r.friends[0].look;
     if (who === "f2") return (r.friends[1] || r.friends[0] || {}).look;
     if (who === "partner") return r.partner && r.partner.look;
+    if (who === "date") return MT.dateIn(r.city).id;
     if (who === "mom" || who === "boss" || who === "landlord" || who === "stranger") return who;
     return null;
   }
@@ -292,6 +295,8 @@
     if (fx.add) c.push(["+ " + MT.STUFF[fx.add].name, "good"]);
     if (fx.lose) c.push([fx.lose === "random" ? "lose something" : "− " + MT.STUFF[fx.lose].name, "bad"]);
     if (fx.mini) c.push(["a little game", ""]);
+    if (fx.date) c.push(["a date", "good"]);
+    if (fx.partner) c.push(["a partner", "good"]);
     return c;
   }
   function apply(fx) {
@@ -311,7 +316,7 @@
   // ---------- Events ----------
   function needOK(ev) { return RU.needOK(run(), ev); }
   function findEvent(at) { return RU.findEvent(run(), at, rnd); }
-  function eventFor(id) { var q = /^quiet(\d*)$/.exec(id || ""); return q ? QUIETS[+q[1] || 0] || QUIET : RU.eventById(id); }
+  function eventFor(id) { var dt = /^dt_([a-z]+)_([a-z]+)$/.exec(id || ""); if (dt) return MT.dateEvent(dt[1], dt[2]); var q = /^quiet(\d*)$/.exec(id || ""); return q ? QUIETS[+q[1] || 0] || QUIET : RU.eventById(id); }
   var QUIET = { id: "quiet", who: "you", say: "A quiet stretch. You did laundry, paid a bill on time and felt like a grown-up.", c: [["Treasure it", { sanity: 3 }, "Nobody saw it, but it happened."]] };
   var QUIETS = [QUIET,
     { id: "quiet1", who: "you", say: "Nothing happened. You made soup, and the soup was good.", c: [["Have seconds", { sanity: 3 }, "There was even enough to freeze. You will never find it again."]] },
@@ -338,7 +343,8 @@
   var arranging = null;
   function arrange(done) {
     var r = run(), pos = placed(), drag = null;
-    var sc = MT.stage.set({ type: "room", key: "home-" + r.city, title: "Your place", actors: [], items: r.stuff, place: pos, arrange: true, focus: 0.5 });
+    var sc = MT.stage.set({ type: "room", key: "home-" + r.city, title: "Your place", actors: [], items: r.stuff, place: pos, arrange: true, focus: 0.5, pet: r.pet.kind, plant: r.plants[0] });
+    var living = null;   // the pet or the plant, under your finger
     function rect(id) { return (sc.rects || []).filter(function (z) { return z.id === id; })[0]; }
     function put(id, x, y) {
       var z = rect(id); if (!z) return;
@@ -356,32 +362,65 @@
     arranging = function (type, p) {
       if (type === "down") {
         var hit = (sc.rects || []).slice().reverse().filter(function (z) { return Math.abs(p.x - z.x) < z.w / 2 + 14 && p.y > z.y - z.h - 14 && p.y < z.y + 14; })[0];
+        living = (sc.touch || []).filter(function (z) { return z.kind !== "who" && Math.abs(p.x - z.x) < z.w / 2 + 8 && p.y > z.y - z.h - 8 && p.y < z.y + 12; }).pop();
+        if (living) { sc.sel = null; touched(living); return; }
         sc.sel = hit ? hit.id : null;
-        if (hit) { drag = { id: hit.id, dx: hit.x - p.x, dy: hit.y - p.y }; MT.sfx.tick(); }
-      } else if (type === "move" && drag) put(drag.id, p.x + drag.dx, p.y + drag.dy);
-      else if (type === "up" && drag) { settle(drag.id, p || { x: -999, y: 0 }); drag = null; MT.sfx.box(); save(); }
+        if (hit) { drag = { id: hit.id, dx: hit.x - p.x, dy: hit.y - p.y, x: p.x, y: p.y, z: hit }; MT.sfx.tick(); }
+      } else if (type === "move" && drag) {
+        if (!drag.on && Math.hypot(p.x - drag.x, p.y - drag.y) > 14) drag.on = true;
+        if (drag.on) put(drag.id, p.x + drag.dx, p.y + drag.dy);
+      } else if (type === "up" && drag && !drag.on) {   // just a tap
+        touched({ kind: "thing", id: drag.id, x: drag.z.x, y: drag.z.y, w: drag.z.w, h: drag.z.h }); drag = null;
+      } else if (type === "up" && drag) { settle(drag.id, p || { x: -999, y: 0 }); drag = null; MT.sfx.box(); save(); }
     };
     function end() { arranging = null; save(); done(); }
     function start() {
       sc.sel = null;
-      panel({ title: "Arrange your place", text: "Drag your things where you want them.", actions: [{ label: "Done", go: true, back: true, onClick: end },
+      panel({ title: "Your place", text: "Tap anything to see what it does. Drag your things to move them.", actions: [{ label: "Done", go: true, back: true, onClick: end },
         { label: "Tidy up for me", onClick: function () { for (var k in pos) delete pos[k]; save(); } }, { label: "Pick from a list", onClick: list }] });
     }
     function list() {
       sc.sel = null;
-      panel({ title: "Move what?",
-        duo: true, items: r.stuff.map(function (id) { return { label: MT.STUFF[id].name, onPick: function () { nudge(id); } }; }),
-        onFocus: function (i) { sc.sel = r.stuff[i]; },
+      panel({ title: "Pick something",
+        duo: true, items: r.stuff.map(function (id) { return { label: MT.STUFF[id].name, onPick: function () { nudge(id); } }; })
+          .concat(["pet", "plant"].map(function (k) { return { label: k === "pet" ? "Pet " + r.pet.name : "Water " + r.plants[0].name, onPick: function () { var z = (sc.touch || []).filter(function (x) { return x.kind === k; })[0]; if (z) touched(z); } }; })),
+        onFocus: function (i) { sc.sel = r.stuff[i] || null; },
         actions: [{ label: "Back", go: true, back: true, onClick: start }] });
     }
     function nudge(id) {
       sc.sel = id;
       function by(dx, dy) { return function () { var z = rect(id); if (z) { put(id, z.x + dx, z.y + dy); MT.sfx.tick(); save(); } }; }
       var z0 = rect(id), w = z0 && hung(z0);
-      panel({ title: MT.STUFF[id].name, text: "Where should it go?", actions: [{ label: "◀ Left", onClick: by(-60, 0) }, { label: "Right ▶", onClick: by(60, 0) },
+      panel({ title: MT.STUFF[id].name, text: "Where should it go?", actions: [{ label: "Use it", onClick: function () { var z = rect(id); if (z) touched({ kind: "thing", id: id, x: z.x, y: z.y, w: z.w, h: z.h }); } }, { label: "◀ Left", onClick: by(-60, 0) }, { label: "Right ▶", onClick: by(60, 0) },
         { label: w ? "▲ Up" : "▲ Back", onClick: by(0, -24) }, { label: w ? "▼ Down" : "▼ Forward", onClick: by(0, 24) }, { label: "That's good", go: true, back: true, onClick: list }] });
     }
     start();
+  }
+  // Tapping things at home: the pet, the plant, the people and everything you own do something small.
+  var turn = {};
+  function touched(z) {
+    var r = run(), key = r.chapter + "_" + Math.min(3, r.season), line, fx = {};
+    function next(k, list) { turn[k] = turn[k] == null ? Math.floor(Math.random() * list.length) : turn[k] + 1; return list[turn[k] % list.length]; }
+    if (z.kind === "pet") {
+      MT.sfx[{ dog: "bark", cat: "meow", fish: "blub" }[r.pet.kind]]();
+      MT.stage.touch(z, { kind: "heart", n: 6, text: fill(next("pet", MT.TOUCH_PET[r.pet.kind])) });
+      if (!r.flags["pat" + key]) { r.flags["pat" + key] = true; fx = { pet: 8, sanity: 1 }; toast("Happy " + r.pet.kind + ". +1 sanity"); }
+    } else if (z.kind === "plant") {
+      var dry = !r.flags["wet" + key]; MT.sfx.blub();
+      MT.stage.touch(z, { kind: dry ? "drop" : null, n: 6, text: fill(dry ? MT.TOUCH_PLANT.watered : r.plants[0].health < 40 ? MT.TOUCH_PLANT.sad : MT.TOUCH_PLANT.wet) });
+      if (dry) { r.flags["wet" + key] = true; fx = { plant: 8 }; }
+    } else if (z.kind === "who") {
+      var mate = r.partner && r.partner.look === z.id, pal = r.friends.filter(function (f) { return f.look === z.id; })[0], kd = (r.kids || []).filter(function (k) { return RU.kidLook(r, k) === z.id; })[0];
+      var k = z.id === r.you.look ? "you" : mate ? "partner" : pal ? "friend" : kd ? "kid" : z.id === "mom" ? "mom" : "other";
+      MT.sfx.pick();
+      MT.stage.touch(z, { kind: k === "partner" || k === "kid" ? "heart" : null, text: fill(next(z.id, MT.TOUCH_FOLKS[k]).replace(/\{name\}/g, pal ? pal.name : kd ? kd.name : "")) });
+    } else {
+      var T = MT.TOUCH[z.id] || MT.TOUCH._, how = T[0];
+      (MT.sfx[T[1]] || MT.sfx.tick)();
+      if (how === "glow" || how === "flicker") MT.stage.light(z.id, how);
+      MT.stage.touch(z, { kind: how === "notes" ? "note" : how === "steam" ? "steam" : null, n: 5, text: fill(next(z.id, T.slice(2))) });
+    }
+    if (Object.keys(fx).length) { RU.apply(r, fx, Math.random); hud(); save(); }
   }
   function roomScene(key, who, title) {
     var r = run(), actors = [{ look: r.you.look, x: 0.36 }];
@@ -425,8 +464,15 @@
     });
     function choose(ch) {
       var fx = ch[1];
-      if (fx.partner) { meetPartner(function () { after(ch, r.partner.name + " is coming along from now on. You'll get a place together at the next move."); }); return; }
-      if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); over(); if (!res.skipped) MT.album.note(run(), ev, res.fx || {}, res.text); result(res.text, notes, !res.skipped); }); return; }
+      if (fx.step) RU.dateStep(r, RU.dating(r) + 1);
+      if (fx.date) RU.dateStep(r, 1);
+      if (fx.partner) {
+        if (fx.partner === "friend") RU.friendPartner(r); else { var D = MT.dateIn(r.city); RU.meetPartner(r, D.id, D.name); }
+        crew = r.friends.slice();   // (a friend you're now dating hasn't left)
+        MT.sfx.good(); toast("♥ You and " + r.partner.name + ".");
+        return after(ch, r.partner.was === "friend" ? r.partner.name + " is your partner now. You'll get a place together at the next move." : r.partner.name + " is coming along from now on. You'll get a place together at the next move.");
+      }
+      if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); over(); if (!res.skipped) MT.album.note(run(), ev, res.fx || {}, res.text); result(res.text, notes, !res.skipped, res.fx); }); return; }
       after(ch);
     }
     function after(ch, news) {
@@ -437,29 +483,23 @@
       save();
       result(fill(ch[2]), notes);
     }
-    function result(text, notes, mini) {
-      panel({ html: esc(text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
-        actions: [{ label: "Continue", go: true, def: true, onClick: finish }].concat(mini ? [again()] : []) });
+    function result(text, notes, mini, fx) {
+      var mine = r.partner && notes && notes.some(function (n) { return n.indexOf(r.partner.name) === 0; });
+      panel({ html: mini ? tally(text, notes, fx) : esc(text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
+        actions: [{ label: "Continue", go: true, def: true, onClick: finish }].concat(mini ? [again()] : [], mine && r.partner.was !== "friend" ? [{ label: "Change their name", onClick: function () {
+          var look = r.partner.look, P = MT.PARTNERS.filter(function (p) { return p.id === look; })[0];
+          askName("What's their name?", P ? P.names : [r.partner.name], function (n) { r.partner.name = n; save(); finish(); });
+        } }] : []) });
     }
+  }
+  // How a mini-game went: the words, then what it cost or earned.
+  function tally(text, notes, fx) {
+    var chips = fxChips(fx || {});
+    return esc(text) + (chips.length ? "<span class='chips'>" + chips.map(function (c) { return "<span class='chip " + (c[1] || "") + "'>" + esc(c[0]) + "</span>"; }).join("") + "</span>" : "") + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : "");
   }
   // After a mini-game, win or lose: play it again. The life goes back to how it was before the attempt.
   function again() { return { label: "Try again", onClick: function () { MT.mini.retry(); } }; }
   function mctx() { return { run: run(), hud: hud, panel: panel, hidePanel: hidePanel, toast: toast, rnd: rnd, stage: MT.stage, input: input, fill: fill, sfx: MT.sfx }; }
-
-  function meetPartner(done) {
-    var r = run(), look = null;
-    panel({ title: "Who are they?", text: "Pick how they look. You can name them after anyone you like.",
-      items: MT.PARTNERS.map(function (p, i) {
-        return { label: "Look " + (i + 1), sub: p.names.join(", ") + "…", onPick: function () { look = p; nameStep(); } };
-      }), onFocus: function (i) { MT.stage.set({ type: "room", key: "home-" + r.city, actors: [{ look: r.you.look, x: 0.36 }, { look: MT.PARTNERS[i].id, x: 0.64 }] }); } });
-    function nameStep() {
-      askName("What's their name?", look.names, function (name) {
-        RU.meetPartner(r, look.id, name);
-        toast(name + " joined the party.");
-        done();
-      });
-    }
-  }
 
   // Names: suggestions for controllers and touch, or type your own on a keyboard.
   function askName(title, names, done, back) {
@@ -676,18 +716,20 @@
   function wantArt(what, extra) {
     var A = Object.keys(MT.ART || {}), r = run(), keys = [];
     function add(re) { A.forEach(function (k) { if (re.test(k)) keys.push(k); }); }
-    var LOOKS = /^pup-(you\d|f\d|p\d)(-|$)/;
+    var LOOKS = /^pup-(you\d+|f\d+|p\d+)(-|$)/;
     if (what === "title") {
       keys.push("title", "wheel", "room-home-hometown", "street-hometown-summer", "sprite-bird", "sprite-walker", "sprite-cyclist", "sprite-passcar1", "sprite-passcar2");
       MT.START_STUFF.forEach(function (id) { keys.push("item-" + id); });
       add(/^(pet|petbed|plant|potted)-/);
-      add(/^pup-(you\d|f\d|p\d)$/);
+      add(/^pup-(you\d|f\d)$/);
     }
     if (!r) return MT.stage.want(keys);
     // The people in this life, at every age, plus the extras (boss, mom, strangers).
     var looks = [r.you.look].concat(r.friends.map(function (f) { return f.look; }), r.partner ? [r.partner.look] : []);
     A.forEach(function (k) { var m = k.match(LOOKS); if (!m || looks.indexOf(m[1]) >= 0) { if (/^pup-/.test(k)) keys.push(k); } });
-    looks.forEach(function (k) { keys.push("ride-" + k); }); add(/^(pet|plant)-|^potted-fish$/);
+    looks.forEach(function (k) { keys.push("ride-" + k); });
+    if (!r.partner) { var near = MT.dateIn(what === "trip" && r.trip && r.trip.to || r.city).id; A.forEach(function (k) { if (k === "ride-" + near || k.indexOf("pup-" + near) === 0 && !/\d/.test(k.charAt(("pup-" + near).length))) keys.push(k); }); }
+    add(/^sprite-trip/); add(/^(pet|plant)-|^potted-fish$/);
     add(/^(car|top\w*|wheel|item|home|food|mark|map)(-|$)/);
     var city = what === "trip" && r.trip && r.trip.to ? r.trip.to : r.city;
     function cityArt(c) {
@@ -717,19 +759,21 @@
     var boothKey = "booth" + r.chapter + "_" + r.season, played = cg && r.flags[boothKey];
     var sc = MT.stage.set({ type: "street", city: r.city, season: SEASONS[r.season].toLowerCase(), sel: 0, focus: 0.15, done: r.done,
       bonus: cg && !played ? cg.short : null, bonusAt: gameAt });
+    var D = !r.partner && MT.dateIn(r.city), dateKey = "date" + r.chapter + "_" + r.season, dateAt = D && !r.flags[dateKey] ? ats.indexOf(D.at) : -1;
+    if (dateAt >= 0) sc.date = { look: D.id, name: D.name, at: dateAt };
     var names = MT.doorNames(r.city);
     var subs = ["Where your stuff lives", r.chapter === 1 ? "A job, technically" : "Pays the rent, mostly", "Friends, drinks, vibes", "Only in " + c.name];
     var doorItems = names.map(function (n, i) {
-      return { label: n, sub: subs[i], chips: (r.done.indexOf(i) >= 0 ? [["been there", ""]] : []).concat(i === gameAt && !played ? [["bonus: " + cg.short.toLowerCase(), "good"]] : []), onPick: function () { i === gameAt && !played ? hangout() : door(i); } };
+      return { label: n, sub: subs[i], chips: (r.done.indexOf(i) >= 0 ? [["been there", ""]] : []).concat(i === gameAt && !played ? [["bonus: " + cg.short.toLowerCase(), "good"]] : [], i === dateAt ? [["♥ " + D.name + " is here", "good"]] : []), onPick: function () { (i === gameAt && !played) || i === dateAt ? hangout(i) : door(i); } };
     });
     MT.stage.setHots([]);
     // Closed the page in the middle of something? Carry on from there.
     var pend = r.pending;
-    if (pend && /^(door|life|checkin)$/.test(pend.tag)) {
-      var pe = eventFor(pend.id), next = pend.tag === "door" ? afterDoor : payday, di = pend.x || 0;
+    if (pend && /^(door|life|checkin|date)$/.test(pend.tag)) {
+      var pe = eventFor(pend.id), next = pend.tag === "door" ? afterDoor : pend.tag === "date" ? live : payday, di = pend.x || 0;
       clickDoor = null;
       if (!pe || pend.over) { delete r.pending; return next(); }
-      return playEvent(pe, next, pend.tag === "door" ? { room: roomFor(ats[di]), title: names[di], tag: "door", x: di, again: true } : { room: "home-" + r.city, title: "Meanwhile, at home", tag: pend.tag, again: true });
+      return playEvent(pe, next, pend.tag === "door" || pend.tag === "date" ? { room: roomFor(ats[di]), title: names[di], tag: pend.tag, x: di, again: true } : { room: "home-" + r.city, title: "Meanwhile, at home", tag: pend.tag, again: true });
     }
     delete r.pending;
     if (r.season === 2 && MT.SOUVENIRS[r.city] && !r.flags["souv_" + r.city]) { clickDoor = null; return souvenir(); }
@@ -737,22 +781,26 @@
       text: r.season > 0 ? "Where to?" : r.chapter === 1 ? c.blurb : "Your first summer here. Where to?",  // (you read the blurb when you pulled in)
       items: doorItems,
       doors: true,  // on wide screens these hide and you click the buildings instead (css: body.inworld)
-      actions: r.stuff.length ? [{ label: "Arrange your place", onClick: function () { clickDoor = null; arrange(live); } }] : [],
+      actions: r.stuff.length ? [{ label: "Your place", onClick: function () { clickDoor = null; arrange(live); } }] : [],
       onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85][i]; } });
     // Inside the Hangout (or wherever it fits better): the town's own game, as a bonus, or the season's visit itself. The game doesn't use up the visit.
-    function hangout() {
+    // So is the person you could be dating, if this is where they always are.
+    function hangout(i) {
       clickDoor = null;
-      roomScene(roomFor(ats[gameAt]), gameAt === 2 ? "f1" : "you", names[gameAt]);
-      panel({ title: names[gameAt], text: cg.lead, choices: true, items: [
-        { label: cg.name, sub: "A bonus game, once a season", chips: [["bonus", "good"]], onPick: townGame },
-        { label: cg.stay || (r.friends.length ? "Hang out with your friends" : "Just hang out"), sub: "Spends this season's outing", onPick: function () { door(gameAt); } }
-      ], actions: [{ label: "Back to the street", back: true, onClick: live }] });
+      var game = i === gameAt && !played, who = i === dateAt, part = who && RU.datePart(r);
+      roomScene(roomFor(ats[i]), who ? "date" : i === 2 ? "f1" : "you", names[i]);
+      panel({ title: names[i], text: game ? cg.lead : RU.dating(r) ? D.name + " lights up when you walk in." : D.name + ", who " + (/^(a|an) /.test(D.job) ? "is " : "") + D.job + ", is here.", choices: true,
+        talk: who ? { look: D.id, name: D.name } : null, items: [].concat(
+        game ? [{ label: cg.name, sub: "A bonus game, once a season", chips: [["bonus", "good"]], onPick: townGame }] : [],
+        who ? [{ label: part === "ask" ? "Have the big talk with " + D.name : part === "date" ? "Go out with " + D.name : "Talk to " + D.name, sub: "Doesn't use up your season", chips: [["♥", "good"]], onPick: function () { seeDate(i, live); } }] : [],
+        [{ label: i === gameAt && cg.stay ? cg.stay : i === 1 ? "Get to work" : i === 3 ? "Look around" : r.friends.length ? "Hang out with your friends" : "Just hang out", sub: "Spends this season's outing", onPick: function () { door(i); } }]
+      ), actions: [{ label: "Back to the street", back: true, onClick: live }] });
     }
     function townGame() {
       MT.mini.start(cg.game, mctx(), function (res) {
         r.flags[boothKey] = true;
         var notes = apply(res.fx || {}); save(); hud();
-        panel({ html: esc(res.text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
+        panel({ html: tally(res.text, notes, res.fx),
           actions: [{ label: cg.stay || "Stay and hang out", go: true, def: true, onClick: function () { door(gameAt); } }, { label: "Back to the street", onClick: live }].concat(res.skipped ? [] : [again()]) });
       });
     }
@@ -824,6 +872,13 @@
     }
   }
   var clickDoor = null;
+  // Seeing the person in this town (js/dates.js): hello, then a date, then the big talk. Once a season.
+  function seeDate(i, next) {
+    var r = run(), part = RU.datePart(r), ats = ["home", "work", "hang", "odd"];
+    clickDoor = null;
+    r.flags["date" + r.chapter + "_" + r.season] = true;
+    playEvent(MT.dateEvent(r.city, part), next, { room: roomFor(ats[i]), title: MT.doorNames(r.city)[i], tag: "date", x: i });
+  }
 
   // The start of a life: your two friends let themselves in. Tap one to rename them.
   function meetFriends() {
@@ -847,7 +902,7 @@
     var ev = RU.eventById("mv_reason");
     roomScene("home-" + r.city, "you", "Three years later");
     panel({ text: fill(ev.say), actions: [{ label: "Look at the map", go: true, def: true, onClick: function () { r.phase = "choose"; r.trip = null; choose(); } }]
-      .concat([{ label: "Back to town", onClick: lastLook }]) });
+      .concat(RU.dating(r) ? [{ label: "Find " + MT.dateIn(r.city).name + " first", onClick: function () { seeDate(["home", "work", "hang", "odd"].indexOf(MT.dateIn(r.city).at), lastLook); } }] : [], [{ label: "Back to town", onClick: lastLook }]) });
   }
   // Three years are up, but you can still walk around town before you go: rearrange your place, play a missed game, say goodbye.
   function lastLook() {
@@ -855,13 +910,20 @@
     clickCity = null; r.phase = "live"; save(); hud(); wantArt("city");
     var sc = MT.stage.set({ type: "street", city: r.city, season: "winter", sel: 0, focus: 0.15, done: [], bonus: gameAt >= 0 ? cg.short : null, bonusAt: gameAt });
     MT.stage.setHots([]);
+    var D = !r.partner && !r.flags["date" + r.chapter + "_" + r.season] && MT.dateIn(r.city), dateAt = D ? ats.indexOf(D.at) : -1;
+    if (D) sc.date = { look: D.id, name: D.name, at: dateAt };
     var byes = [null, "You turn in your badge. Nobody asks for it. You leave it on the desk anyway, for closure.", "Same seats, same snacks. You say goodbye twice, because you forgot your jacket.", c.oddity + ". Still here. Still odd. You're going to miss it."];
     panel({ title: c.name + " · one last look", text: "The map will wait.", doors: true,
       items: names.map(function (n, i) {
-        return { label: n, sub: i === 0 ? "Where your stuff lives" : i === gameAt ? "You never did play this" : "Say goodbye", chips: i === gameAt ? [["bonus: " + cg.short.toLowerCase(), "good"]] : [],
+        return { label: n, sub: i === 0 ? "Where your stuff lives" : i === gameAt ? "You never did play this" : "Say goodbye", chips: (i === gameAt ? [["bonus: " + cg.short.toLowerCase(), "good"]] : []).concat(i === dateAt ? [["♥ " + D.name + " is here", "good"]] : []),
           onPick: function () {
             clickDoor = null;
             if (i === 0 && r.stuff.length) return arrange(lastLook);
+            if (i === gameAt && i === dateAt) {
+              roomScene(roomFor(ats[i]), "date", n);
+              return panel({ title: n, text: "One last time.", choices: true, items: [{ label: cg.name, chips: [["bonus", "good"]], onPick: lastGame }, { label: "Talk to " + D.name, chips: [["♥", "good"]], onPick: function () { seeDate(i, lastLook); } }], actions: [{ label: "Back to the street", back: true, onClick: lastLook }] });
+            }
+            if (i === dateAt) return seeDate(i, lastLook);
             if (i === gameAt) return lastGame();
             roomScene(i ? roomFor(ats[i]) : "home-" + r.city, i === 2 ? "f1" : "you", n);
             panel({ text: byes[i] || "You own nothing, so there's nothing to look at. It's freeing.", actions: [{ label: "Back to the street", go: true, def: true, back: true, onClick: lastLook }] });
@@ -874,10 +936,15 @@
   // Before you pick a city: who would be coming, and who you'd live with there.
   function party(to) {
     var r = run(), n = r.friends.length, fr = n ? friendNames() : "", p = r.partner && r.partner.name;
+    var alone = RU.dating(r) ? " You haven't asked " + MT.dateIn(r.city).name + "." : "";
+    if (alone && innerHeight >= 780) return party2() + alone;
+    return party2();
+    function party2() {
     if (innerHeight < 521 || innerHeight < 780 && innerWidth < innerHeight) return n || p ? "Coming too: " + andList([p].filter(Boolean).concat(n ? r.friends.map(function (f) { return f.name; }) : [])) : "Just you and " + r.pet.name;
     if (to === MT.START_CITY) return n || p ? andList([p].filter(Boolean).concat(r.friends.map(function (f) { return f.name; }))) + (n + (p ? 1 : 0) > 1 ? " come" : " comes") + " with you. You'd live at your mom's." : "It's just you. You'd live at your mom's.";
     if (p) return p + " comes with you, to a place of your own." + (n ? " " + fr + (n > 1 ? " move too, but live" : " moves too, but lives") + " nearby." : "");
     return n ? fr + (n > 1 ? " come" : " comes") + " with you, and you split the rent." : "No friends are coming. It's just you and " + r.pet.name + ", and all the rent.";
+    }
   }
   // This city's bonus game, if it hasn't been played in its last season: you can still go back for it before you leave.
   function gameLeft() { var r = run(), cg = MT.CITY_GAMES[r.city]; return cg && !r.flags["booth" + r.chapter + "_2"]; }
@@ -887,7 +954,7 @@
     MT.mini.start(cg.game, mctx(), function (res) {
       r.flags["booth" + r.chapter + "_2"] = true;
       var notes = apply(res.fx || {}); save();
-      panel({ html: esc(res.text) + (notes && notes.length ? "<br><small>" + esc(notes.join(" · ")) + "</small>" : ""),
+      panel({ html: tally(res.text, notes, res.fx),
         actions: [{ label: "Continue", go: true, def: true, onClick: function () { if (burnedOut()) return ending("burned"); moveReason(); } }].concat(res.skipped ? [] : [again()]) });
     });
   }
@@ -953,8 +1020,8 @@
     roomScene("home-" + r.city, "you", "Packing up");
     MT.stage.scene.items = r.stuff; MT.stage.scene.place = placed();
     MT.stage.scene.actors = [{ look: r.you.look, x: 0.5 }];
-    var vanFriend = r.friends.filter(function (f) { return f.quirk === "van"; })[0];
-    panel({ title: "Pick a vehicle", duo: true, text: innerHeight < 780 ? "" : "Your stuff has to fit. The plant rides up front.",
+    var vanFriend = RU.vanFriend(r);
+    panel({ title: "Pick a vehicle", duo: true, text: innerHeight < 780 ? "" : "Your stuff has to fit. People, pets and the plant ride along.",
       items: Object.keys(MT.VEHICLES).map(function (k) {
         var v = MT.VEHICLES[k];
         var ok = (k !== "van" || vanFriend) && (k !== "pods" || r.money >= v.cost);
@@ -987,10 +1054,13 @@
 
   // ---------- Drive: legs on the diorama road ----------
   var driving = null;
-  // Who's in the car: your partner up front, or the friend whose van it is; otherwise the pet calls shotgun.
+  // Who's in the car: your partner up front (or the friend whose van it is), then your friends; alone, the pet calls shotgun.
+  function crewIn(r) {
+    var vf = r.vehicle === "van" ? RU.vanFriend(r) : null, all = (r.partner ? [r.partner] : []).concat(r.friends);
+    return all.sort(function (a, b) { return (b === r.partner) - (a === r.partner) || (b === vf) - (a === vf); });
+  }
   function riding(r) {
-    var vf = r.vehicle === "van" ? r.friends.filter(function (f) { return f.quirk === "van"; })[0] : null;
-    return { front: r.partner ? r.partner.look : vf ? vf.look : null, pet: r.pet ? r.pet.kind : null, plant: r.plants[0] ? r.plants[0].kind : null,
+    return { crew: crewIn(r).map(function (p) { return p.look; }), pet: r.pet ? r.pet.kind : null,
       kids: (r.kids || []).map(function (k) { return RU.kidLook(r, k); }) };
   }
   function drive() {
@@ -1022,17 +1092,19 @@
     function lineId(s) { for (var h = 7, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 46655; return h.toString(36); }
     // Somebody in the car always has something to say, every few seconds, and the group chat checks in.
     function chatter() {
-      var C = MT.CHAT, said = t.said || (t.said = []), heard = r.heard || (r.heard = []), pool = [], who = r.partner ? "partner" : "you";
+      var C = MT.CHAT, said = t.said || (t.said = []), heard = r.heard || (r.heard = []), pool = [], seats = crewIn(r).slice(0, r.vehicle === "truck" ? 2 : 4), mate = seats.length ? pick(seats) : null, who = mate ? mate.look : "you";
       function add(list, speaker, weight, extra) { (list || []).forEach(function (s) { if (said.indexOf(s) < 0) for (var k = 0; k < weight; k++) pool.push([s, speaker, extra]); }); }
       if (sc.sign && lg.stops.length && lg.stops[0] !== "couch") add(C.stop[lg.stops[0]], who, 8);
       add(C.biome[lg.biome], who, 2);
       var on = MT.radio && MT.radio.playing && MT.radio.playing();
       if (on) add(C.radio[on], who, 3);
       if (r.pet) add(C.pet[r.pet.kind], "pet", 1);
-      if (r.friends.length) add(C.phone, "phone", 1, pick(r.friends).name);
-      if (!r.partner) add(C.you, "you", 1);
-      if (t.pace === "push" && r.partner) add(C.push, "partner", 3);
-      if ((r.kids || []).length) add(C.kid, r.partner ? "partner" : "you", 3);
+      // Your friends are in the car, so the group chat is whoever got left behind.
+      var left = (r.gone || []).concat(["Kevin", "Dev"]).filter(function (n) { return !crewIn(r).some(function (p) { return p.name === n; }); });
+      if (left.length) add(C.phone, "phone", 1, pick(left));
+      add(C.you, "you", 1);
+      if (t.pace === "push" && mate) add(C.push, who, 3);
+      if ((r.kids || []).length) add(C.kid, who, 3);
       if (!pool.length) return;
       // Lines nobody has said yet in this life come before ones from an earlier drive.
       var fresh = pool.filter(function (x) { return heard.indexOf(lineId(x[0])) < 0; });
@@ -1040,15 +1112,15 @@
       var c = pool[Math.floor(rnd() * pool.length)], text = c[0];
       said.push(text); if (said.length > 60) said.shift();
       heard.push(lineId(text)); if (heard.length > 120) heard.shift();
-      var fr = c[2] || (r.friends[0] && r.friends[0].name) || "Someone";
+      var fr = c[2] || "Someone";
       text = text.replace(/\{p\}/g, r.partner ? r.partner.name : "").replace(/\{pet\}/g, r.pet ? r.pet.kind : "plant").replace(/\{f\}/g, fr).replace(/\{k\}/g, (r.kids || [])[0] ? pick(r.kids).name : "the baby");
-      sc.chat = { text: text, who: c[1], from: c[1] === "phone" ? fr : null, until: driving.clock + Math.max(6.5, 3.5 + text.length * 0.065) };
+      sc.chat = { text: text, who: c[1], name: c[1] === "pet" ? r.pet.name : c[1] === "you" ? (mate ? r.you.name : null) : mate && c[1] === mate.look ? mate.name : null, from: c[1] === "phone" ? fr : null, until: driving.clock + Math.max(6.5, 3.5 + text.length * 0.065) };
       if (c[1] === "phone") MT.sfx.tick();
     }
     if (!signs) paceUI();
     function paceUI() {
       var P = MT.PACE;
-      panel({ row: true, title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace. The radio works, mostly: tap the stereo (or Q and E).",
+      panel({ row: true, title: "Leg " + (t.leg + 1) + " of " + t.legs.length + " to " + MT.CITIES[t.to].name, text: MT.BIOMES[lg.biome].name + ". The car drives itself. You set the pace." + (crewIn(r).length ? " Riding along: " + andList(crewIn(r).map(function (p) { return p.name; })) + "." : ""),
         items: Object.keys(P).map(function (k) {
           var p = P[k];
           return { label: p.name + (t.pace === k ? " (now)" : ""), on: t.pace === k, chips: [[k === "push" ? "fast, hard on everyone" : k === "chill" ? "slow, nice" : "steady", k === "push" ? "bad" : k === "chill" ? "good" : ""]],
@@ -1196,7 +1268,7 @@
       if (kind === "park") t.parked = true; else t.couched = true;
       MT.mini.start(kind, mctx(), function (res) {
         var notes = apply(res.fx || {});
-        panel({ text: res.text + (notes.length ? " " + notes.join(" · ") : ""), actions: [{ label: "Continue", go: true, def: true, onClick: minis }].concat(res.skipped ? [] : [again()]) });
+        panel({ html: tally(res.text, notes, res.fx), actions: [{ label: "Continue", go: true, def: true, onClick: minis }].concat(res.skipped ? [] : [again()]) });
       });
     }
     function chapterEnd() {
@@ -1249,7 +1321,7 @@
     if (MT.stage.scene.radio && MT.radio && MT.radio.pointer("down", MT.stage.toScene(e.clientX, e.clientY))) return;
     if (arranging && MT.stage.scene.arrange) { arranging("down", MT.stage.toScene(e.clientX, e.clientY)); return; }
     var id = MT.stage.hit(e.clientX, e.clientY);
-    if (id == null) return;
+    if (id == null) { var z = run() && $("title").hidden && MT.stage.touchAt(e.clientX, e.clientY); if (z) touched(z); return; }
     var s = MT.stage.scene.type;
     if (s === "street" && clickDoor) clickDoor(id);
     if (s === "map" && clickCity) clickCity(id);

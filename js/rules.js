@@ -64,7 +64,7 @@
     if (fx.flag) r.flags[fx.flag] = true;
     if (fx.unflag) r.flags[fx.unflag] = false;
     // A friend moves away for good: they leave the party (and the rent split).
-    if (fx.leave && r.friends.length) { var gone = r.friends.splice(fx.leave === "f2" && r.friends.length > 1 ? 1 : 0, 1)[0]; notes.push(gone.name + " moved away"); (r.gone = r.gone || []).push(gone.name); }
+    if (fx.leave && r.friends.length) { var gone = r.friends.splice(fx.leave === "f2" && r.friends.length > 1 ? 1 : 0, 1)[0]; notes.push(gone.name + " moved away"); (r.gone = r.gone || []).push(gone.name); r.flags.spark = false; }
     if (fx.lean) { r.lean = r.lean || {}; r.lean[fx.lean] = (r.lean[fx.lean] || 0) + 1; }
     return { notes: notes, zeroed: R.checkSanity(r) };
   };
@@ -91,6 +91,7 @@
     if (Array.isArray(n)) return n.every(function (x) { return R.needOK(r, { need: x }); });   // all of them
     if (n === "partner") return !!r.partner;
     if (n === "nopartner") return !r.partner;
+    if (n === "nodate") return !R.dating(r);
     if (n === "friends") return r.friends.length > 0;
     if (n === "twofriends") return r.friends.length > 1;
     if (n === "kids") return (r.kids || []).length > 0;
@@ -189,13 +190,21 @@
     r.flags["souv_" + r.city] = true; r.stuff.push(sv[0]);
     return sv[0];
   };
-  R.meetPartner = function (r, look, name) { r.partner = { look: look, name: name }; r.pay = Math.round(r.pay * 1.3); };
+  R.meetPartner = function (r, look, name) { r.partner = { look: look, name: name, met: r.city }; r.pay = Math.round(r.pay * 1.3); delete r.date; };
+  // A friend becomes your partner: they're no longer just a friend, but they still own the van.
+  R.friendPartner = function (r) { var f = r.friends.shift(); if (!f) return; R.meetPartner(r, f.look, f.name); r.partner.was = "friend"; r.partner.quirk = f.quirk; };
+  R.vanFriend = function (r) { return r.friends.concat(r.partner ? [r.partner] : []).filter(function (f) { return f.quirk === "van"; })[0] || null; };
+  // Dating: how far along you are with this town's person (js/dates.js). 0: never met. 1: they said yes. 2: been on a date.
+  R.dating = function (r) { var d = r.date; return d && !r.partner && d.city === r.city && d.ch === r.chapter ? d.step : 0; };
+  R.dateStep = function (r, step) { r.date = { city: r.city, ch: r.chapter, step: Math.max(R.dating(r), step) }; };
+  // What seeing them would be next: meet, date or ask. Once your three years are up, one date is enough to ask.
+  R.datePart = function (r) { var s = R.dating(r); return s >= 2 || (s && r.season >= 3) ? "ask" : s ? "date" : "meet"; };
 
   // Who you live with. parents: your old room. partner: a place with them (from the move after you meet).
   // friends: roommates. own: just you. Friends who aren't roommates still live in town.
   R.home = function (r) {
     if (r.city === MT.START_CITY) return "parents";
-    if (r.partner && r.home === "partner") return "partner";
+    if (r.partner && (r.home === "partner" || (r.partner.was === "friend" && !r.friends.length))) return "partner";
     return r.friends.length ? "friends" : "own";
   };
   R.rentShare = function (r) { return /^(friends|partner)$/.test(R.home(r)) ? 0.7 : 1; };
@@ -348,7 +357,8 @@
     r.friends = r.friends.filter(ids(MT.FRIENDS));
     r.kids = r.kids.filter(ids(MT.KIDS));
     r.kids.forEach(function (kd) { if (!isFinite(parseFloat(kd.born))) kd.born = r.age; });
-    if (r.partner && !ids(MT.PARTNERS)(r.partner)) r.partner = null;
+    if (r.partner && !ids(MT.PARTNERS.concat(MT.FRIENDS))(r.partner)) r.partner = null;
+    if (r.date && (typeof r.date !== "object" || !isFinite(parseFloat(r.date.step)))) delete r.date;
     if (!r.pet || !has(MT.PETS, r.pet.kind)) r.pet = { kind: "cat", name: (r.pet && r.pet.name) || MT.PETS.cat.names[0], mood: 70 };
     if (!isFinite(parseFloat(r.pet.mood))) r.pet.mood = 70;
     r.diary = r.diary.filter(function (d) { return d && typeof d.t === "string" && isFinite(d.a); });

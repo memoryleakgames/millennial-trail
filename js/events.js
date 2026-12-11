@@ -4,7 +4,7 @@
  *  need: partner | nopartner | friends | pet:cat|dog|fish | truck | item:<id> | flag:<name> | noflag:<name>
  *  who:  you | f1 | f2 (your two friends) | pet | plant | partner | mom | boss | landlord | stranger
  *  fx:   money, sanity, burnout, car, plant (health), pet (mood), add: item, lose: item | "random",
- *        flag, partner: true, friendLeaves: true, mini: couch | bill | park | load, end: ending id
+ *        flag, partner: "friend" (f1 becomes your partner), date: true (a first date with this town's person, js/dates.js), friendLeaves: true, mini: couch | bill | park | load, end: ending id
  * Tokens: {you} {f1} {f2} {pet} {plant} {partner} {city}. Two lines a scene, at most. */
 (function () {
   "use strict";
@@ -295,9 +295,9 @@
       say: "The group chat has 214 unread messages. The top one says 'ok but who's bringing the cake.'",
       c: [["Read all 214", { sanity: -4, flag: "informed" }, "Nobody is bringing the cake. Somehow it's now your job."],
           ["Mute it for a week", { sanity: 5, burnout: -2 }, "You missed an engagement and two memes. Worth it."]] },
-    { id: "lf_meet", at: "life", age: [24, 30], peak: 26, need: "nopartner", who: "stranger",
-      say: "At a friend's game night, someone laughs at your joke about dial-up. Really laughs.",
-      c: [["Ask them to get tacos", { partner: true, sanity: 10 }, "You talked until the taco place closed. Then outside it."],
+    { id: "lf_meet", at: "life", age: [24, 30], peak: 26, need: ["nopartner", "nodate"], who: "date",
+      say: "At a friend's game night, {date} laughs at your joke about dial-up. Really laughs.",
+      c: [["Ask {date} to get tacos", { date: true, sanity: 8 }, "You talked until the taco place closed. Then outside it."],
           ["Play it cool", { sanity: -2 }, "So cool. Ice cold. You'll think about it for a year."]] },
     { id: "lf_gym", at: "life", who: "you",
       say: "Your gym membership has charged you for eleven months. You went once. For the smoothie.",
@@ -602,14 +602,23 @@
       say: "A twenty-year reunion. The group chat is already planning outfits.",
       c: [["Go", { money: -120, sanity: 5, lean: "people" }, "Everyone's bald or a realtor. One is both. You have the best night in years."],
           ["Watch the photos roll in", { sanity: 1, lean: "roots" }, "From your couch, in sweatpants. Honestly, also a great night."]] },
-    { id: "hg_meet", at: "hang", need: "nopartner", age: [25, 37], who: "stranger",
-      say: "Trivia night. The cute one on the other team knows every capital and none of the sports.",
-      c: [["Ask them to join your team", { partner: true, sanity: 5, lean: "people" }, "You lose by forty points. You get a phone number. Fair trade."],
+    { id: "hg_meet", at: "hang", need: ["nopartner", "nodate"], age: [25, 37], who: "date",
+      say: "Trivia night. {date}, on the other team, knows every capital and none of the sports.",
+      c: [["Ask {date} to join your team", { date: true, sanity: 5, lean: "people" }, "You lose by forty points. You get a phone number. Fair trade."],
           ["Beat them fair and square", { sanity: 3, lean: "career" }, "You win a $20 bar tab. You drink it alone, victorious and a little sad."]] },
-    { id: "lf_meet2", at: "life", need: "nopartner", age: [31, 38], who: "stranger",
-      say: "A friend sets you up. You both hate the restaurant. It's a great sign.",
-      c: [["Leave and get tacos together", { partner: true, sanity: 6, lean: "people" }, "Three tacos in, you're already planning a trip."],
+    { id: "lf_meet2", at: "life", need: ["nopartner", "nodate"], age: [31, 38], who: "date",
+      say: "A friend sets you up with {date}. You both hate the restaurant. It's a great sign.",
+      c: [["Leave and get tacos together", { date: true, sanity: 6, lean: "people" }, "Three tacos in, you're already planning a trip."],
           ["Stay happily single", { sanity: 4, lean: "roots" }, "You go home, put on a show and eat cereal. Nobody steals your blanket."]] },
+    // A friend who turns into more than a friend.
+    { id: "fr_spark", at: "hang", need: ["nopartner", "nodate", "friends"], age: [25, 37], who: "f1",
+      say: "{f1} saves you the last mozzarella stick, like always. Did it just get warmer in here?",
+      c: [["Hold eye contact", { flag: "spark", sanity: 4, lean: "people" }, "Four whole seconds. {f1} knocks over the ranch. Nobody says anything. Everybody knows."],
+          ["Blame the heater", { sanity: 2 }, "You both agree it's the heater. It's July."]] },
+    { id: "fr_spark2", at: "life", first: true, need: ["nopartner", "nodate", "friends", "flag:spark"], who: "f1",
+      say: "{f1}, at your door, holding two tacos. 'So is this a thing? Or is it the heater again?'",
+      c: [["It's a thing", { partner: "friend", unflag: "spark", sanity: 10, lean: "people" }, "The group chat finds out in nine minutes. They had a betting pool. It started in 2009."],
+          ["It was the heater", { unflag: "spark", sanity: -1 }, "{f1} laughs, and leaves you both tacos. You're still best friends. They were good tacos."]] },
     // Home, money and parents.
     { id: "h_buy", at: "home", age: [31, 40], peak: 34, who: "you",
       say: "Should you buy a place? A real one, with a gutter you'd have to clean.",

@@ -163,6 +163,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
         elif kind == "car": w = 900; h = round(im.height * w / im.width)
         elif n == "wheel": w = h = 160
         elif n == "sprite-dartboard": w = h = 700
+        elif n == "sprite-tripstrip": w = 1500; h = round(im.height * w / im.width)
         else:
             s = (640 if kind == "home" else 420) / max(im.width, im.height); w, h = round(im.width * s), round(im.height * s)
         im = im.resize((w, h), Image.LANCZOS); extra = {}

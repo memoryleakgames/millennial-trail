@@ -397,6 +397,7 @@
   var STORM = {
     WIN: [[359, 353], [951, 353], [1540, 353], [359, 645], [951, 645], [1540, 645]], WW: 190, WH: 185,
     start: function () {
+      MT.stage.preload(["mini-stormbroke", "sprite-patiochair", "sprite-glass"]);
       var r = ctx().run, plant = r.plants && r.plants[0] ? r.plants[0].name : "the plant";
       var stuff = shuffle([["Grandma's quilt", 3], ["the good TV", 3], [plant, 3], ["your record crate", 2], ["a closet of cords", 1], ["the guest room nobody uses", 0], ["a treadmill you hang clothes on", 0]]).slice(0, 6);
       K.begin({ kind: "storm", wins: stuff.map(function (s) { return { what: s[0], v: s[1], board: false, broke: false }; }), from: rnd() < 0.5 ? "west" : "east", boards: 4, phase: "plan", sel: 0, keys: false });
@@ -417,21 +418,36 @@
     col: function (i) { return i % 3; },
     storm: function () {
       var c = cur(); if (c.phase !== "plan") return;
-      c.phase = "storm"; c.clock = 0; this.panel();
+      c.phase = "storm"; c.clock = 0; c.bits = []; this.panel();
       var self = this;
       c.wins.forEach(function (w, i) {
         var side = c.from === "west" ? self.col(i) : 2 - self.col(i), chance = [0.9, 0.55, 0.25][side];
         w.broke = !w.board && rnd() < chance;
+        w.at = 0.7 + side * 0.55 + (i > 2 ? 0.22 : 0);   // the near side goes first
       });
     },
+    // A window goes: shards fly out, mostly the way the wind is blowing.
+    smash: function (i) {
+      var c = cur(), p = this.WIN[i], wind = c.from === "west" ? 1 : -1;
+      for (var k = 0; k < (MT.reducedMotion() ? 0 : 26); k++) {
+        var r1 = rnd(), r2 = rnd();
+        c.bits.push({ t: 0, x: p[0] + (r1 - 0.5) * 120, y: p[1] + (r2 - 0.5) * 130, vx: (r1 - 0.5) * 620 + wind * (120 + rnd() * 420), vy: (r2 - 0.8) * 620, a: rnd() * 6, va: (rnd() - 0.5) * 16, s: 16 + rnd() * rnd() * 62, n: k % 6 });
+      }
+    },
     update: function (input, dt) {
-      var c = cur();
+      var c = cur(), self = this;
       if (c.phase === "plan") {
         if (input.pressed("left")) { c.sel = (c.sel + 5) % 6; c.keys = true; } if (input.pressed("right")) { c.sel = (c.sel + 1) % 6; c.keys = true; }
         if (input.pressed("up") || input.pressed("down")) { c.sel = (c.sel + 3) % 6; c.keys = true; }
         if (input.pressed("confirm")) { c.keys ? this.toggle(c.sel) : (c.keys = true); }
       } else if (c.phase === "storm") {
-        c.clock += dt; if (c.clock > 2.6 && !c.over) { c.over = true; this.finish(); }
+        c.clock += dt;
+        c.wins.forEach(function (w, i) {
+          if (w.gone || c.clock < w.at) return;
+          w.gone = true; if (w.broke) { self.smash(i); sfx("glass"); } else if (w.board) sfx("thump");
+        });
+        c.bits.forEach(function (b) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 1500 * dt; b.a += b.va * dt; });
+        if (c.clock > 3.4 && !c.over) { c.over = true; this.finish(); }
       }
     },
     finish: function () {
@@ -448,13 +464,30 @@
       cover(cx, "mini-storm", W, Hh);
       c.wins.forEach(function (w, i) {
         var p = self.WIN[i], x = p[0], y = p[1];
-        if (c.phase === "storm" && w.broke && c.clock > 1 + self.col(i) * 0.3) {
-          cx.strokeStyle = "#000"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(x - 90, y - 90); cx.lineTo(x + 10, y); cx.lineTo(x - 30, y + 100); cx.moveTo(x + 10, y); cx.lineTo(x + 110, y - 40); cx.stroke();
+        if (c.phase === "storm" && w.broke && w.gone) {   // the same window from a picture of the house after the storm
+          var im = MT.stage.img("mini-stormbroke");
+          if (im) { var q = (im.naturalWidth || im.width) / W, hw = self.WW / 2 + 1, hh = self.WH / 2 + 16; cx.drawImage(im, (x - hw) * q, (y - hh + 8) * q, hw * 2 * q, hh * 2 * q, x - hw, y - hh + 8, hw * 2, hh * 2); }
+          else { cx.fillStyle = "#14181C"; cx.fillRect(x - 62, y - 62, 124, 130); }
+          var hot = 1 - (c.clock - w.at) / 0.16; if (hot > 0) { cx.fillStyle = "rgba(235,248,255," + hot * 0.85 + ")"; cx.fillRect(x - 66, y - 66, 132, 138); }
         }
-        if (w.board) sprite(cx, "sprite-plywood", x, y, 290, 212, (i % 2 ? 0.05 : -0.04));
+        var rattle = w.board && c.phase === "storm" && !c.over && !MT.reducedMotion() ? Math.sin(now() * 46 + i * 2) * (c.clock > w.at && c.clock < w.at + 0.4 ? 7 : 2) : 0;
+        if (w.board) sprite(cx, "sprite-plywood", x + rattle, y, 290, 212, (i % 2 ? 0.05 : -0.04) + rattle * 0.002);
         H.tag(w.what, x, y + self.WH / 2 + 4, 26, w.v >= 3 ? "#FFC845" : w.v ? "#FAF7F0" : "#D9D2C2");
         if (c.keys && c.phase === "plan" && i === c.sel) { cx.strokeStyle = "#FFC845"; cx.lineWidth = 10; cx.strokeRect(x - self.WW / 2 - 14, y - self.WH / 2 - 14, self.WW + 28, self.WH + 28); }
       });
+      if (c.bits) {
+        var gl = MT.stage.img("sprite-glass");
+        c.bits.forEach(function (b) {
+          if (b.y > Hh + 60) return;
+          cx.save(); cx.translate(b.x, b.y); cx.rotate(b.a); cx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(b.a * 1.7)));   // tumbling
+          if (gl) { var gw = gl.naturalWidth / 3, gh = gl.naturalHeight / 2; cx.drawImage(gl, (b.n % 3) * gw, Math.floor(b.n / 3) * gh, gw, gh, -b.s / 2, -b.s / 2 * gh / gw, b.s, b.s * gh / gw); }
+          cx.restore();
+        });
+      }
+      if (c.phase === "storm" && !MT.reducedMotion()) {   // somebody's patio chair
+        var ck = c.clock / 2.2, west = c.from === "west";
+        if (ck < 1.1) sprite(cx, "sprite-patiochair", (west ? ck : 1 - ck) * (W + 500) - 250, 620 - Math.sin(ck * Math.PI) * 330 + Math.sin(ck * 13) * 40, 210, 210, (west ? 1 : -1) * ck * 11);
+      }
       if (c.phase === "storm") { cx.strokeStyle = "rgba(200,220,255,.55)"; cx.lineWidth = 3; for (var k = 0; k < 70; k++) { var rx = (k * 173 + now() * 900 * (c.from === "west" ? 1 : -1)) % 2100, ry = (k * 97 + now() * 1400) % 1100; rx = c.from === "west" ? rx - 100 : 2000 - rx; cx.beginPath(); cx.moveTo(rx, ry); cx.lineTo(rx + (c.from === "west" ? 30 : -30), ry + 60); cx.stroke(); } }
       cx.restore();
       H.score((c.from === "west" ? "← Storm from the west" : "Storm from the east →") + "   Boards left: " + this.left(), 960, 60, 34, "#FFC845");

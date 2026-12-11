@@ -336,10 +336,7 @@
     { id: "f3", quirk: "broke", line: "Always broke. Always buying rounds.", names: ["Benji", "Tash", "Ollie"] },
     { id: "f4", quirk: "plans", line: "Has a spreadsheet for this trip.", names: ["Priya", "Max", "Bea"] }
   ];
-  MT.PARTNERS = [
-    { id: "p1", names: ["Alex", "Jordan", "Robin"] },
-    { id: "p2", names: ["Sky", "Casey", "Noor"] }
-  ];
+  // Partners and dates are in js/dates.js.
   // Kids (optional): two looks, named when they arrive. They grow from baby to toddler to kid between chapters.
   MT.KIDS = [
     { id: "k1", names: ["Milo", "Ezra", "June"] },
@@ -362,7 +359,6 @@
     dw_crystal: ["mystic", "The crystal shop"], dw_retreat: ["mystic", "The crystal shop"], dw_stars: ["mystic", "Everyone"],
     cf_lanyards: ["clerk", "The lanyard clerk"], sa_party: ["clerk", "The party store clerk"], ls_plunge: ["plunger", "The club president"],
     pp_gondola: ["trucker", "The gondola operator"], dz_umbrella: ["landlord", "The curator"], sb_robots: ["founder", "A bystander"], nj_ghost: ["buyer1", "A local"],
-    lf_meet: [null, "Someone new"], lf_meet2: [null, "Your date"], hg_meet: [null, "The other team"],
     st_avocado2: ["buyer3", "The tour guide"], st_diner: ["waitress", "The waitress"], st_diner2: ["waitress", "The waitress"],
     st_truckstop: ["trucker", "A trucker"], st_truckstop2: ["trucker", "A trucker"], st_couch: ["dev", "Dev"],
     st_yardsale: ["buyer2", "The seller"], st_yardsale2: ["buyer2", "The seller"], st_lookout2: ["gary", "A dad with a camera"],

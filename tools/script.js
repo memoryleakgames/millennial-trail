@@ -5,7 +5,7 @@
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var root = path.join(__dirname, "..");
 var ctx = { console: console, Math: Math }; ctx.window = ctx; vm.createContext(ctx);
-["js/data.js", "js/events.js", "js/rules.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
+["js/data.js", "js/events.js", "js/dates.js", "js/rules.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
 var MT = ctx.MT;
 var out = process.argv[2] || path.join(root, ".playtest", "script.html");
 

@@ -8,7 +8,7 @@ var fs = require("fs"), path = require("path"), vm = require("vm");
 var root = path.join(__dirname, "..");
 var ctx = { window: {}, console: console, Math: Math };
 ctx.window = ctx; vm.createContext(ctx);
-["js/data.js", "js/events.js", "js/rules.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
+["js/data.js", "js/events.js", "js/dates.js", "js/rules.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
 var MT = ctx.MT, RU = MT.rules;
 // --set NAME=value overrides a rules number for a what-if run, e.g. --set LEAN_MIN=3
 process.argv.forEach(function (a, i, all) { if (a === "--set") { var kv = all[i + 1].split("="); RU[kv[0]] = +kv[1]; } });
@@ -51,7 +51,10 @@ function Life(policy, seed) {
     log.events.push(ev.id); RU.offer(r, ev);
     var ch = choose(ev); log.choices.push(ev.id + "#" + ch.i);
     var fx = ch.fx;
-    if (fx.partner) { var P = pick(MT.PARTNERS); RU.meetPartner(r, P.id, P.names[0]); }
+    if (fx.partner === "friend") RU.friendPartner(r);
+    else if (fx.partner) { var P = MT.dateIn(r.city); RU.meetPartner(r, P.id, P.name); }
+    if (fx.date) RU.dateStep(r, 1);
+    if (fx.step) RU.dateStep(r, RU.dating(r) + 1);
     if (fx.mini) eff(MINI[fx.mini] || {});
     eff(fx);
   }
@@ -65,6 +68,8 @@ function Life(policy, seed) {
   function season() {
     var cg = MT.CITY_GAMES[r.city];
     if (cg && rnd() < 0.5) { log.booths++; eff(MINI[cg.game] || {}); }
+    // Half of everyone says hello to the person in this town; once they're dating they keep going.
+    if (!r.partner && (RU.dating(r) || rnd() < 0.3)) { var dv = MT.dateEvent(r.city, RU.datePart(r)); play(dv); if (over) return; }
     var ats = ["home", "work", "hang", "odd"], open = [0, 1, 2, 3].filter(function (i) { return r.done.indexOf(i) < 0; });
     var i = pick(open); r.done.push(i);
     play(RU.findEvent(r, ats[i], rnd) || RU.findEvent(r, "life", rnd) || QUIET);
@@ -88,7 +93,7 @@ function Life(policy, seed) {
     RU.takeRoute(r, t.legs);
     // Vehicle: the van if a friend has one, a truck if you can afford it and own a lot, else the hatchback.
     var slotsOwned = r.stuff.reduce(function (s, id) { return s + MT.STUFF[id].slots; }, 0);
-    var veh = r.friends.some(function (f) { return f.quirk === "van"; }) ? "van" : slotsOwned > 14 && r.money > 1200 ? "truck" : "hatch";
+    var veh = RU.vanFriend(r) ? "van" : slotsOwned > 14 && r.money > 1200 ? "truck" : "hatch";
     var room = RU.slotsFor(r, veh), take = [];
     r.stuff.slice().sort(function (a, b) { return MT.STUFF[b].joy - MT.STUFF[a].joy; }).forEach(function (id) { if (MT.STUFF[id].slots <= room) { take.push(id); room -= MT.STUFF[id].slots; } });
     var left = r.stuff.filter(function (id) { return take.indexOf(id) < 0; });

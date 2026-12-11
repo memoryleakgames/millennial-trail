@@ -43,6 +43,11 @@
     tape: function () { scuff(1800, 0.45, 0.13, 0, "bandpass", 3600); },                                               // packing tape
     door: function () { scuff(420, 0.05, 0.1); tone(190, 0.08, "sine", 0.1, 0.01, 120); tone(240, 0.07, "sine", 0.07, 0.12, 170); },
     cash: function () { tone(1568, 0.12, "sine", 0.05); tone(2093, 0.5, "sine", 0.05, 0.09); scuff(4200, 0.06, 0.06, 0.02); },
+    glass: function () { scuff(5200, 0.1, 0.22, 0, "highpass"); scuff(3800, 0.5, 0.09, 0.03, "highpass"); [2637, 3136, 3951, 2349, 4435, 3520].forEach(function (f, i) { tone(f * (0.97 + Math.random() * 0.06), 0.22, "sine", 0.04, 0.02 + i * 0.055); }); },
+    bark: function () { [0, 0.2].forEach(function (w) { tone(420, 0.1, "sawtooth", 0.05, w, 210); scuff(900, 0.07, 0.09, w); }); },
+    meow: function () { tone(620, 0.16, "triangle", 0.08, 0, 880); tone(880, 0.3, "triangle", 0.08, 0.15, 520); },
+    blub: function () { [300, 420, 360].forEach(function (f, i) { tone(f, 0.09, "sine", 0.12, i * 0.13, f * 1.8); }); },
+    strum: function () { [196, 247, 294, 392, 494].forEach(function (f, i) { tone(f, 0.9, "triangle", 0.06, i * 0.035); }); },
     star: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, 0.5, "sine", 0.05, i * 0.07); }); }
   };
   ["pointerdown", "keydown"].forEach(function (e) { addEventListener(e, function () { ctx(); }, true); });

@@ -5,7 +5,7 @@
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var root = path.join(__dirname, "..");
 var ctx = { console: console, Math: Math }; ctx.window = ctx; vm.createContext(ctx);
-["js/data.js", "js/events.js", "js/rules.js", "js/artlist.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
+["js/data.js", "js/events.js", "js/dates.js", "js/rules.js", "js/artlist.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
 var MT = ctx.MT, src = {};
 ["game.js", "rules.js", "mini.js", "stage.js", "booths.js"].forEach(function (f) { src[f] = fs.readFileSync(path.join(root, "js", f), "utf8"); });
 
@@ -14,10 +14,10 @@ function err(where, msg) { errors.push(where + ": " + msg); }
 function warn(where, msg) { warns.push(where + ": " + msg); }
 
 // ---------- What's allowed ----------
-var TOKENS = ["you", "f1", "f2", "pet", "plant", "partner", "city", "vanfriend", "kid", "kid2", "gone"];
-var FX = ["money", "sanity", "burnout", "car", "plant", "pet", "add", "lose", "flag", "unflag", "leave", "lean", "mini", "partner"];
-var NEEDS = ["partner", "nopartner", "friends", "twofriends", "truck", "kids", "nokids", "baby", "bigkid", "room", "cat"];
-var WHO = ["you", "f1", "f2", "pet", "plant", "partner", "mom", "boss", "landlord", "stranger"];
+var TOKENS = ["you", "f1", "f2", "pet", "plant", "partner", "city", "vanfriend", "kid", "kid2", "gone", "date"];
+var FX = ["money", "sanity", "burnout", "car", "plant", "pet", "add", "lose", "flag", "unflag", "leave", "lean", "mini", "partner", "date"];
+var NEEDS = ["partner", "nopartner", "nodate", "friends", "twofriends", "truck", "kids", "nokids", "baby", "bigkid", "room", "cat"];
+var WHO = ["you", "f1", "f2", "pet", "plant", "partner", "mom", "boss", "landlord", "stranger", "date"];
 var PLACES = ["home", "work", "hang", "odd", "life", "road", "kids", "move", "never"];
 var MINIS = (src["mini.js"].match(/var GAMES = \{([^}]*)\}/) || [, ""])[1].split(",").map(function (s) { return s.split(":")[0].trim(); }).filter(Boolean)
   .concat((src["booths.js"].match(/K\.add\("(\w+)"/g) || []).map(function (m) { return m.slice(7, -1); }));
@@ -55,6 +55,20 @@ function text(where, s, extra) {
 }
 
 // ---------- Events ----------
+// The people to date, and what your things say when tapped (js/dates.js).
+Object.keys(MT.CITIES).forEach(function (c) {
+  var d = MT.DATES[c], w = "date " + c; if (!d) return err(w, "nobody to date in this town");
+  if (!MT.dateIn(c) || ["work", "hang", "odd"].indexOf(d.at) < 0) err(w, "bad person or place");
+  ["meet", "date", "ask"].forEach(function (p) {
+    var e = MT.dateEvent(c, p); if (!e) return err(w, "no " + p);
+    text(w, e.say); if (e.say.length > 160) warn(w + " " + p, "long text (" + e.say.length + ")");
+    e.c.forEach(function (x) { text(w, x[0]); text(w, x[2]); if (x[0].length > 44) warn(w, "long label"); });
+    if (!e.c.some(function (x) { return p === "ask" ? x[1].partner : x[1].step; })) err(w, "no way on from " + p);
+  });
+});
+Object.keys(MT.TOUCH).forEach(function (k) { if (k !== "_" && !MT.STUFF[k]) err("touch " + k, "not a thing you own"); MT.TOUCH[k].slice(2).forEach(function (s) { text("touch " + k, s); }); });
+[MT.TOUCH_PET, MT.TOUCH_FOLKS].forEach(function (T) { Object.keys(T).forEach(function (k) { T[k].forEach(function (s) { text("touch " + k, s, ["name"]); }); }); });
+
 var leanCount = {}, placeCount = {};
 MT.EVENTS.forEach(function (e, n) {
   var w = "event " + (e.id || "#" + n);

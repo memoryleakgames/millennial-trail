@@ -14,7 +14,16 @@
 
   // Ending a mini-game puts back the scene it interrupted (the road, the room), never the title art.
   var before = null;
-  function end(res) { var f = finish; cur = null; leave(); if (before) MT.stage.set(before); if (f) f(res); }
+  // A finished game stays on screen, frozen, behind the card with its result; the next card puts the scene back.
+  var frozen = null;
+  function end(res) {
+    var f = finish, over = cur; cur = null;
+    if (res.skipped || res.take || res.change || !over) { leave(); if (before) MT.stage.set(before); }
+    else { frozen = { state: over, scene: MT.stage.scene, before: before, cards: 0 }; document.body.classList.remove("folded", "keep", "pad"); }
+    if (f) f(res);
+  }
+  function thaw(stay) { var z = frozen; frozen = null; if (!z) return; leave(); if (!stay && z.before && MT.stage.scene === z.scene) MT.stage.set(z.before); }
+  function shown() { return cur || (frozen && frozen.state); }
   // On wide screens the panel is a bar along the bottom: the whole story at first, then just the buttons once
   // you start playing ("?" brings the words back). Games where the words are the game (KEEP) stay open.
   var KEEP = { trivia: 1, yard: 1, bingo: 1 }, openH = 0, barH = 0, barT = 0, pressed = false;
@@ -1054,7 +1063,7 @@
       // Remember the life as it was, so "Try again" can undo whatever this attempt cost or earned.
       last = { kind: kind, c: c, done: done, run: JSON.stringify(c.run) };
       ctx = c; finish = done; t = 0;
-      before = MT.stage.scene;
+      before = frozen ? frozen.before : MT.stage.scene; frozen = null;
       openH = barH = 0; pressed = false; leave();
       document.body.classList.add("side", "mini");   // upright: the panel goes under the game; wide: a bar over it
       if (KEEP[kind]) document.body.classList.add("keep");
@@ -1064,14 +1073,16 @@
       if (kind === "bill" && !c.run.friends.length) { end({ fx: {}, skipped: true, text: "You ate alone and paid for yourself. Simple. Bleak. Simple." }); return; }
       GAMES[kind].start();
     },
-    stop: function () { cur = null; leave(); },
+    stop: function () { cur = frozen = null; leave(); },
+    // Every card the game puts up comes through here (game.js panel): the first one after a game is its result.
+    card: function () { if (!frozen) return false; if (frozen.cards++) { thaw(); return false; } return true; },
     fold: fold,
-    safe: function () { return SAFE[cur.kind] || [120, 100, 1800, 985]; },
+    safe: function () { return SAFE[(shown() || {}).kind] || [120, 100, 1800, 985]; },
     // How much of the bottom of the screen the bar takes while you play.
     barSpace: function () {
       var p = document.getElementById("panel");
       if (p.hidden) return 0;
-      if (KEEP[cur.kind]) { openH = Math.max(openH, Math.min(innerHeight * 0.5, p.offsetHeight + 14)); return openH; }
+      if (frozen || KEEP[(cur || {}).kind]) { openH = Math.max(openH, Math.min(innerHeight * 0.5, p.offsetHeight + 14)); return openH; }
       // Make room for the whole bar while it's open, then ease back when it folds (never under a moving finger).
       var want = document.body.classList.contains("folded") ? (innerHeight <= 520 ? 58 : 74) : Math.min(innerHeight * 0.4, p.offsetHeight + 10), now = performance.now(), el = Math.min(60, now - barT); barT = now;
       if (!barH || MT.reducedMotion()) barH = want; else if (!pressed) barH += (want - barH) * Math.min(1, el / 180);
@@ -1085,13 +1096,17 @@
       MT.mini.start(last.kind, last.c, last.done);
     },
     active: function () { return !!cur; },
+    showing: function () { return !!shown(); },   // also the frozen end of one, behind its result card
     update: function (dt, input) {
       t += dt;
       var m = cur && input.move ? input.move() : null;
       if (m && Math.abs(m.x) + Math.abs(m.y) > 0.3) fold(true);
       if (cur) GAMES[cur.kind].update(input, dt); },
     pointer: function (type, e) { if (type === "down") pressed = true; else if (type === "up") pressed = false; if (cur && type === "down") fold(true); if (!cur || !GAMES[cur.kind].pointer) return; GAMES[cur.kind].pointer(type, MT.stage.toScene(e.clientX, e.clientY)); },
-    draw: function (cx, W, Hh, tt) { if (cur) GAMES[cur.kind].draw(cx, W, Hh, tt); },
+    draw: function (cx, W, Hh, tt) {
+      if (cur) GAMES[cur.kind].draw(cx, W, Hh, tt);
+      else if (frozen) { cur = frozen.state; try { GAMES[cur.kind].draw(cx, W, Hh, tt); } finally { cur = null; } }
+    },
     _test: { games: function () { return GAMES; }, cur: function () { return cur; } },
     // For js/booths.js: the city booth games live in their own file and plug in here.
     kit: { add: function (kind, g) { GAMES[kind] = g; }, begin: function (state) { cur = state; return cur; }, cur: function () { return cur; },

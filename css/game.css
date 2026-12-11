@@ -234,6 +234,7 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
 .tm i.hot u { background: var(--coral); }
 .tm s { position: absolute; top: 0; bottom: 0; } .tm s.bad { background: repeating-linear-gradient(45deg, #a3160a 0 3px, #FFD3CC 3px 6px); } .tm s.good { background: #80FF84; }
 .tm span { font-weight: 800; } .tm span.bad { color: #a3160a; } .tm span.good { color: var(--slime-dark); }
+#ptext .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: .45em; }
 .tally .chips { display: flex; flex-wrap: wrap; gap: 5px; }
 
 /* A row of short choices (the drive's pace): side by side, so the road stays in view on phones. */

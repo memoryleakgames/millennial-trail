@@ -133,7 +133,7 @@
     return { l: Math.max(0, (view.ax - view.x) / view.s), t: Math.max(0, (view.ay - view.y) / view.s), r: Math.min(W, (view.ax + view.aw - view.x) / view.s), b: Math.min(H, (view.ay + view.ah - view.y) / view.s) };
   }
   function computeView() {
-    if (scene.type === "mini" && sideLayout() && MT.mini.active()) { document.body.classList.remove("inworld"); miniView(); return; }
+    if (scene.type === "mini" && sideLayout() && MT.mini.showing()) { document.body.classList.remove("inworld"); miniView(); return; }
     var inworld = coverLayout() && scene.type === "street";
     if (document.body.classList.contains("inworld") !== inworld) document.body.classList.toggle("inworld", inworld);
     if (coverLayout()) {
@@ -171,7 +171,7 @@
     if (portrait && !under && hud && !hud.hidden) top = hud.getBoundingClientRect().bottom + 4;
     if (scene.full) { top = 0; left = 0; right = vw; bottom = vh; }
     var aw = Math.max(50, right - left), ah = Math.max(50, bottom - top);
-    if (scene.type === "mini" && MT.mini.active()) {
+    if (scene.type === "mini" && MT.mini.showing()) {
       // Puzzles on an upright phone: zoom in until the part you need fills the width, with the words below.
       var mr = MT.mini.safe(), mh = Math.max(50, vh * 0.58 - top), ms = Math.max(aw / W, Math.min(aw / (mr[2] - mr[0]), mh / (mr[3] - mr[1])));
       mh = Math.min(mh, H * ms);
@@ -279,7 +279,9 @@
   function frameOf(look, ph, mood) {
     var A = MT.ART || {}, base = "pup-" + look, ag = cast.chapter >= 6 ? "-38" : cast.chapter === 5 ? "-34" : cast.chapter >= 3 ? "-30" : cast.chapter === 2 ? "-26" : "";
     if (/^k\d/.test(look)) ag = "";   // kids have their own looks for each age
-    if (ag && A[base + ag]) base += ag;
+    // Some people have fewer looks: use the nearest one they have.
+    var tryAges = { "-38": ["-38", "-34", "-30"], "-34": ["-34", "-30", "-38"], "-30": ["-30", "-26"], "-26": ["-26"] }[ag] || [];
+    for (var q = 0; q < tryAges.length; q++) if (A[base + tryAges[q]]) { base += tryAges[q]; break; }
     var m = !reduced() && ((t + ph * 1.37) % 4.3) < 0.14 ? "blink" : mood;
     return m && A[base + "-" + m] ? base + "-" + m : base;
   }
@@ -497,6 +499,13 @@
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
     // The town's bonus game, on the building it's in, until it's been played this season.
     if (scene.bonus) { var hb = hots[scene.bonusAt]; tag("+ " + scene.bonus, hb.x + hb.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + 58, 26, "#CFF1D5"); }
+    // The person you could be dating, standing outside wherever they always are.
+    if (scene.date) {
+      var dr = hots[scene.date.at], dx2 = dr.x + dr.w * 0.72, df = (LANES[scene.city] || LANES._)[0] + 6;
+      puppet(scene.date.look, dx2, df, 226, -1, 3);
+      var dty = Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + (scene.bonus && scene.bonusAt === scene.date.at ? 112 : 58);
+      tag("♥ " + scene.date.name, dr.x + dr.w / 2, dty, 26, "#FFD3DC");
+    }
     // No snowfall in the two warm cities: their winter art is frost and string lights.
     if (scene.season === "spring" || scene.season === "fall" || (scene.season === "winter" && !/^(drywells|sunsprawl|saltair|drizzleton|startupbay)$/.test(scene.city))) drift(scene.season);
   };
@@ -512,20 +521,24 @@
     });
     var L = layout(key, scene);
     if (scene.items && scene.items.length) roomItems(scene.items, key);
-    if (scene.plant) potted(plantKey(scene.plant), L.plant[0], L.plant[1], L.plant[2]);
-    if (scene.pet === "fish") potted("potted-fish", L.pet[0], L.pet[1], L.pet[2]);
+    var tz = [];   // what can be tapped, back to front (js/game.js touched)
+    if (scene.plant) { poke("plant", L.plant[0], L.plant[1], function () { var pw = potted(plantKey(scene.plant), L.plant[0], L.plant[1], L.plant[2]); tz.push({ kind: "plant", x: L.plant[0], y: L.plant[1], w: pw || 120, h: L.plant[2] * 125 }); }); }
+    if (scene.pet === "fish") poke("pet", L.pet[0], L.pet[1], function () { var fw = potted("potted-fish", L.pet[0], L.pet[1], L.pet[2]); tz.push({ kind: "pet", x: L.pet[0], y: L.pet[1], w: fw || 120, h: L.pet[2] * 125 }); });
     if (scene.pick) hots = [];
     (scene.actors || []).forEach(function (a, n) {
       var p = L.actors[n], hh = p[2] * 170, x = p[0];
       var fc = a.face || (x < L.mid * W ? 1 : -1), dx = perform(n, fc);
       if (talk && talk.says && talk.look === a.look && !reduced() && talkT < 2.2) lift += Math.abs(Math.sin(talkT * 9)) * 9 * (1 - talkT / 2.2);   // a little bounce as they start talking
+      lift += hop("who:" + a.look);
       puppet(a.look, x + dx, p[1], hh, fc, n, scene.pick && scene.sel !== n, a.mood); lift = tilt = 0;
+      tz.push({ kind: "who", id: a.look, x: x, y: p[1], w: hh * 0.4 * kidScale(a.look), h: hh * kidScale(a.look) });
       if (scene.pick) {
         hots.push({ x: x - hh * 0.3, y: p[1] - hh - 20, w: hh * 0.6, h: hh + 40, id: n });
         if (scene.sel === n) tag(a.name || "", x, p[1] - hh - 50, 34, "#FFC845");
       }
     });
-    if (scene.pet && scene.pet !== "fish") petBed(scene.pet, L.pet[0], L.pet[1], L.pet[2]);
+    if (scene.pet && scene.pet !== "fish") poke("pet", L.pet[0], L.pet[1], function () { var bw3 = petBed(scene.pet, L.pet[0], L.pet[1], L.pet[2]); tz.push({ kind: "pet", x: L.pet[0], y: L.pet[1], w: bw3 || 150, h: L.pet[2] * 70 }); });
+    scene.touch = tz; sparks();
     if (talk && !scene.arrange) {
       var me = -1; (scene.actors || []).forEach(function (a, n) { if (talk.look && a.look === talk.look) me = n; });
       if (me >= 0) marker(L.actors[me][0], L.actors[me][1] - L.actors[me][2] * 170 * kidScale(scene.actors[me].look) - 14);
@@ -534,6 +547,43 @@
     }
     if (scene.sel != null && hots.length && !scene.pick) selBox(hots[scene.sel]);
   };
+
+  // ---------- Tapping things at home ----------
+  // poked: what was tapped and when. It wiggles or hops, throws off a few hearts, notes or drops, and may say something.
+  var poked = {}, bits = [], said = null, lit = {};
+  function pokeAge(id) { var p = poked[id]; return p == null ? 9 : t - p; }
+  function hop(id) { var k = pokeAge(id); return k < 0.6 && !reduced() ? Math.abs(Math.sin(k * 10.5)) * 26 * (1 - k / 0.6) : 0; }
+  function poke(id, x, y, fn) {
+    var k = pokeAge(id); if (k > 0.6 || reduced()) return fn();
+    cx.save(); cx.translate(x, y - hop(id)); cx.rotate(Math.sin(k * 26) * 0.06 * (1 - k / 0.6)); cx.translate(-x, -y); fn(); cx.restore();
+  }
+  function sparks() {
+    for (var i = bits.length - 1; i >= 0; i--) {
+      var b = bits[i], k = (t - b.t) / 1.5; if (k > 1 || k < -1) { bits.splice(i, 1); continue; } if (k < 0) continue;
+      var x = b.x + b.dx * k + (reduced() ? 0 : Math.sin(k * 7 + b.dx) * 10), y = b.y - (b.kind === "drop" ? -60 * k * k : 170 * k), s = b.s;
+      cx.save(); cx.globalAlpha = Math.min(1, (1 - k) * 2); cx.translate(x, y); cx.lineWidth = 3; cx.strokeStyle = "#000"; cx.lineJoin = "round";
+      if (b.kind === "heart") { cx.fillStyle = "#FF6B7D"; cx.beginPath(); cx.moveTo(0, s * 0.5); cx.bezierCurveTo(-s, -s * 0.2, -s * 0.5, -s, 0, -s * 0.4); cx.bezierCurveTo(s * 0.5, -s, s, -s * 0.2, 0, s * 0.5); cx.fill(); cx.stroke(); }
+      else if (b.kind === "drop") { cx.fillStyle = "#5FB4F0"; cx.beginPath(); cx.moveTo(0, -s * 0.8); cx.quadraticCurveTo(s * 0.6, 0, 0, s * 0.4); cx.quadraticCurveTo(-s * 0.6, 0, 0, -s * 0.8); cx.fill(); cx.stroke(); }
+      else if (b.kind === "steam") { cx.fillStyle = "rgba(255,255,255,.65)"; cx.beginPath(); cx.arc(0, 0, s * (0.5 + k), 0, 7); cx.fill(); }
+      else { cx.fillStyle = "#1E2328"; cx.beginPath(); cx.ellipse(0, 0, s * 0.4, s * 0.3, -0.4, 0, 7); cx.fill(); cx.lineWidth = 4; cx.strokeStyle = "#1E2328"; cx.beginPath(); cx.moveTo(s * 0.35, -2); cx.lineTo(s * 0.35, -s * 1.2); cx.lineTo(s * 0.8, -s * 0.9); cx.stroke(); }
+      cx.restore();
+    }
+    if (said && said.scene === scene && t < said.until) bubble(said.text, said.x, said.y, null);
+    else if (said && (said.scene !== scene || t > said.until)) said = null;
+  }
+  // What's under a tap: people, pets and plants first, then your things, nearest first.
+  function touchAt(px, py) {
+    if (scene.type !== "room" || scene.pick) return null;
+    var p = toScene(px, py), all = (scene.rects || []).filter(function (z) { return !z.hidden; }).map(function (z) { return { kind: "thing", id: z.id, x: z.x, y: z.y, w: z.w, h: z.h }; }).concat(scene.touch || []);
+    for (var i = all.length - 1; i >= 0; i--) { var z = all[i]; if (Math.abs(p.x - z.x) < z.w / 2 + 12 && p.y > z.y - z.h - 12 && p.y < z.y + 16) return z; }
+    return null;
+  }
+  // how: { text, kind: heart | note | drop | steam, n }
+  function touch(z, how) {
+    var id = z.kind === "thing" ? "thing:" + z.id : z.kind === "who" ? "who:" + z.id : z.kind; poked[id] = t;
+    if (how.kind) for (var i = 0; i < (how.n || 5); i++) bits.push({ kind: how.kind, t: t + i * 0.09, x: z.x + (i / 4 - 0.5) * Math.min(120, z.w), y: z.y - z.h * 0.8, dx: (i % 2 ? 1 : -1) * (14 + i * 7), s: how.kind === "heart" ? 24 : 20 });
+    if (how.text) said = { text: how.text, x: z.x, y: z.y - z.h - 40, until: t + 1.6 + how.text.length * 0.06, scene: scene };
+  }
 
   // The rooms are built with furniture only along the walls; the front of the floor is an empty stage.
   // FLOORS gives that stage per room as [left, back, right, front], fractions of the scene (test/floors.html
@@ -708,6 +758,7 @@
     show.sort(function (a, b) { return (b.wall - a.wall) || a.z - b.z; });
     show.forEach(function (z) {
       var a = (MT.ART || {})[z.key];
+      poke("thing:" + z.id, z.x, z.y, function () {
       if (!z.hidden) {
         var i = img(z.key);
         if (!z.wall && !z.on) { ground(z.x, z.y + 3, z.w * 0.56, 1); cx.fillStyle = "rgba(20,12,6,.32)"; cx.beginPath(); cx.ellipse(z.x, z.y, z.w * 0.47, Math.max(3, z.w * 0.022), 0, 0, 7); cx.fill(); }
@@ -716,11 +767,19 @@
         else if (i) cx.drawImage(i, z.x - z.w / 2, z.y - z.h, z.w, z.h);
         else if (!a) item(z.id, z.x, z.y, z.h, z.wall);
       }
+      });
+      if (lit[z.id]) glow(z);
       if (scene.sel === z.id) selBox({ x: z.x - z.w / 2 - 6, y: z.y - z.h - 6, w: z.w + 12, h: z.h + 12 });
     });
     scene.rects = show.filter(function (z) { return !KIT[z.id]; }); scene.fixed = H2.fixed; scene.back = H2.back;
   }
 
+  // A lamp that's on, or a screen.
+  function glow(z) {
+    var tv = lit[z.id] === "flicker", y = z.y - z.h * (tv ? 0.55 : 0.82), r = tv ? z.w * 1.1 : z.h * 1.3, f = tv && !reduced() ? 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3) : 1;
+    var g = cx.createRadialGradient(z.x, y, 0, z.x, y, r); g.addColorStop(0, tv ? "rgba(150,200,255," + 0.5 * f + ")" : "rgba(255,214,130,.6)"); g.addColorStop(1, tv ? "rgba(150,200,255,0)" : "rgba(255,200,110,0)");
+    cx.save(); cx.globalCompositeOperation = "screen"; cx.fillStyle = g; cx.beginPath(); cx.arc(z.x, y, r, 0, 7); cx.fill(); cx.restore();
+  }
   draw.stop = function () {
     backdrop("stop-" + scene.id, function () {
       var b = MT.BIOMES[scene.biome] || MT.BIOMES.plains;
@@ -787,26 +846,32 @@
       else if (R.pet === "fish") put("potted-fish", px, top + h, h * 0.75, 0.5, 1);
       out.pet = [px, top];
     }
-    var petUp = R.pet && !R.front;   // nobody else up there, so the pet calls shotgun
+    // Grown-ups in seat order: the first rides up front, the rest in back. A truck only has a front bench, so it's two beside you.
+    var crew = (R.crew || []).slice(), kids = (R.kids || []).slice(0, 2), bench = !WN.back;
+    var up = bench ? crew.slice(0, 1).concat(kids, crew.slice(1)).slice(0, 2) : crew.slice(0, 1), rear = bench ? [] : kids.concat(crew.slice(1));
+    var petUp = R.pet && !up.length;   // nobody else up there, so the pet calls shotgun
+    function sit(k, px, top, h, big) {
+      out[k] = [px, top];
+      if (!/^k\d/.test(k)) return put("ride-" + k, px, top + h * 0.1, h * big, 0.5, 0);
+      var baby = /-baby$/.test(k);
+      put("pup-" + k, px, top + h * (baby ? 0.2 : 0.14), h * (baby ? 1.5 : /-toddler$/.test(k) ? 1.8 : 2.1), 0.5, 0.01);
+    }
     if (WN.back) pane(WN.back, function (l, top, w, h) {
-      var seats = [];
-      if (R.pet && !petUp) seats.push("pet");
-      (R.kids || []).slice(0, 2).forEach(function (k) { seats.unshift(k); });
-      seats.forEach(function (k, n) {
-        var px = l + w * (seats.length === 1 ? 0.68 : seats.length === 2 ? 0.4 + n * 0.4 : 0.3 + n * 0.27);
-        if (k === "pet") return animal(px, top, h, 0.95);
-        var baby = /-baby$/.test(k);
-        put("pup-" + k, px, top + h * (baby ? 0.2 : 0.14), h * (baby ? 1.5 : /-toddler$/.test(k) ? 1.8 : 2.1), 0.5, 0.01);
-      });
+      var seats = rear.slice(0, R.pet && !petUp ? 3 : 4), n = seats.length + (R.pet && !petUp ? 1 : 0), x0w = 0.16, x1w = 0.86;
+      if (kind === "hatch") { x0w = 0.3; x1w = 0.84; }   // the back glass slants
+      function px(i) { return l + w * (n === 1 ? (x0w + x1w) / 2 + 0.1 : x0w + (x1w - x0w) * i / (n - 1)); }
+      seats.forEach(function (k, i) { sit(k, px(i), top, h, 1.6); });
+      if (R.pet && !petUp) animal(px(n - 1), top + h * (R.pet === "dog" ? 0.3 : 0.1), h, R.pet === "dog" ? 0.6 : 0.8);
     });
     pane(WN.front, function (l, top, w, h) {
-      if (R.plant) put("plant-" + R.plant, l + w * (kind === "truck" ? 0.82 : 0.9), top + h * 1.02, h * 0.62, 0.5, 1, 0.85);
-      put("ride-" + (scene.driver || "you1"), l + w * 0.64, top + h * 0.2, h * 1.35, 0.45, 0, 0.82);   // far side, in the shade
-      out.you = [l + w * 0.64, top];
-      if (R.front) { put("ride-" + R.front, l + w * 0.24, top + h * 0.1, h * 1.65, 0.5, 0); out.partner = [l + w * 0.27, top]; }
-      else if (petUp) animal(l + w * 0.32, top, h, R.pet === "dog" ? 0.72 : 0.95);
+      var you = bench ? (up.length > 1 ? 0.76 : 0.68) : 0.64;
+      put("ride-" + (scene.driver || "you1"), l + w * you, top + h * 0.2, h * 1.35, 0.45, 0, 0.82);   // far side, in the shade
+      out.you = [l + w * you, top];
+      if (up.length > 1) sit(up[1], l + w * 0.46, top + h * 0.06, h, 1.45);
+      if (up.length) sit(up[0], l + w * (up.length > 1 ? 0.18 : 0.26), top, h, bench ? 1.5 : 1.65);
+      else if (petUp) animal(l + w * 0.3, top, h, R.pet === "dog" ? 0.72 : 0.95);
     });
-    out.partner = out.partner || out.you; out.pet = out.pet || out.you;
+    out.pet = out.pet || out.you;
   }
   function car(x, roadY, len, kind) {
     if (MT.ART && !MT.ART["car-" + (kind || "hatch")]) kind = "hatch";   // shipping pods: you still drive your own car
@@ -833,7 +898,7 @@
         cx.drawImage(i, ix - ir, iy - ir, ir * 2, ir * 2, -r, -r, r * 2, r * 2);
         cx.restore();
       });
-      return { x: x, top: top, len: len, spots: spots };
+      return { x: x, top: top, len: len, hgt: hgt, spots: spots, kind: kind || "hatch", bounce: bounce };
     }
     var y = top + bounce;
     cx.fillStyle = kind === "truck" ? "#E8E2D2" : kind === "van" ? "#E0A33A" : "#9DB59A";
@@ -901,22 +966,44 @@
     // Chatter: someone in the car says something, or the group chat buzzes.
     else if (scene.chat && me && scene.chat.who !== "phone") {
       var sp = (me.spots && me.spots[scene.chat.who]) || [me.x, me.top];
-      bubble(scene.chat.text, sp[0], me.top - 30, sg ? sg.x - SIGN_HALF - 20 : null);
+      bubble(scene.chat.text, sp[0], me.top - 30, sg ? sg.x - SIGN_HALF - 20 : null, scene.chat.name);
     }
-    if (talk && me) { var ts = me.spots && me.spots[talk.partner ? "partner" : talk.pet ? "pet" : talk.you ? "you" : ""]; if (ts) marker(ts[0], me.top - 20); }
+    if (talk && me) { var ts = me.spots && me.spots[talk.pet ? "pet" : talk.you ? "you" : talk.look || ""]; if (ts) marker(ts[0], me.top - 20); }
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
     if (scene.sky === "night" && me) {   // headlights
-      var hx = me.x + me.len * 0.47, hg = cx.createRadialGradient(hx, road - 60, 10, hx + 260, road - 20, 420);
-      hg.addColorStop(0, "rgba(255,226,150,.5)"); hg.addColorStop(1, "rgba(255,226,150,0)");
-      cx.save(); cx.globalCompositeOperation = "screen"; cx.fillStyle = hg; cx.beginPath(); cx.moveTo(hx, road - 80); cx.lineTo(hx + 620, road - 130); cx.lineTo(hx + 620, road + 50); cx.lineTo(hx, road - 45); cx.fill(); cx.restore();
+      headlights(me, road);
     }
     if (scene.sky === "storm") rain();
     if (scene.radio && MT.radio) MT.radio.draw(cx, H - Math.max(0, (view.y + view.h - innerHeight) / view.s), Math.max(0, (view.ax - view.x) / view.s), { drawImg: drawImg, label: label });
     if (scene.trip) tripBar(scene.trip);
     if (scene.chat && scene.chat.who === "phone") phone(scene.chat.from, scene.chat.text);
   };
+  // Where each vehicle's headlight is, as fractions of its picture (measured from the art): the front edge of the lamp
+  // [x, y], and its height. The beam starts there and never touches the car.
+  var LAMPS = { hatch: [0.962, 0.655, 0.07], van: [0.981, 0.612, 0.085], truck: [0.979, 0.715, 0.11] };
+  function headlights(me, road) {
+    var L = LAMPS[me.kind] || LAMPS.hatch, x = me.x - me.len / 2 + me.len * L[0], y = me.top + (me.bounce || 0) + me.hgt * L[1], r = me.hgt * L[2] / 2, far = 640, drop = road - y;
+    cx.save(); cx.globalCompositeOperation = "screen";
+    // The beam: several thin cones on top of each other, so the middle is brightest and the edges are soft.
+    var g = cx.createLinearGradient(x, 0, x + far, 0);
+    g.addColorStop(0, "rgba(255,232,170,.2)"); g.addColorStop(0.35, "rgba(255,226,150,.11)"); g.addColorStop(1, "rgba(255,226,150,0)");
+    cx.fillStyle = g;
+    for (var n = 1; n <= 6; n++) {
+      var k = n / 6;
+      cx.beginPath(); cx.moveTo(x, y - r * 0.7 * k); cx.lineTo(x + far, y - 95 * k + drop * 0.25); cx.lineTo(x + far, y + drop * (0.4 + 0.75 * k)); cx.lineTo(x, y + r * 0.7 * k); cx.fill();
+    }
+    // The pool of light on the road ahead.
+    var px = x + 250, p = cx.createRadialGradient(px, 0, 0, px, 0, 270);
+    p.addColorStop(0, "rgba(255,230,160,.34)"); p.addColorStop(1, "rgba(255,230,160,0)");
+    cx.save(); cx.beginPath(); cx.rect(x + 4, 0, W, H); cx.clip(); cx.translate(0, road - 8); cx.scale(1, 0.15); cx.fillStyle = p; cx.beginPath(); cx.arc(px, 0, 270, 0, 7); cx.fill(); cx.restore();
+    // The lamp itself.
+    var gl = cx.createRadialGradient(x - r * 0.3, y, 0, x - r * 0.3, y, r * 2.2);
+    gl.addColorStop(0, "rgba(255,248,220,.95)"); gl.addColorStop(0.3, "rgba(255,236,180,.5)"); gl.addColorStop(1, "rgba(255,230,160,0)");
+    cx.fillStyle = gl; cx.beginPath(); cx.arc(x - r * 0.3, y, r * 2.2, 0, 7); cx.fill();
+    cx.restore();
+  }
   function rain() {
     cx.save(); cx.strokeStyle = "rgba(205,220,230,.4)"; cx.lineWidth = 3; cx.beginPath();
     var tt = reduced() ? 0 : t;
@@ -1002,8 +1089,9 @@
     cx.restore();
   }
   // A speech bubble over the car, its tail pointing down at the driver's window.
-  function bubble(text, x, y, maxR) {
+  function bubble(text, x, y, maxR, name) {
     cx.save();
+    y = Math.max(y, Math.max(0, -view.y / view.s) + 250);
     // Shrink to fit the space between the view's left edge and the sign, if there is a limit.
     var room = (maxR || (view.freeR || 1) * W - 40) - ((view.freeL || 0) * W + 30), fs, wrapW, words = text.split(" "), lines, bw, bh;
     for (fs = 44; ; fs -= 4) {
@@ -1019,6 +1107,12 @@
     cx.beginPath(); cx.roundRect(l, top, bw, bh, 26); cx.fill(); cx.stroke();
     cx.beginPath(); cx.moveTo(x - 18, top + bh - 3); cx.lineTo(x + 6, top + bh + 34); cx.lineTo(x + 22, top + bh - 3); cx.closePath(); cx.fill();
     cx.beginPath(); cx.moveTo(x - 18, top + bh); cx.lineTo(x + 6, top + bh + 34); cx.lineTo(x + 22, top + bh); cx.stroke();
+    if (name) {
+      cx.font = "700 28px Rubik, system-ui, sans-serif"; var nw2 = cx.measureText(name).width + 28, nx2 = l + 24;
+      cx.fillStyle = "#FFC845"; cx.fillRect(nx2, top - 26, nw2, 42); cx.lineWidth = 3; cx.strokeRect(nx2, top - 26, nw2, 42);
+      cx.fillStyle = "#1E2328"; cx.textAlign = "left"; cx.textBaseline = "middle"; cx.fillText(name, nx2 + 14, top - 4);
+      cx.font = fs + 'px "Caveat Brush", Rubik, cursive'; if (fs * 0.4 < 24) top += 6;
+    }
     cx.fillStyle = "#1E2328"; cx.textAlign = "center"; cx.textBaseline = "middle";
     lines.forEach(function (ln, n) { cx.fillText(ln, l + bw / 2, top + fs * 0.4 + fs * 0.525 + n * fs * 1.05); });
     cx.restore();
@@ -1050,32 +1144,56 @@
   function underTag() { var w = document.getElementById("where"); return w ? w.getBoundingClientRect().bottom : 0; }
   function tripBar(tr) {
     cx.save();
-    cx.font = "800 38px Rubik, system-ui, sans-serif";
-    var wA = cx.measureText(tr.from).width, wB = cx.measureText(tr.to).width, pad = 30, gap = 28;
+    cx.font = '46px "Caveat Brush", Rubik, cursive';
+    var wA = cx.measureText(tr.from).width, wB = cx.measureText(tr.to).width, pad = 58, gap = 34;
     // Stay in the part of the scene the menu card leaves free.
     var fl = (view.freeL || 0) * W + 30, fr = Math.min(W, (view.freeR || 1) * W) - 30;
     var track = Math.max(220, Math.min(640, fr - fl - (pad * 2 + wA + wB + gap * 2)));
     var bw = pad + wA + gap + track + gap + wB + pad, bh = 100;
     var mid = W * (scene.focus == null ? 0.5 : scene.focus), bx = Math.max(fl, Math.min(fr - bw, mid - bw / 2)), by = Math.max(60 + Math.max(0, -view.y / view.s), sideLayout() ? ((innerHeight <= 520 ? 54 : underTag() + 12) - view.y) / view.s : 0);   // clear of the arcade link and the age tag
-    cx.fillStyle = "#000"; cx.fillRect(bx + 6, by + 6, bw, bh);
-    cx.fillStyle = "#FAF7F0"; cx.fillRect(bx, by, bw, bh);
-    cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(bx, by, bw, bh);
-    var y = by + bh / 2 + 6, x0 = bx + pad + wA + gap, x1 = x0 + track;
-    cx.fillStyle = "#1E2328"; cx.textBaseline = "middle"; cx.textAlign = "left";
-    cx.fillText(tr.from, bx + pad, y - 6); cx.textAlign = "right"; cx.fillText(tr.to, bx + bw - pad, y - 6);
-    // the road
-    cx.fillStyle = "#4A4F55"; cx.fillRect(x0, y - 9, track, 18);
-    cx.fillStyle = "#FFC845"; for (var dx = x0 + 8; dx < x1 - 12; dx += 28) cx.fillRect(dx, y - 1.5, 14, 3);
-    var n = tr.legs, done = Math.min(1, (tr.leg + Math.min(1, tr.frac)) / n);
-    cx.fillStyle = "rgba(34,170,58,.55)"; cx.fillRect(x0, y - 9, track * done, 18);
-    for (var k = 1; k < n; k++) { var nx = x0 + track * k / n; cx.fillStyle = "#FAF7F0"; cx.fillRect(nx - 2, y - 13, 4, 26); }
-    cx.fillStyle = "#1E2328"; cx.fillRect(x0 - 4, y - 16, 6, 32); cx.fillRect(x1 - 2, y - 16, 6, 32);
-    (tr.stops || []).forEach(function (st) { var sx = x0 + track * (st + 0.5) / n; cx.fillStyle = "#FF6B57"; cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.beginPath(); cx.arc(sx, y - 24, 8, 0, 7); cx.fill(); cx.stroke(); cx.fillRect(sx - 1.5, y - 17, 3, 8); });
+    var y = by + bh / 2 + 12, x0 = bx + pad + wA + gap, x1 = x0 + track, n = tr.legs, done = Math.min(1, (tr.leg + Math.min(1, tr.frac)) / n);
+    // A strip of old road map, taped up, with red yarn for the road, like the map on the table.
+    var st = img("sprite-tripstrip"), sa = (MT.ART || {})["sprite-tripstrip"];
+    if (st && sa) {
+      var sh = bh + 24, q = (st.naturalWidth || st.width) / sa.w, capA = sa.w * 0.06, kk = sh / sa.h, cw2 = capA * kk, sy = by - 8;
+      cx.save(); cx.shadowColor = "rgba(20,12,4,.45)"; cx.shadowBlur = 12 * view.s; cx.shadowOffsetX = 3 * view.s; cx.shadowOffsetY = 6 * view.s;
+      var mid0 = capA, midW = sa.w - capA * 2, need = bw - cw2, useW = Math.min(midW, need / kk);
+      // Left end, right end, and as much of the middle as it takes (never squashed).
+      if (!stripCut || stripCut.key !== Math.round(useW)) {
+        var c2 = document.createElement("canvas"), tw = Math.round(capA * 2 + useW), x2; c2.width = tw * q; c2.height = sa.h * q; x2 = c2.getContext("2d");
+        x2.drawImage(st, 0, 0, (capA + useW) * q, sa.h * q, 0, 0, (capA + useW) * q, sa.h * q);
+        x2.drawImage(st, (sa.w - capA) * q, 0, capA * q, sa.h * q, (capA + useW) * q, 0, capA * q, sa.h * q);
+        c2.key = Math.round(useW); stripCut = c2;
+      }
+      cx.drawImage(stripCut, bx - cw2 / 2, sy, bw + cw2, sh); cx.restore();
+    } else { cx.fillStyle = "#F3E9CF"; cx.fillRect(bx, by, bw, bh); }
+    cx.font = '46px "Caveat Brush", Rubik, cursive'; cx.textBaseline = "middle"; cx.fillStyle = "#43301C";
+    cx.textAlign = "right"; cx.fillText(tr.from, x0 - gap * 0.75, y - 8); cx.textAlign = "left"; cx.fillText(tr.to, x1 + gap * 0.75, y - 8);
+    // The yarn hangs in shallow swoops from pin to pin: one pin at each end and one at every stop.
+    var pins = [0].concat((tr.stops || []).map(function (st2) { return (st2 + 1) / n; }), [1]);
+    function yarnY(f) { for (var i = 1; i < pins.length; i++) if (f <= pins[i]) { var u = (f - pins[i - 1]) / (pins[i] - pins[i - 1]); return y + 7 * 4 * u * (1 - u) * Math.min(1, (pins[i] - pins[i - 1]) * 3); } return y; }
+    function strand(f0, f1, col, lo, hi) {
+      var m = Math.max(2, Math.ceil((f1 - f0) * track / 5)), i, f;
+      cx.lineCap = "round"; cx.lineJoin = "round";
+      cx.strokeStyle = "rgba(40,20,5,.28)"; cx.lineWidth = 9; cx.beginPath(); for (i = 0; i <= m; i++) { f = f0 + (f1 - f0) * i / m; cx[i ? "lineTo" : "moveTo"](x0 + f * track + 2, yarnY(f) + 5); } cx.stroke();
+      cx.strokeStyle = col; cx.lineWidth = 9; cx.beginPath(); for (i = 0; i <= m; i++) { f = f0 + (f1 - f0) * i / m; cx[i ? "lineTo" : "moveTo"](x0 + f * track, yarnY(f)); } cx.stroke();
+      // The twist of the yarn.
+      cx.lineWidth = 2;
+      for (var xx = f0 * track + 3; xx < f1 * track - 2; xx += 7) { f = xx / track; var yy = yarnY(f), px = x0 + xx; cx.strokeStyle = lo; cx.beginPath(); cx.moveTo(px - 3, yy + 4); cx.quadraticCurveTo(px + 1, yy + 1, px + 3, yy - 4); cx.stroke(); cx.strokeStyle = hi; cx.beginPath(); cx.moveTo(px, yy + 3); cx.quadraticCurveTo(px + 3, yy, px + 5, yy - 3); cx.stroke(); }
+    }
+    strand(0, 1, "#B9A68A", "rgba(90,70,40,.5)", "rgba(255,245,220,.5)");
+    if (done > 0.004) strand(0, done, "#C8372B", "rgba(90,10,5,.5)", "rgba(255,170,150,.45)");
+    var pi2 = img("sprite-trippin"), pa2 = (MT.ART || {})["sprite-trippin"];
+    pins.forEach(function (f, i) {
+      var px = x0 + f * track, end = i === 0 || i === pins.length - 1, ph2 = end ? 64 : 52;
+      if (pi2 && pa2) { var pw = ph2 * pa2.w / pa2.h; cx.save(); cx.fillStyle = "rgba(40,20,5,.3)"; cx.beginPath(); cx.ellipse(px + 5, yarnY(f) + 5, 8, 4, 0, 0, 7); cx.fill(); cx.translate(px, yarnY(f) + 3); cx.rotate(0.12); cx.drawImage(pi2, -pw / 2, -ph2, pw, ph2); cx.restore(); }
+      else { cx.fillStyle = "#FF6B57"; cx.beginPath(); cx.arc(px, y - 24, 9, 0, 7); cx.fill(); }
+    });
     var key = "car-" + (scene.carKind || "hatch"), ci = img(key), ca = (MT.ART || {})[key], cxp = x0 + track * done;
-    if (ci && ca) { var cw = scene.carKind === "truck" ? 120 : 96, ch = cw * ca.h / ca.w; cx.drawImage(ci, cxp - cw / 2, y - ch + 6, cw, ch); }
-    else { cx.fillStyle = "#FF6B57"; cx.fillRect(cxp - 16, y - 20, 32, 18); }
+    if (ci && ca) { var cw = scene.carKind === "truck" ? 132 : 106, ch = cw * ca.h / ca.w; cx.save(); cx.shadowColor = "rgba(20,12,4,.45)"; cx.shadowBlur = 7 * view.s; cx.shadowOffsetX = 2 * view.s; cx.shadowOffsetY = 4 * view.s; cx.drawImage(ci, cxp - cw / 2, yarnY(done) - ch + 5, cw, ch); cx.restore(); }
     cx.restore();
   }
+  var stripCut = null;
   function shade(hex, d) {
     var n = parseInt(hex.slice(1), 16), r = Math.max(0, Math.min(255, (n >> 16) + d)), g = Math.max(0, Math.min(255, ((n >> 8) & 255) + d)), b = Math.max(0, Math.min(255, (n & 255) + d));
     return "rgb(" + r + "," + g + "," + b + ")";
@@ -1325,6 +1443,8 @@
         cv2.getContext("2d").drawImage(i, (w - q) / 2, 0, q, q, 0, 0, cv2.width, cv2.height);
       })();
     },
+    touchAt: touchAt, touch: touch,
+    light: function (id, how) { if (lit[id]) delete lit[id]; else lit[id] = how; return !!lit[id]; },
     react: function (k) { react = { k: k, t: 0 }; },
     set: function (s) { if (s !== scene) { snapshot(); age = shown = 0; react = null; } scene = s; hots = []; computeView(); return s; },
     cast: function (o) { for (var k in o) cast[k] = o[k]; },

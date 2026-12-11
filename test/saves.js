@@ -12,7 +12,7 @@ var ls = { getItem: function (k) { return k in mem ? mem[k] : null; }, removeIte
 var ctx = { console: console, Math: Math, localStorage: ls, btoa: btoa, atob: atob, Blob: Blob, Response: Response, TextEncoder: TextEncoder, TextDecoder: TextDecoder,
   CompressionStream: CompressionStream, DecompressionStream: DecompressionStream, Uint8Array: Uint8Array };
 ctx.window = ctx; vm.createContext(ctx);
-["js/data.js", "js/events.js", "js/rules.js", "js/save.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
+["js/data.js", "js/events.js", "js/dates.js", "js/rules.js", "js/save.js"].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); });
 var MT = ctx.MT, RU = MT.rules, ML = ctx.ML;
 var saves = JSON.parse(fs.readFileSync(path.join(__dirname, "saves.json"), "utf8")), names = Object.keys(saves);
 var KEY = "ml.mt.save";

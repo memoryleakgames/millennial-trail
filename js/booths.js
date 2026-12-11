@@ -550,11 +550,9 @@
       // Where the hook is: where you put it, or on its way up with a fish.
       var y = c.y;
       if (o) { y = o.y0 + (640 - o.y0) * o.hits / CATCH[o.k].need; if (c.phase === "up") y = 640 + (200 - 640) * Math.min(1, c.up / 0.5); if (c.hy == null) c.hy = y; c.hy += (y - c.hy) * 0.18; y = c.hy; } else c.hy = null;
-      // You, and the rod: it swings around the handle, and dips when something's on.
-      var you = ctx().run.you;
-      var RA = K.art("sprite-rod"), rw = 420, rh = rw * RA.h / RA.w, px = 1392, py = 110 + rh, dip = (fighting ? -0.1 : 0) + (calm ? 0 : Math.sin(T * (fighting ? 17 : 1.6)) * (fighting ? 0.02 : 0.008));
+      // The rod, held from off the right side: it swings around the handle, and dips when something's on.
+      var RA = K.art("sprite-rod"), rw = 743, rh = rw * RA.h / RA.w, px = 1980, py = 490, dip = -0.445 + (fighting ? -0.06 : 0) + (calm ? 0 : Math.sin(T * (fighting ? 17 : 1.6)) * (fighting ? 0.02 : 0.008));
       cx.save(); cx.translate(px, py); cx.rotate(dip); cx.translate(-rw / 2, -rh / 2); sprite(cx, "sprite-rod", 0, 0, rw, rh); cx.restore();
-      if (you) H.puppet(you.look, 1400, 560, 350);   // in front of the handle, so the hand is on it
       var lx = -rw * 0.97, ly = -rh * 0.97, tx = px + lx * Math.cos(dip) - ly * Math.sin(dip), ty = py + lx * Math.sin(dip) + ly * Math.cos(dip);
       cx.strokeStyle = fighting && o.miss ? "#FF6B57" : "#F4F1EA"; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(X, Math.min(this.SURF, y - 60)); if (y - 60 > this.SURF) cx.lineTo(X, y - 60); cx.stroke();
       if (c.phase !== "up") sprite(cx, "sprite-bobber", X, this.SURF + (fighting ? 16 : 0) + (calm ? 0 : Math.sin(T * (fighting ? 14 : 2)) * (fighting ? 8 : 4)), 64, 64);

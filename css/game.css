@@ -65,9 +65,13 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .panel p { margin: .3em 0 0; font-size: 1.05em; font-weight: 500; }
 .who { display: inline-block; margin-bottom: 6px; background: var(--sunny); border: 3px solid #000; padding: 0 .5em; font-weight: 800; font-size: .85em; }
 .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-top: 10px; }
+.who:has(.face) { display: inline-flex; align-items: center; gap: 8px; padding: 0 .6em 0 0; line-height: 1.2; font-size: 1em; }
+.face { display: block; width: 46px; height: 46px; background: #DCEBF2; border-right: 3px solid #000; }
 .items:empty { display: none; }
 .items.choices { grid-template-columns: 1fr; }
-.opt { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 48px; }
+.opt { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 3px 10px; min-height: 48px; }
+.opt .s, .opt.on::after { flex: 1 1 100%; } .opt .s { order: 3; } .opt.on::after { order: 4; }
+.items.doors .opt, .items.row .opt { flex-flow: column; align-items: stretch; justify-content: flex-start; gap: 3px; }
 .opt .l { font-weight: 700; }
 .opt .s { font-weight: 400; font-size: .85em; color: var(--slate); }
 .opt .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -200,6 +204,11 @@ html.ml-reduce-motion * { transition: none !important; animation: none !importan
   .items.doors .l { line-height: 1.15; } .items.doors .s { font-size: .8em; line-height: 1.2; } .items.doors .chip { font-size: .7em; line-height: 1.4; }
   .panel:has(.items.doors) { padding-top: 10px; }
   .panel:has(.items.doors) #pacts { padding-top: 8px; }
+  /* The things in a mini-game are also right there in its picture, so their list stays small. */
+  body.mini #pitems { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  body.mini .opt { min-height: 44px; padding: .25em .5em; font-size: .9em; } body.mini .opt .chips { display: none; } body.mini .opt.on::after { display: none; }
+  body.mini[data-mini="pack"] #pitems { grid-template-columns: repeat(3, minmax(0, 1fr)); } body.mini[data-mini="pack"] .opt { font-size: .78em; line-height: 1.15; }
+  .tally { gap: 6px; } .tnet b { font-size: 1.3em; }
   /* Steering games keep a strip under the picture free for your thumb. */
   body.pad .panel { top: auto; max-height: calc(100vh - var(--dock) - 150px); max-height: calc(100dvh - var(--dock) - 150px); }
 }
@@ -298,3 +307,28 @@ body.inworld .panel:has(.items.doors) #pacts { grid-column: 2; grid-row: 1 / spa
 @media (max-aspect-ratio: 1/1) and (max-height: 680px) { .items.doors .s { display: none; } }
 @media (max-aspect-ratio: 1/1) and (max-width: 520px) { .panel:has(.items.doors) h2 { font-size: 1.05em; } .panel:has(.items.doors) p { font-size: 1em; } }
 .liveshere { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; grid-column: 1 / -1; font-size: .92em; }
+.dnames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .dnames .dl { display: block; font-size: .72em; font-weight: 700; color: var(--slate); } .dnames .dval { overflow-wrap: anywhere; padding: .25em .5em; }
+/* The map's postcard: a picture of the city, why you'd go, and what it costs. */
+.postcard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: stretch; grid-column: 1 / -1; }
+.pc { display: grid; grid-template-columns: 1fr; align-content: start; border: 3px solid #000; background: #fff; box-shadow: var(--shadow-sm); }
+.pt { display: grid; gap: 3px; padding: 6px 10px; min-height: 6.6em; align-content: start; } .pc small { color: var(--slate); font-weight: 600; } .pc b { font-size: 1.1em; font-weight: 800; line-height: 1.15; } .pc em { font-style: normal; line-height: 1.25; } .pc .chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 9px; } .pc .th { width: 100%; border-width: 0 0 3px; }
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
+  .pc { grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: auto 1fr; } .pc .th { border-width: 0 3px 3px 0; align-self: start; } .pc .chips { grid-column: 1; grid-row: 2; padding: 6px; align-content: start; border-right: 3px solid #000; }
+  .pt { grid-column: 2; grid-row: 1 / span 2; font-size: .92em; min-height: 7.8em; } .postcard .dstep { min-width: 38px; padding: .2em; }
+  .items.duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .items.duo .opt { flex-flow: column; align-items: stretch; justify-content: flex-start; padding: .45em .55em; } .items.duo .s { font-size: .82em; line-height: 1.2; }
+}
+@media (max-height: 520px) { .items.duo .s { display: none; } .pt { min-height: 0; } }
+/* Three buttons on an upright phone share one row. */
+@media (max-aspect-ratio: 1/1) { body.mini[data-mini="pack"] #pacts .btn { flex: 1 1 0; min-width: 0; padding: .4em .3em; font-size: .88em; line-height: 1.1; } body.mini[data-mini="pack"] #pacts { flex-wrap: nowrap; display: flex; } }
+/* Short screens: everything a size smaller, so nothing has to scroll. */
+@media (max-aspect-ratio: 1/1) and (max-height: 680px) {
+  .panel { font-size: .9em; } .face { width: 34px; height: 34px; } .dsub { display: none; } .dval, .dstep { min-height: 40px; }
+  .panel p, .panel:has(#pitems:empty) p { font-size: 1.05em; line-height: 1.3; } .opt { min-height: 42px; padding: .35em .6em; } .items { gap: 6px; }
+  .panel #pacts { padding-top: 7px; padding-bottom: calc(max(9px, env(safe-area-inset-bottom)) + var(--safe)); } .panel #pacts .btn { padding: .45em .7em; }
+  .tally { gap: 4px; } .trows { gap: 1px; } .tnet b { font-size: 1.15em; }
+  body.mini .panel p { font-size: .98em; }
+}
+@media (max-height: 520px) { .dsub { display: none; } .dials { gap: 4px; margin-top: 4px; } .dval, .dstep { min-height: 36px; } .face { width: 34px; height: 34px; } }
+@media (max-aspect-ratio: 1/1) { .tally { gap: 4px; } .trows { gap: 1px; } .tnet { padding: 0 .6em; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 680px) { body.mini[data-mini="pack"] #ptext { display: none; } body.mini[data-mini="pack"] .opt { min-height: 36px; } }
+@media (max-height: 320px) { .panel:has(.items.choices) { font-size: .82em; } .face { width: 26px; height: 26px; } .items.choices { gap: 6px; margin-top: 5px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .items.choices .opt { min-height: 36px; padding: .2em .5em; font-size: .85rem; line-height: 1.15; align-content: flex-start; } }

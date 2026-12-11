@@ -93,10 +93,15 @@
     lastTitle = o.title ? o.title.replace(/\d/g, "") : null;
     p.hidden = false;
     $("pwho").hidden = !o.who; $("pwho").textContent = o.who || "";
+    if (o.who && o.talk && o.talk.look) {
+      var fc = document.createElement("canvas"); fc.className = "face"; fc.width = fc.height = 96;
+      MT.stage.face(o.talk.look, fc); $("pwho").insertBefore(fc, $("pwho").firstChild);
+    }
+    MT.stage.talk(o.talk);
     $("ptitle").textContent = o.title || "";
     $("ptext").innerHTML = o.html || esc(o.text || "");
     var items = $("pitems");
-    items.className = "items" + (o.choices ? " choices" : "") + (o.row ? " row" : "") + (o.doors ? " doors" : "");
+    items.className = "items" + (o.choices ? " choices" : "") + (o.row ? " row" : "") + (o.doors ? " doors" : "") + (o.duo ? " duo" : "");
     items.innerHTML = "";
     panelFocus = o.onFocus || null;
     (o.items || []).forEach(function (it, i) {
@@ -397,8 +402,10 @@
       if (gone) goodbye(gone, homeWas, done); else done();
     }
     if (!opts.keepScene) roomScene(opts.room || "home-" + r.city, speaker(ev), opts.title);
+    var sp = speaker(ev), says = MT.SPOKEN.indexOf(ev.id) >= 0, look = whoLook(sp);
+    var about = sp === "you" || !whoName(sp) || (folk(sp) && !look) ? null : { look: look, name: whoName(sp), pet: sp === "pet", plant: sp === "plant", partner: sp === "partner", says: says };
     panel({
-      who: whoName(speaker(ev)), text: fill(ev.say), choices: true,
+      who: says ? whoName(sp) : null, talk: about, text: fill(ev.say), choices: true,
       items: ev.c.map(function (ch) {
         return { label: fill(ch[0]), chips: fxChips(ch[1]), onPick: function () { choose(ch); } };
       })
@@ -535,7 +542,13 @@
   function dials(rows) {
     var box = document.createElement("div");
     box.className = "dials";
+    var names = document.createElement("div"); names.className = "dnames";
     rows.forEach(function (row) {
+      if (row.small) {   // just a button that flips to the next one, three to a row
+        var nb = document.createElement("button"); nb.type = "button"; nb.className = "btn dval";
+        nb.addEventListener("click", function () { row.step(1); MT.sfx.tick(); paint(); });
+        names.appendChild(nb); row.el = nb; return;
+      }
       var d = document.createElement("div"); d.className = "dial";
       var prev = document.createElement("button"), val = document.createElement("button"), next = document.createElement("button");
       prev.type = val.type = next.type = "button";
@@ -549,8 +562,9 @@
       d.appendChild(prev); d.appendChild(val); d.appendChild(next); box.appendChild(d);
       row.el = val;
     });
+    if (names.firstChild) box.appendChild(names);
     function paint() {
-      rows.forEach(function (row) { row.el.innerHTML = "<span class='dl'>" + esc(row.label) + "</span> " + esc(row.text()); });
+      rows.forEach(function (row) { row.el.innerHTML = "<span class='dl'>" + esc(row.label) + "</span> " + esc(row.text()).replace(/ · (.*)$/, "<span class='dsub'> · $1</span>"); });
       if (rows.onChange) rows.onChange();
     }
     box.paint = paint;
@@ -582,15 +596,15 @@
       room();
       var rows = [
         { label: "You", text: function () { return MT.YOU_LOOKS[c.look].name; }, step: function (d) { c.look = cycle(MT.YOU_LOOKS.length, c.look, d); } },
-        { label: "Name", text: youName, step: function (d) { delete c.typed.you; c.name = cycle(MT.YOU_NAMES.length, c.name, d); } },
+        { label: "Your name", small: true, text: youName, step: function (d) { delete c.typed.you; c.name = cycle(MT.YOU_NAMES.length, c.name, d); } },
         { label: "Pet", text: function () { return MT.PETS[PK[c.pet]].name + " · " + MT.PETS[PK[c.pet]].line; }, step: function (d) { c.pet = cycle(PK.length, c.pet, d); c.petName = 0; delete c.typed.pet; } },
-        { label: "Pet's name", text: petName, step: function (d) { delete c.typed.pet; c.petName = cycle(MT.PETS[PK[c.pet]].names.length, c.petName, d); } },
+        { label: "Pet's name", small: true, text: petName, step: function (d) { delete c.typed.pet; c.petName = cycle(MT.PETS[PK[c.pet]].names.length, c.petName, d); } },
         { label: "Plant", text: function () { return MT.PLANTS[PL[c.plant]].name + " · " + MT.PLANTS[PL[c.plant]].line; }, step: function (d) { c.plant = cycle(PL.length, c.plant, d); c.plantName = 0; delete c.typed.plant; } },
-        { label: "Plant's name", text: plantName, step: function (d) { delete c.typed.plant; c.plantName = cycle(MT.PLANTS[PL[c.plant]].names.length, c.plantName, d); } }
+        { label: "Plant's name", small: true, text: plantName, step: function (d) { delete c.typed.plant; c.plantName = cycle(MT.PLANTS[PL[c.plant]].names.length, c.plantName, d); } }
       ];
       rows.onChange = function () { room(); };
       var box = dials(rows);
-      panel({ title: "Who are you?", text: "It's the summer you turn 22. You just moved back into your old room, with a pet and a plant.", extra: box,
+      panel({ title: "Who are you?", text: innerHeight < 521 ? "" : "You're 22, and back in your old room with a pet and a plant.", extra: box,
         actions: [{ label: "Back", back: true, onClick: showTitle },
           { label: "Type names", onClick: function () { typeNames([["you", "Your name", youName()], ["pet", "Pet's name", petName()], ["plant", "Plant's name", plantName()]], stepYou); } },
           { label: "Start", go: true, def: true, onClick: begin }] });
@@ -819,7 +833,7 @@
     var r = run();
     var ev = RU.eventById("mv_reason");
     roomScene("home-" + r.city, "you", "Three years later");
-    panel({ who: r.you.name, text: fill(ev.say), actions: [{ label: "Look at the map", go: true, def: true, onClick: function () { r.phase = "choose"; r.trip = null; choose(); } }]
+    panel({ text: fill(ev.say), actions: [{ label: "Look at the map", go: true, def: true, onClick: function () { r.phase = "choose"; r.trip = null; choose(); } }]
       .concat(gameLeft() ? [{ label: MT.CITY_GAMES[r.city].short + " first", onClick: function () { clickCity = null; r.phase = "live"; save(); lastGame(); } }] : []) });
   }
   // This city's bonus game, if it hasn't been played in its last season: you can still go back for it before you leave.
@@ -848,17 +862,27 @@
     var opts = r.trip.options;
     opts.forEach(function (o) { if (!o.path) { var tr = MT.tripTo(r.city, o.to); o.path = tr.path; o.hops = tr.hops; } });  // older saves
     var sc = MT.stage.set({ type: "map", from: r.city, options: opts.map(function (o) { return o.to; }), paths: opts.map(function (o) { return o.path; }), lived: r.lived, sel: 0, focus: MT.CITIES[r.city].x, carAt: r.city });
-    panel({ title: "Where next?", text: "Postcards on the map say why you might go.", actions: gameLeft() ? [{ label: "Back to town", back: true, onClick: moveReason }] : [],
-      items: opts.map(function (o, i) {
-        var c = MT.CITIES[o.to];
-        return { label: c.name, sub: "“" + o.reason + "”", chips: [[c.type, ""], ["rent " + (c.rent ? money(c.rent) : "free"), c.rent > 1500 ? "bad" : ""], ["pay " + money(c.pay), "good"]].concat(r.lived.indexOf(o.to) >= 0 ? [["lived here", ""]] : []),
-          onPick: function () { routes(i); } };
-      }),
-      onFocus: function (i) { sc.sel = i; sc.focus = MT.CITIES[opts[i].to].x; } });
-    clickCity = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
+    // One postcard at a time instead of a long list: flip through them, or tap a flag on the map (again to go there).
+    var at = Math.max(0, opts.map(function (o) { return o.to; }).indexOf(r.trip.look)), cityIds = Object.keys(MT.CITIES), ends = Object.keys(MT.ENDINGS).length;
+    function card(i, from) {
+      at = (i + opts.length) % opts.length;
+      var o = opts[at], c = MT.CITIES[o.to], n = ends + cityIds.indexOf(o.to), box = document.createElement("div");
+      r.trip.look = o.to; sc.sel = at; sc.focus = c.x;
+      var chips = [["rent " + (c.rent ? money(c.rent) : "free"), c.rent > 1500 ? "bad" : ""], ["pay " + money(c.pay), "good"]].concat(r.lived.indexOf(o.to) >= 0 ? [["lived here", ""]] : []);
+      box.className = "postcard";
+      box.innerHTML = "<button type='button' class='btn dstep' aria-label='Previous city'>◀</button><div class='pc'><span class='th' style='background-position:" + (n % 6) * 20 + "% " + Math.floor(n / 6) * 25 + "%'></span><div class='pt'><b>" + esc(c.name) + "</b><small>" + esc(c.type) + "</small><em>“" + esc(o.reason) + "”</em></div><span class='chips'>" +
+        chips.map(function (x) { return "<span class='chip " + x[1] + "'>" + esc(x[0]) + "</span>"; }).join("") + "</span></div><button type='button' class='btn dstep' aria-label='Next city'>▶</button>";
+      var b = box.querySelectorAll("button");
+      b[0].addEventListener("click", function () { MT.sfx.tick(); card(at - 1, 0); }); b[1].addEventListener("click", function () { MT.sfx.tick(); card(at + 1, 1); });
+      panel({ title: "Where next?", text: (at + 1) + " of " + opts.length + ", nearest first.", extra: box,
+        actions: [{ label: "Go to " + c.name, go: true, def: true, onClick: function () { routes(at); } }].concat(gameLeft() ? [{ label: "Back to town", back: true, onClick: moveReason }] : []) });
+      if (from != null && (document.documentElement.classList.contains("kb") || input.device() === "pad")) box.querySelectorAll("button")[from].focus({ preventScroll: true });
+      clickCity = function (k) { if (k === at) routes(k); else { MT.sfx.tick(); card(k); } };
+    }
+    card(at);
     function dist(id) { var a = MT.CITIES[r.city], b = MT.CITIES[id]; return Math.hypot(a.x - b.x, a.y - b.y); }
     function routes(i) {
-      clickCity = null;
+      clickCity = null; at = i;
       var o = opts[i];
       sc.sel = i;
       var plans = {};
@@ -866,11 +890,11 @@
         var legs = RU.planRoute(r, o, k, rnd);
         plans[k] = legs;
       });
-      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: innerHeight < 420 ? "" : "Each route shows its roadside stops ahead of time.",
+      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: innerHeight < 521 || innerWidth < innerHeight ? "" : "Each route shows its roadside stops ahead of time.",
         items: Object.keys(MT.ROUTES).map(function (k) {
           var R = MT.ROUTES[k], stops = [];
           plans[k].forEach(function (lg) { lg.stops.forEach(function (s) { if (stops.indexOf(s) < 0) stops.push(s); }); });
-          return { label: R.name + ": " + R.line, sub: "Stops: " + (stops.map(function (s) { return MT.STOPS[s].name; }).join(", ") || "none"),
+          return { label: R.name + (innerHeight < 521 || innerWidth < innerHeight ? "" : ": " + R.line), sub: "Stops: " + (stops.map(function (s) { return MT.STOPS[s].name; }).join(", ") || "none"),
             chips: [[plans[k].length + " legs", ""], ["gas ~" + money(R.gas * plans[k].length), "bad"], [R.sanity >= 0 ? "easy on sanity" : "long hours", R.sanity >= 0 ? "good" : "bad"]],
             onPick: function () { RU.takeRoute(r, plans[k]); r.trip = { to: o.to, route: k, legs: plans[k], leg: 0, pace: "normal", options: opts }; r.phase = "pack"; save(); wantArt("trip"); pack(); } };
         }),
@@ -887,7 +911,7 @@
     MT.stage.scene.items = r.stuff.slice(0, 8);
     MT.stage.scene.actors = [{ look: r.you.look, x: 0.5 }];
     var vanFriend = r.friends.filter(function (f) { return f.quirk === "van"; })[0];
-    panel({ title: "Pick a vehicle", text: "Your stuff has to fit. Your plant rides up front no matter what.",
+    panel({ title: "Pick a vehicle", duo: true, text: "Your stuff has to fit. The plant rides up front.",
       items: Object.keys(MT.VEHICLES).map(function (k) {
         var v = MT.VEHICLES[k];
         var ok = (k !== "van" || vanFriend) && (k !== "pods" || r.money >= v.cost);
@@ -1069,9 +1093,9 @@
     if (r.partner && (at === "partner" || at === "parents")) L.push(r.partner.name);
     return L.concat((r.kids || []).map(function (k) { return k.name || "the baby"; }), [r.pet.name]);
   }
-  function livesHere() {
+  function livesHere(gain) {
     var d = document.createElement("div"); d.className = "liveshere";
-    d.innerHTML = "<b>Living here</b> " + ["You"].concat(livesWith()).map(function (x) { return "<span class='chip'>" + esc(x) + "</span>"; }).join(" ");
+    d.innerHTML = "<b>Living here</b> " + ["You"].concat(livesWith()).map(function (x) { return "<span class='chip'>" + esc(x) + "</span>"; }).join(" ") + "<span class='chip good'>+" + gain + " sanity</span>";
     return d;
   }
   // A friend has just moved away for good: say what that changes.
@@ -1107,8 +1131,7 @@
     var fav = r.stuff.slice().sort(function (a, b) { return MT.STUFF[b].joy - MT.STUFF[a].joy; })[0];
     hud();
     panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " " + homeNews(t.was) + " " +
-      (fav ? "You unpack. Once " + (/^(the )?grandma/i.test(MT.STUFF[fav].name) ? "" : "the ") + MT.STUFF[fav].name.toLowerCase().replace(/^the /, "").replace(/^grandma/, "Grandma") + " is out, it feels like home." : "You own nothing. It's freeing.") +
-      " (+" + gain + " sanity)", extra: livesHere(),
+      (fav ? "Once " + (/^(the )?grandma/i.test(MT.STUFF[fav].name) ? "" : "the ") + MT.STUFF[fav].name.toLowerCase().replace(/^the /, "").replace(/^grandma/, "Grandma") + " is out, it feels like home." : "You own nothing. It's freeing."), extra: livesHere(gain),
       actions: (r.stuff.length ? [{ label: "Arrange your things", onClick: function () { arrange(next); } }] : []).concat([{ label: "Continue", go: true, def: true, onClick: next }]) });
     function next() { if (t.baby && !t.named) newKid(); else minis(); }
     // The baby arrived somewhere between the old place and the new one. Name them, then carry on.

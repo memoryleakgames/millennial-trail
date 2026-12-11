@@ -19,7 +19,7 @@
   // you start playing ("?" brings the words back). Games where the words are the game (KEEP) stay open.
   var KEEP = { trivia: 1, yard: 1, bingo: 1 }, openH = 0, barH = 0, barT = 0, pressed = false;
   // What has to stay in view, in scene units: left, top, right, bottom.
-  var SAFE = { park: [0, 100, 1820, 915], couch: [120, 170, 1900, 930], pack: [60, 90, 1890, 935], bill: [60, 60, 1740, 1000], load: [300, 500, 1740, 950],
+  var SAFE = { park: [0, 100, 1820, 915], couch: [120, 170, 1900, 930], pack: [20, 90, 1890, 935], bill: [60, 60, 1740, 1000], load: [300, 500, 1740, 950],
     yard: [340, 420, 1640, 970], darts: [500, 150, 1420, 850], bowl: [180, 300, 1890, 780], gallery: [80, 250, 1840, 880], claw: [150, 120, 1800, 960],
     trivia: [500, 150, 1420, 490], shot: [420, 190, 1500, 925], lawn: [150, 40, 1770, 940], lanyard: [250, 120, 1670, 985], storm: [200, 200, 1700, 790],
     icefish: [400, 130, 1920, 985], ski: [280, 100, 1640, 950], latte: [600, 200, 1300, 985], bingo: [330, 190, 1590, 850], corn: [60, 150, 1860, 985] };
@@ -98,7 +98,7 @@
       },
       panel: function () {
         var c = cur;
-        ctx.panel({ title: def.title(c), html: "<b>↑ is always forward, ↓ is always reverse</b>, whichever way it's facing. ← → steer. " + def.text(c),
+        ctx.panel({ title: def.title(c), html: "<b>↑ is always forward, ↓ is always reverse.</b> ← → steer. " + def.text(c),
           actions: [{ label: "Start over", onClick: function () { GAMES[c.kind].start(c.lvl); } }, skipBtn(def.skip[0], def.skip[1])] });
         ctx.input.menu(null);
       },
@@ -225,7 +225,7 @@
     bumpWord: "CRUNCH", bumpLabel: "Bumps", hud: [420, 140], legend: [10, 600],
     level: function () { var v = parked(); PARKDEF.key = v.key; PARKDEF.size = v.size; return ctx.run.flags.parks = (ctx.run.flags.parks || 0) + 1; },
     title: function (c) { return "Park " + (ctx.run.vehicle === "truck" ? "the truck" : ctx.run.vehicle === "van" ? "the van" : "the car") + " · lot " + Math.min(3, c.lvl); },
-    text: function (c) { return "Get " + parked().name + " into the driveway on the right. Back it in to impress the neighbors. Use the arrows or WASD, a controller's stick, or put a thumb down anywhere and drag. Bumps: " + c.bumps + "."; },
+    text: function (c) { return "Park in the driveway on the right. Back in to impress the neighbors. Bumps: " + c.bumps + "."; },
     skip: ["Get a neighbor to do it", { fx: { money: -40 }, text: "A neighbor named Lou parked it in one go. He accepted $40 and your eternal respect." }],
     doneWord: function (c) { return angDiff(c.ang, Math.PI) < 0.3 ? "BACKED IN!" : "PARKED!"; },
     finish: function (c) {
@@ -260,7 +260,7 @@
     kind: "couch", bg: "mini-house", key: "topcouch", size: [290, 128], model: "tank", speed: 150, turnRate: 1.5,
     bumpWord: "THUD", bumpLabel: "Dents", hud: [1780, 1040], legend: [1676, 420],
     title: function () { return "The couch"; },
-    text: function (c) { return "You and a friend carry the couch from the front door to its spot facing the TV. When in doubt: pivot. Every bump is a dent off your deposit. Dents: " + c.bumps + "."; },
+    text: function (c) { return "Get the couch to its spot facing the TV. When in doubt: pivot. Dents: " + c.bumps + "."; },
     skip: ["Leave it on the curb", { fx: { lose: "couch", sanity: -3 }, text: "The couch lives on the curb now. Someone took it within the hour. It's happier there." }],
     doneWord: function (c) { return c.bumps ? "MADE IT!" : "NOT A SCRATCH!"; },
     finish: function (c) {
@@ -403,7 +403,7 @@
     straps: function () { return cur.need - cur.items.filter(function (it) { return it.strap; }).length; },
     panel: function () {
       var c = cur, left = this.straps();
-      ctx.panel({ title: "The load shifts", text: "You open the back. Everything is leaning, very slowly. You have " + c.need + " straps. Tap the things you'd hate to lose to strap them down. Straps left: " + left + ".",
+      ctx.panel({ title: "The load shifts", text: "Everything is leaning, very slowly. Tap what you'd hate to lose. Straps left: " + left + ".",
         items: c.items.map(function (it) {
           return { label: MT.STUFF[it.id].name, on: it.strap, disabled: it.fell || (!it.strap && left <= 0), chips: [[it.fell ? "fell" : it.strap ? "strapped" : MT.STUFF[it.id].kind, it.fell ? "bad" : it.strap ? "good" : ""]], onPick: function () { LOAD.strap(it); } };
         }),
@@ -603,7 +603,7 @@
       }
       var pile = this.pile();
       ctx.panel({ title: "Pack the " + nm + ": " + this.used() + " of " + (v.slots - c.seats.length * 2) + " slots",
-        text: pile.length ? "Drag your things into the back, or tap one and then a spot. Whatever doesn't fit stays on the curb." : "Everything's in. Somehow.",
+        text: pile.length ? "Drag things in, or tap one and then a spot. The rest stays on the curb." : "Everything's in. Somehow.",
         items: pile.map(function (i) {
           var s = MT.STUFF[c.stuff[i]];
           return { label: s.name, chips: [[s.slots + " slot" + (s.slots > 1 ? "s" : ""), ""], [s.say || s.kind, s.kind === "sentimental" || s.say ? "good" : ""]], onPick: function () { PACK.hold(i); } };
@@ -1058,6 +1058,7 @@
       openH = barH = 0; pressed = false; leave();
       document.body.classList.add("side", "mini");   // upright: the panel goes under the game; wide: a bar over it
       if (KEEP[kind]) document.body.classList.add("keep");
+      document.body.dataset.mini = kind;
       if (kind === "park" || kind === "couch") document.body.classList.add("pad");   // upright: leaves room under the picture for a thumb
       MT.stage.set({ type: "mini", focus: 0.5 });
       if (kind === "bill" && !c.run.friends.length) { end({ fx: {}, skipped: true, text: "You ate alone and paid for yourself. Simple. Bleak. Simple." }); return; }

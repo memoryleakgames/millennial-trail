@@ -726,6 +726,11 @@
           ["Change it, too soon", { sanity: -1 }, "The next station plays it too. There's no escape from being old."]] }
   ];
 
+  // Events where the words are really said out loud by "who". Everything else is the story talking, so the panel leaves
+  // the speaker's name off it (the person still gets a name tag in the scene).
+  MT.SPOKEN = ("ht_room ht_job ht_bar ht_mall cv_lease cv_trivia cv_couchbar cv_roomie bp_closet bp_job bp_brunch bp_rooftop rw_loft rw_startup rw_kiln rw_band " +
+    "tv_pedal tv_openmic ss_hoa ss_commute cf_balcony cf_happyhour sa_tiki ls_supperclub ls_marina pp_cabin dz_coffee sb_cottage sb_pivot nj_lunch burn_checkin " +
+    "lf_rent lf_layoff lf_wedding m_promo m_pod wk_office wk_conf kd_sleep kd_road st_avocado st_lookout st_outlet st_cornmaze").split(" ");
   // Leanings (owner, Dec 10): every choice can quietly lean you toward career, people, creative, roots (staying put,
   // community) or schemes. Your strongest leaning picks a different ending. One tag per choice, in choice order.
   var LEANS = {

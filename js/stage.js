@@ -283,6 +283,48 @@
     var m = !reduced() && ((t + ph * 1.37) % 4.3) < 0.14 ? "blink" : mood;
     return m && A[base + "-" + m] ? base + "-" + m : base;
   }
+  // Who the panel's words are about: a name tag over them, plus a speech bubble when they're the one talking.
+  // who: { look, name, pet, plant, you, partner, says }. spot: where their head ended up this frame, in page pixels.
+  var talk = null, talkT = 0, spot = null;
+  function marker(x, top) {
+    if (!talk || soft) return;
+    var sz = Math.max(34, 13 / view.s), v = seen(), on = talk.says;
+    cx.font = "700 " + sz + "px Rubik, system-ui, sans-serif";
+    var nw = cx.measureText(talk.name).width, w = nw + sz * (on ? 3 : 1), h = sz * 1.55, hx = x, low = innerWidth < innerHeight ? hudBottom() : 0;
+    var ty = Math.max(top - sz * 1.15, v.t + low / view.s + h / 2 + 6);
+    x = Math.max(v.l + w / 2 + 10, Math.min(v.r - w / 2 - 16, x));
+    hx = Math.max(x - w / 2 + sz, Math.min(x + w / 2 - sz, hx));
+    spot = { x: view.x + hx * view.s, y: view.y + top * view.s };
+    var l = x - w / 2, b = ty + h / 2;
+    cx.fillStyle = "#000"; cx.fillRect(l + 6, b - h + 6, w, h);
+    cx.fillStyle = on ? "#FFC845" : "#FAF7F0"; cx.fillRect(l, b - h, w, h);
+    cx.lineWidth = 4; cx.strokeStyle = "#000"; cx.strokeRect(l, b - h, w, h);
+    if (on) {   // a tail down to their head, and three dots taking turns
+      cx.beginPath(); cx.moveTo(hx - sz * 0.35, b - 2); cx.lineTo(hx, b + sz * 0.42); cx.lineTo(hx + sz * 0.35, b - 2); cx.fillStyle = "#FFC845"; cx.fill();
+      cx.beginPath(); cx.moveTo(hx - sz * 0.35, b); cx.lineTo(hx, b + sz * 0.42); cx.lineTo(hx + sz * 0.35, b); cx.stroke();
+    }
+    label(talk.name, on ? l + sz * 0.5 + nw / 2 : x, ty + 1, sz);
+    for (var k = 0; on && k < 3; k++) {
+      var up = reduced() ? 0 : Math.max(0, Math.sin(t * 6 - k * 0.9)) * sz * 0.22;
+      cx.fillStyle = "#1E2328"; cx.beginPath(); cx.arc(l + nw + sz * (1.2 + k * 0.5), ty + sz * 0.08 - up, sz * 0.16, 0, 7); cx.fill();
+    }
+  }
+  // How far down the stats bar reaches over the picture, in page pixels (the tag stays clear of it).
+  var hudAt = 0, hudLow = 0;
+  function hudBottom() {
+    if (t - hudAt > 0.5 || t < hudAt) { hudAt = t; var e = document.getElementById("hud"); hudLow = e && !e.hidden ? Math.max(0, e.getBoundingClientRect().bottom - Math.max(0, view.ay || 0)) : 0; }
+    return hudLow;
+  }
+  // The panel grows a pointer toward whoever is talking, like a speech balloon.
+  function panelTail() {
+    var p = document.getElementById("panel");
+    if (!talk || !talk.says || !spot || p.hidden) return;
+    var r = p.getBoundingClientRect(), side = r.left > spot.x + 30, a, b, c;
+    if (side) { var y = Math.max(r.top + 34, Math.min(r.bottom - 34, spot.y + 30)); a = [r.left + 3, y - 14]; b = [r.left - 24, y - 4]; c = [r.left + 3, y + 14]; }
+    else { var x = Math.max(r.left + 34, Math.min(r.right - 34, spot.x)); a = [x - 15, r.top + 3]; b = [x, r.top - 22]; c = [x + 15, r.top + 3]; }
+    cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#FAF7F0"; cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.lineJoin = "round";
+    cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.lineTo(c[0], c[1]); cx.fill(); cx.stroke(); cx.restore();
+  }
   // Kids stand shorter than grown-ups: a kid, a toddler, a baby sitting on the floor.
   function kidScale(look) { return !/^k\d/.test(look || "") ? 1 : /-baby$/.test(look) ? 0.3 : /-toddler$/.test(look) ? 0.42 : 0.6; }
   MT.kidScale = kidScale;
@@ -476,6 +518,7 @@
     (scene.actors || []).forEach(function (a, n) {
       var p = L.actors[n], hh = p[2] * 170, x = p[0];
       var fc = a.face || (x < L.mid * W ? 1 : -1), dx = perform(n, fc);
+      if (talk && talk.says && talk.look === a.look && !reduced() && talkT < 2.2) lift += Math.abs(Math.sin(talkT * 9)) * 9 * (1 - talkT / 2.2);   // a little bounce as they start talking
       puppet(a.look, x + dx, p[1], hh, fc, n, scene.pick && scene.sel !== n, a.mood); lift = tilt = 0;
       if (scene.pick) {
         hots.push({ x: x - hh * 0.3, y: p[1] - hh - 20, w: hh * 0.6, h: hh + 40, id: n });
@@ -483,6 +526,12 @@
       }
     });
     if (scene.pet && scene.pet !== "fish") petBed(scene.pet, L.pet[0], L.pet[1], L.pet[2]);
+    if (talk && !scene.arrange) {
+      var me = -1; (scene.actors || []).forEach(function (a, n) { if (talk.look && a.look === talk.look) me = n; });
+      if (me >= 0) marker(L.actors[me][0], L.actors[me][1] - L.actors[me][2] * 170 * kidScale(scene.actors[me].look) - 14);
+      else if (talk.pet && scene.pet && L.pet) marker(L.pet[0], L.pet[1] - L.pet[2] * (scene.pet === "fish" ? 130 : 62));
+      else if (talk.plant && scene.plant && L.plant) marker(L.plant[0], L.plant[1] - L.plant[2] * 125);
+    }
     if (scene.sel != null && hots.length && !scene.pick) selBox(hots[scene.sel]);
   };
 
@@ -573,6 +622,7 @@
     if (scene.carKind) car(W * 0.7, 1012, 460, scene.carKind);
     scene.speed = spd;
     if (scene.actors) scene.actors.forEach(function (a, n) { puppet(a.look, W * (scene.carKind ? 0.36 - n * 0.09 : a.x), 1018, 360, 1, n); });
+    if (talk && talk.look && scene.actors) scene.actors.forEach(function (a, n) { if (a.look === talk.look) marker(W * (scene.carKind ? 0.36 - n * 0.09 : a.x), 1018 - 374); });
   };
 
   // Road: parallax layers that tile, the car in the middle, an optional sign rolling in.
@@ -740,6 +790,7 @@
       var sp = (me.spots && me.spots[scene.chat.who]) || [me.x, me.top];
       bubble(scene.chat.text, sp[0], me.top - 30, sg ? sg.x - SIGN_HALF - 20 : null);
     }
+    if (talk && me) { var ts = me.spots && me.spots[talk.partner ? "partner" : talk.pet ? "pet" : talk.you ? "you" : ""]; if (ts) marker(ts[0], me.top - 20); }
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
@@ -1075,6 +1126,7 @@
     cx.beginPath(); cx.rect(view.ax, view.ay, view.aw, view.ah); cx.clip();
     cx.translate(view.x, view.y); cx.scale(view.s, view.s);
     cx.beginPath(); if (view.board) cx.rect(MAP_BOARD.x, MAP_BOARD.y, MAP_BOARD.w, MAP_BOARD.h); else cx.rect(0, 0, W, H); cx.clip();
+    spot = null; talkT += dt;
     waiting = 0; late = scene.type === "mini" ? [] : null;
     (draw[scene.type] || draw.title)();
     cx.restore();
@@ -1089,6 +1141,7 @@
       cx.save(); cx.translate(view.x, view.y); cx.scale(view.s, view.s);
       tags.forEach(function (a) { score.apply(null, a); }); cx.restore();
     }
+    panelTail();
     if (waiting === 0) shown += dt;
     if (react && (react.t += dt) > 2) react = null;
     // The last scene lingers for a moment while the next one's pictures arrive, then fades.
@@ -1146,6 +1199,17 @@
       cv = canvas; cx = cv.getContext("2d"); resize(); addEventListener("resize", resize);
       // In-world lettering (signs, postcards, speech) uses painted and highway faces; the canvas needs them loaded first.
       if (document.fonts && document.fonts.load) { document.fonts.load('40px "Caveat Brush"'); document.fonts.load('800 40px Overpass'); }
+    },
+    talk: function (w) { talk = w || null; talkT = 0; },
+    // The picture to use for someone's face beside their words.
+    face: function (look, cv2) {
+      var tries = 0;
+      (function go() {
+        var k = frameOf(look, 0, look === cast.you ? cast.mood : null), i = img(k) || img("pup-" + look);
+        if (!i) { if (tries++ < 40) setTimeout(go, 100); return; }
+        var w = i.naturalWidth || i.width, h = i.naturalHeight || i.height, q = h * 0.3;
+        cv2.getContext("2d").drawImage(i, (w - q) / 2, 0, q, q, 0, 0, cv2.width, cv2.height);
+      })();
     },
     react: function (k) { react = { k: k, t: 0 }; },
     set: function (s) { if (s !== scene) { snapshot(); age = shown = 0; react = null; } scene = s; hots = []; computeView(); return s; },

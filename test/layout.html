@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Layout audit</title>
+<!-- Opens every event, mini-game and main screen at several screen sizes and lists the panels that scroll or are wordy.
+     Serve the game folder and open /test/layout.html?go  Your own save is put back afterward. window.audit has the list. -->
+<style>body{font:14px sans-serif} iframe{border:2px solid}</style><pre id="out">Add ?go to start.</pre><iframe id="f"></iframe>
+<script>
+(async function () {
+  if (!/[?&]go/.test(location.search)) return;
+  var K = "ml.mt.save", mine = localStorage.getItem(K), f = document.getElementById("f");
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var out = window.audit = { rows: [], errors: [], done: false };
+  for (var size of [[375, 640], [393, 749], [844, 390], [1024, 620], [1280, 720]]) {
+    f.style.width = size[0] + "px"; f.style.height = size[1] + "px";
+    localStorage.removeItem(K); f.src = "../index.html?t=" + Math.random(); await new Promise(function (r) { f.onload = r; });
+    var w = f.contentWindow, d = w.document, $ = function (id) { return d.getElementById(id); };
+    w.addEventListener("error", function (e) { out.errors.push(e.message); });
+    await sleep(400); $("tnew").click(); await sleep(400);
+    function look(name) {
+      var p = $("panel"); if (p.hidden) return;
+      var over = p.scrollHeight - p.clientHeight, words = $("ptext").innerText.trim().split(/\s+/).length;
+      out.rows.push({ at: size.join("x"), name: name, over: over, words: words, h: Math.round(p.getBoundingClientRect().height) });
+    }
+    look("setup"); d.querySelector("#pacts .go").click(); await sleep(450); look("meet friends"); d.querySelector("#pacts .go").click(); await sleep(450); look("street");
+    var r = w.MT.debug.run(), M = w.MT, base = JSON.stringify(r);
+    r.partner = { look: "p1", name: "Robin" }; r.money = 3000;
+    for (var ev of M.EVENTS) { M.debug.event(ev.id); await sleep(30); look("event " + ev.id); }
+    r.phase = "live"; delete r.pending;
+    M.debug.pack(); await sleep(450); look("vehicle");
+    r.city = "hometown"; r.season = 3; r.trip = null; r.chapter = 2; M.debug.live(); await sleep(450); look("move reason");
+    d.querySelector("#pacts .go").click(); await sleep(450); look("map"); d.querySelector("#pacts .go").click(); await sleep(450); look("route");
+    var trip = JSON.parse(JSON.stringify(r.trip));
+    d.querySelector("#pitems .opt").click(); await sleep(450); look("vehicle 2"); d.querySelector("#pitems .opt").click(); await sleep(700); look("pack");
+    M.mini.stop(); r.trip = { to: "brickport", route: "x", legs: [], leg: 0 }; M.debug.arrive(); await sleep(450); look("arrive");
+    for (var g of Object.keys(M.mini._test.games())) {
+      var c = M.debug.mctx(); c.opts = { vehicle: "truck", stuff: r.stuff, take: null, seats: 0, left: r.stuff.slice(0, 6) };
+      try { M.mini.start(g, c, function () {}); await sleep(120); look("mini " + g); } catch (e) { out.errors.push(g + " " + e.message); }
+      M.mini.stop();
+    }
+    r = M.debug.run(); r.phase = "live"; r.season = 0; r.chapter = 3; r.trip = null; delete r.pending; M.debug.live(); await sleep(450); look("street 2");
+    for (var i = 0; i < 10 && !/is over/.test($("ptitle").textContent); i++) { (d.querySelector("#pacts .go") || d.querySelector("#pitems .opt:not(:disabled)") || d.querySelector("#pacts .btn")).click(); await sleep(450); look("play: " + $("ptitle").textContent); }
+    d.querySelector("#pacts .go") && d.querySelector("#pacts .go").click(); await sleep(50);
+    M.debug.ending("known"); await sleep(450); look("ending");
+  }
+  f.src = "about:blank"; await sleep(60); if (mine == null) localStorage.removeItem(K); else localStorage.setItem(K, mine);
+  out.done = true; document.getElementById("out").textContent = "Done. " + out.rows.filter(function (x) { return x.over > 1; }).length + " scroll.";
+})().catch(function (e) { window.audit.errors.push("stopped: " + e.stack); window.audit.done = true; });
+</script>

@@ -762,6 +762,91 @@ MT.ART = {
 "src": "art/potted-pothos-sad.webp?v=9a547d5c",
 "w": 386
 },
+"prop-cap-bike": {
+"h": 420,
+"src": "art/prop-cap-bike.webp?v=3e21948e",
+"w": 420
+},
+"prop-cap-bus1": {
+"h": 420,
+"src": "art/prop-cap-bus1.webp?v=027dd1b4",
+"w": 420
+},
+"prop-cap-bus2": {
+"h": 420,
+"src": "art/prop-cap-bus2.webp?v=4e307486",
+"w": 420
+},
+"prop-cap-bus3": {
+"h": 420,
+"src": "art/prop-cap-bus3.webp?v=09d36f36",
+"w": 420
+},
+"prop-cap-car": {
+"h": 420,
+"src": "art/prop-cap-car.webp?v=e283831e",
+"w": 420
+},
+"prop-cap-cross": {
+"h": 420,
+"src": "art/prop-cap-cross.webp?v=dae5b534",
+"w": 420
+},
+"prop-cap-hyd1": {
+"h": 420,
+"src": "art/prop-cap-hyd1.webp?v=515e3bf9",
+"w": 420
+},
+"prop-cap-hyd2": {
+"h": 420,
+"src": "art/prop-cap-hyd2.webp?v=90661f7f",
+"w": 420
+},
+"prop-cap-hyd3": {
+"h": 420,
+"src": "art/prop-cap-hyd3.webp?v=ff2a920e",
+"w": 420
+},
+"prop-cap-light1": {
+"h": 420,
+"src": "art/prop-cap-light1.webp?v=8305ee02",
+"w": 420
+},
+"prop-cap-light2": {
+"h": 420,
+"src": "art/prop-cap-light2.webp?v=6aa9e14d",
+"w": 420
+},
+"prop-cap-light3": {
+"h": 420,
+"src": "art/prop-cap-light3.webp?v=3a2dd027",
+"w": 420
+},
+"prop-cap-mail": {
+"h": 420,
+"src": "art/prop-cap-mail.webp?v=2648deb6",
+"w": 420
+},
+"prop-cap-palm": {
+"h": 420,
+"src": "art/prop-cap-palm.webp?v=7c48f666",
+"w": 420
+},
+"prop-cap-stairs": {
+"h": 420,
+"src": "art/prop-cap-stairs.webp?v=6ce8414e",
+"w": 420
+},
+"prop-cap-store": {
+"h": 420,
+"src": "art/prop-cap-store.webp?v=634e3134",
+"w": 420
+},
+"prop-cartridge": {
+"h": 420,
+"src": "art/prop-cartridge.webp?v=efcd6d98",
+"w": 394
+},
 "pup-boss": {
 "h": 640,
 "src": "art/pup-boss.webp?v=e3317f23",

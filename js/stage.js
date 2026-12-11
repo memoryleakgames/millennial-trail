@@ -1410,7 +1410,9 @@
     var gap = innerHeight - (view.y + view.h);
     if (scene.type === "mini" && sideLayout() && gap > 0.5 && gap < view.h * 0.4) {
       var y1 = Math.floor((view.y + view.h) * dpr) - 1, gh = Math.ceil(gap * dpr) + 2;
-      cx.save(); cx.setTransform(1, 0, 0, -1, 0, y1 + gh); cx.drawImage(cv, 0, y1 - gh, cv.width, gh, 0, 0, cv.width, gh); cx.restore();
+      // (A game drawn as a flat card, like the captcha, just carries its plain backdrop on down.)
+      if (MT.mini.flat && MT.mini.flat()) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = MT.mini.flat(); cx.fillRect(0, y1, cv.width, gh); cx.restore(); }
+      else { cx.save(); cx.setTransform(1, 0, 0, -1, 0, y1 + gh); cx.drawImage(cv, 0, y1 - gh, cv.width, gh, 0, 0, cv.width, gh); cx.restore(); }
     }
     if (late) {
       var tags = late; late = null;

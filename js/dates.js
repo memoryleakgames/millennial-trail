@@ -189,7 +189,7 @@
     lamp: ["glow", "tick", "Click. Much better.", "Click."],
     books: ["wiggle", "tick", "You reread the first chapter. Again.", "There's a receipt in here from 2003, used as a bookmark."],
     quilt: ["wiggle", "tick", "Smells like Grandma's house. Cedar and one cough drop.", "One square used to be your baby blanket."],
-    console: ["flicker", "star", "You blow on the cartridge. It works. It has always worked.", "You beat level one. You've earned a nap."],
+    console: ["flicker", "star", "You blow into the controller port too, just to be safe. It works. Science.", "You beat level one. You've earned a nap."],
     poster: ["wiggle", "tick", "You straighten it. It un-straightens.", "You never saw that band. You've told people you did."],
     beanbag: ["wiggle", "box", "You sit down. You live here now.", "Getting up takes three tries and a grunt."],
     dresser: ["wiggle", "door", "The bottom drawer still sticks.", "You find twenty dollars. No, a takeout menu.",

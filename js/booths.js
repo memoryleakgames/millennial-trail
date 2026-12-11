@@ -954,5 +954,98 @@
   };
 
   K.add("claw", CLAW); K.add("trivia", TRIVIA); K.add("shot", SHOT); K.add("lawn", LAWN); K.add("lanyard", LANYARD); K.add("storm", STORM);
+  // ---------- The road: the captcha toll booth (easter eggs, pass 3) ----------
+  // The gate won't lift until you select every square with traffic lights. Then buses, for safety. Some squares could go
+  // either way (half a pole, an empty bus stop); those count whatever you pick, as nobody really knows. Tap squares, or
+  // move with the arrows and press confirm; VERIFY checks.
+  var CAP_TILES = { light1: { light: 1 }, light2: { light: 1 }, light3: { light: 0.5, hyd: 0.5 }, bus1: { bus: 1 }, bus2: { bus: 1 }, bus3: { bus: 0.5 },
+    hyd1: { hyd: 1 }, hyd2: { hyd: 1 }, hyd3: { hyd: 1 }, bike: {}, store: {}, palm: {}, cross: {}, mail: { hyd: 0.5 }, car: {}, stairs: {} };
+  var CAP_NAMES = { light: "traffic lights", bus: "buses", hyd: "fire hydrants" };
+  var CAPTCHA = {
+    T: 200, GAP: 12, TOP: 250,
+    start: function () {
+      var order = shuffle(["light", "bus", "hyd"]);
+      K.begin({ kind: "captcha", targets: order.slice(0, 2), round: 0, misses: 0, sel: 0, keys: false, flash: 0, msg: "", done: false });
+      this.deal();
+    },
+    deal: function () {
+      var c = cur(), t = c.targets[c.round], ids = Object.keys(CAP_TILES);
+      var yes = ids.filter(function (k) { return CAP_TILES[k][t]; }), no = shuffle(ids.filter(function (k) { return !CAP_TILES[k][t]; }));
+      c.tiles = shuffle(yes.concat(no.slice(0, 9 - yes.length))); c.on = c.tiles.map(function () { return false; });
+      this.panel();
+    },
+    panel: function () {
+      var c = cur();
+      panel({ title: "Toll booth · prove you're human", text: "Tap every square with " + CAP_NAMES[c.targets[c.round]] + ", then press VERIFY. (Arrows and confirm work too.)",
+        actions: [skipBtn("Pay the $5 human fee", { fx: { money: -5 }, text: "You pay $5 to skip being a human. The gate lifts. Honestly, worth it." })] });
+    },
+    cell: function (k) {
+      if (k === 9) return { x: 960, y: this.TOP + 3 * (this.T + this.GAP) + 46, w: 420, h: 84 };
+      return { x: 960 + ((k % 3) - 1) * (this.T + this.GAP), y: this.TOP + Math.floor(k / 3) * (this.T + this.GAP) + this.T / 2, w: this.T, h: this.T };
+    },
+    press: function (k) {
+      var c = cur(); if (c.done) return;
+      if (k === 9) return this.verify();
+      c.on[k] = !c.on[k]; sfx("tick");
+    },
+    verify: function () {
+      var c = cur(), t = c.targets[c.round];
+      var ok = c.tiles.every(function (id, k) { var v = CAP_TILES[id][t] || 0; return v === 0.5 || (v === 1) === c.on[k]; });
+      if (!ok) {
+        c.misses++; c.flash = 0.6; sfx("thump");
+        if (c.misses >= 3) { c.done = true; c.msg = "Fine. Close enough."; c.wait = 1; return; }
+        c.msg = "Please try again."; return this.deal();
+      }
+      sfx("good");
+      if (c.round === 0) { c.round = 1; c.msg = "Please try again. (You were right. Just checking.)"; return this.deal(); }
+      c.done = true; c.msg = "Verified. Welcome, human."; c.wait = 1;
+    },
+    update: function (input, dt) {
+      var c = cur();
+      if (c.flash > 0) c.flash -= dt;
+      if (c.done) { if ((c.wait -= dt) <= 0 && !c.over) { c.over = true; this.finish(); } return; }
+      var r = c.sel === 9 ? 3 : Math.floor(c.sel / 3), col = c.sel === 9 ? 1 : c.sel % 3;
+      if (input.pressed("left") && r < 3) { c.sel = r * 3 + (col + 2) % 3; c.keys = true; }
+      if (input.pressed("right") && r < 3) { c.sel = r * 3 + (col + 1) % 3; c.keys = true; }
+      if (input.pressed("up")) { c.sel = r === 0 ? 9 : r === 3 ? 7 : c.sel - 3; c.keys = true; }
+      if (input.pressed("down")) { c.sel = r === 3 ? 1 : r === 2 ? 9 : c.sel + 3; c.keys = true; }
+      if (input.pressed("confirm")) { if (c.keys) this.press(c.sel); else c.keys = true; }
+    },
+    finish: function () {
+      var c = cur();
+      end(c.misses === 0 ? { fx: { sanity: 5 }, text: "The gate lifts. A screen says THANK YOU, HUMAN. It's the nicest thing anyone has said to you all week." } :
+        c.misses < 3 ? { fx: { sanity: 2 }, text: "The gate lifts. You are a human, officially, after only " + (c.misses + 2) + " tries." } :
+        { fx: { sanity: -2 }, text: "After three tries the gate gives up and lifts anyway. You'll never know if the pole counted." });
+    },
+    draw: function (cx, W, Hh) {
+      var c = cur(), self = this, t = c.targets[c.round], left = 960 - 1.5 * this.T - this.GAP - 24, wide = 3 * this.T + 2 * this.GAP + 48;
+      cx.fillStyle = "#2C343D"; cx.fillRect(0, 0, W, Hh);
+      var shake = c.flash > 0 && !MT.reducedMotion() ? Math.sin(c.flash * 60) * 10 : 0;
+      cx.save(); cx.translate(shake, 0);
+      cx.fillStyle = "#000"; cx.fillRect(left + 10, 60, wide, 990);
+      cx.fillStyle = "#FFFFFF"; cx.fillRect(left, 50, wide, 990); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(left, 50, wide, 990);
+      cx.fillStyle = "#3DA5F4"; cx.fillRect(left + 24, 74, wide - 48, 150);
+      H.label("Select all squares with", 960, 118, 34, "#1E2328", "center", 500);
+      H.label(CAP_NAMES[t], 960, 174, 58, "#1E2328", "center", 800);
+      c.tiles.forEach(function (id, k) {
+        var p = self.cell(k), s = c.on[k] ? self.T * 0.82 : self.T;
+        if (!H.drawImg("prop-cap-" + id, p.x - s / 2, p.y - s / 2, s, s)) { cx.fillStyle = "#B9C9A8"; cx.fillRect(p.x - s / 2, p.y - s / 2, s, s); H.label(id, p.x, p.y, 26); }
+        if (c.on[k]) { cx.fillStyle = "#3DA5F4"; cx.beginPath(); cx.arc(p.x - s / 2 + 6, p.y - s / 2 + 6, 26, 0, 7); cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke(); H.label("✓", p.x - s / 2 + 6, p.y - s / 2 + 8, 32, "#000"); }
+        if (c.keys && c.sel === k && !c.done) { cx.strokeStyle = "#FFC845"; cx.lineWidth = 10; cx.strokeRect(p.x - self.T / 2 - 5, p.y - self.T / 2 - 5, self.T + 10, self.T + 10); }
+      });
+      var v = this.cell(9);
+      cx.fillStyle = "#3DA5F4"; cx.fillRect(v.x - v.w / 2, v.y - v.h / 2, v.w, v.h); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(v.x - v.w / 2, v.y - v.h / 2, v.w, v.h);
+      H.label("VERIFY", v.x, v.y + 2, 40, "#1E2328", "center", 800);
+      if (c.keys && c.sel === 9 && !c.done) { cx.strokeStyle = "#FFC845"; cx.lineWidth = 10; cx.strokeRect(v.x - v.w / 2 - 8, v.y - v.h / 2 - 8, v.w + 16, v.h + 16); }
+      if (c.msg) H.label(c.msg, 960, 1003, c.msg.length > 40 ? 22 : 30, c.done && c.misses < 3 ? "#1D6831" : "#C0392B", "center", 700);
+      cx.restore();
+    },
+    pointer: function (type, p) {
+      if (type !== "down") return; var c = cur(), self = this;
+      for (var k = 0; k < 10; k++) { var q = self.cell(k); if (Math.abs(p.x - q.x) < q.w / 2 && Math.abs(p.y - q.y) < q.h / 2) { c.sel = k; c.keys = false; self.press(k); return; } }
+    }
+  };
+  K.add("captcha", CAPTCHA);
+
   K.add("icefish", ICE); K.add("ski", SKI); K.add("latte", LATTE); K.add("bingo", BINGO); K.add("corn", CORN);
 })();

@@ -161,7 +161,7 @@
     cameFrom[id] = document.activeElement;
     $(id).hidden = false; sheetStack.push(id);
     underSheets();
-    if (id === "menu") $("mstats").textContent = stats();
+    if (id === "menu") { $("mstats").textContent = stats(); $("mtrail").textContent = trailStatus(); $("mtrail").hidden = !run(); }
     input.menu($(id));
     var f = $(id).querySelector(".btn.go, .btn, input, select");
     if (f) f.focus({ preventScroll: true });
@@ -591,6 +591,75 @@
     document.body.appendChild(box);
     setTimeout(function () { box.remove(); }, 3600);
   }
+  // ---------- Frame jokes (easter eggs, pass 3, owner Dec 11) ----------
+  // The pause screen tells you how you're doing the way the old trail game did.
+  function trailStatus() {
+    var r = run(); if (!r) return "";
+    var s = r.sanity, b = r.burnout, m = r.money;
+    return "Date: " + (1986 + r.age) + "\nHealth: " + (s >= 70 ? "good" : s >= 45 ? "fair" : s >= 25 ? "poor" : "very poor") +
+      "\nPace: " + (b < 25 ? "steady" : b < 50 ? "40-hour weeks" : b < 75 ? "60-hour weeks" : "grueling") +
+      "\nRations: " + (m < 0 ? "bare bones (cereal for dinner)" : m < 300 ? "meager (ramen)" : m < 1500 ? "filling (takeout)" : "lavish (brunch)");
+  }
+  // Leave the game alone and you go "away", like an old instant messenger. Leave it longer and it asks if you're still there.
+  var AWAY = ["brb, being an adult", "afk, staring into the fridge", "away: doing laundry (emotionally)", "brb, my mom is on the phone", "gone to get the mail. there's no mail"];
+  var idleAt = Date.now(), idleN = 0, awayOn = false, asked = false;
+  function stirred() {
+    idleAt = Date.now(); asked = false;
+    if (awayOn) { awayOn = false; $("away").hidden = true; }
+  }
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (k) { addEventListener(k, stirred, { capture: true, passive: true }); });
+  setInterval(function () {
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (var i = 0; i < pads.length; i++) {
+      var g = pads[i]; if (!g) continue;
+      if (g.buttons.some(function (b) { return b.pressed; }) || g.axes.some(function (a) { return Math.abs(a) > 0.5; })) stirred();
+    }
+    if (document.hidden) { idleAt = Date.now(); return; }   // a hidden tab is paused, not idle
+    var quiet = (Date.now() - idleAt) / 1000;
+    if (quiet > 120 && !awayOn && !asked) {
+      awayOn = true; $("away").querySelector("span").textContent = AWAY[idleN++ % AWAY.length]; $("away").hidden = false;
+    }
+    if (quiet > 600 && !asked && !openSheets() && $("title").hidden && run()) {
+      asked = true; awayOn = false; $("away").hidden = true; openSheet("idle");
+    }
+  }, 1000);
+  $("idleyes").addEventListener("click", function () { toast("Great. Your life missed you."); });
+  $("idlemore").addEventListener("click", function () { toast("Five more minutes. Sure. That's what we all say."); });
+
+  // Once a life, the next town takes a moment to load: the bar races to 99%, sticks there, then jumps. A tap skips it.
+  function load99(r, done) {
+    if (r.flags.load99 || r.lived.length < 2 || practice) return done();
+    r.flags.load99 = true; save();
+    var box = $("load99"), bar = box.querySelector("i"), pct = box.querySelector("span"), t0 = performance.now(), over = false;
+    box.querySelector("p").textContent = "Loading " + MT.CITIES[(r.trip && r.trip.to) || r.city].name + "...";
+    box.hidden = false;
+    function stop() { if (over) return; over = true; box.hidden = true; box.removeEventListener("click", stop); done(); }
+    box.addEventListener("click", stop);
+    (function tick() {
+      if (over) return;
+      var k = (performance.now() - t0) / 1000, p = k < 0.9 ? Math.round(99 * (1 - Math.pow(1 - k / 0.9, 2))) : k < 2.4 ? 99 : 100;
+      bar.style.width = p + "%"; pct.textContent = p + "%";
+      if (k > 2.7) return stop();
+      requestAnimationFrame(tick);
+    })();
+  }
+  // Now and then a mini-game loads like an old console: you blow on the cartridge first. It works. It always works.
+  MT.cartridge = {
+    want: function (kind, c) {
+      var r = c && c.run; if (!r || practice || kind === "pack") return false;
+      if (!r.flags.cart) { r.flags.cart = true; return true; }
+      return Math.random() < 0.12;
+    },
+    play: function (done) {
+      var box = $("cart"), p = box.querySelector("p"), over = false, timers = [];
+      function stop() { if (over) return; over = true; timers.forEach(clearTimeout); box.hidden = true; box.classList.remove("blow"); box.removeEventListener("click", stop); done(); }
+      p.textContent = "Blowing on the cartridge..."; box.hidden = false; box.addEventListener("click", stop);
+      box.classList.remove("blow"); void box.offsetWidth; box.classList.add("blow"); MT.sfx.tick();
+      timers.push(setTimeout(function () { p.textContent = "It works. It always works."; MT.sfx.star(); }, 900));
+      timers.push(setTimeout(stop, 1800));
+    }
+  };
+
   // ---------- Mini-game practice (playtest only) ----------
   // Every mini-game from a list, on a throwaway life, so testing one doesn't mean playing a whole life to reach it.
   // Hidden on the live site unless the address has ?minis. A link straight to one: ?mini=claw (or #mini=claw).
@@ -598,7 +667,7 @@
   var PRACTICE = [
     ["park", "Park the truck", "Every move", /^(mini-lot|top)/], ["couch", "Carry the couch", "Moves to a walk-up", /^(mini-house|top)/],
     ["pack", "Pack the car", "Every move", /^item-/], ["yard", "Yard sale", "What didn't fit", /^(mini-yard|item-|pup-buyer|pup-stranger)/],
-    ["bill", "Split the bill", "From events", /^(mini-bill|mini-table|food-)/], ["load", "The load shifts", "From road events", /^(mini-truckbox|item-)/]
+    ["bill", "Split the bill", "From events", /^(mini-bill|mini-table|food-)/], ["load", "The load shifts", "From road events", /^(mini-truckbox|item-)/], ["captcha", "Captcha toll booth", "From a road event", /^prop-cap-/]
   ].concat(Object.keys(MT.CITY_GAMES).map(function (c) { var g = MT.CITY_GAMES[c]; return [g.game, g.name, MT.CITIES[c].name + " hangout", null, c]; }));
   function practiceRun(city) {
     var r = RU.newRun((Math.random() * 1e9) | 0), fr = MT.FRIENDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2);
@@ -791,7 +860,7 @@
     if (what === "city") { cityArt(r.city); keys.push("room-work-" + r.city, "room-hang-" + r.city); add(/^mini-(bill|table)$|^sprite-(coaster|walker|cyclist|bird|passcar|pass-)|^item-d-|^mark-any-/); }
     if (what === "trip" && r.trip) {
       (r.trip.legs || []).forEach(function (l) { add(new RegExp("^road-" + l.biome + "-")); (l.stops || []).forEach(function (s) { keys.push("stop-" + s, s === "couch" ? "sign-town-" + l.biome : "sign-" + s); }); });
-      add(/^road-(night|storm|blue|pink)-sky$|^sprite-balloon$/); add(/^mini-pack/); add(/^mini-(truckbox|yard|lot|house)$/);
+      add(/^road-(night|storm|blue|pink)-sky$|^sprite-balloon$/); add(/^mini-pack/); add(/^mini-(truckbox|yard|lot|house)$/); add(/^prop-cap-|^mark-any-/);
       cityArt(city);
     }
     MT.stage.want(keys.concat(extra || []));
@@ -1121,7 +1190,7 @@
   }
   function drive() {
     var r = run(), t = r.trip; r.phase = "drive"; hud(); wantArt("trip");
-    if (t.leg >= t.legs.length) return arrive();
+    if (t.leg >= t.legs.length) return load99(r, arrive);
     // Closed the page while stopped at the roadside signs? That leg is driven and paid for: show the signs again.
     var signs = t.at === "signs" && t.leg > 0 && t.legs[t.leg - 1].stops.length > 0, n = signs ? t.leg - 1 : t.leg;
     if (!signs) delete t.at;
@@ -1434,7 +1503,7 @@
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/^(file|blob|data):/.test(location.href))
       navigator.serviceWorker.register("sw.js").catch(function () {});
   } catch (e) {}
-  MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); }, pack: function () { pack(); }, arrive: function () { arrive(); }, event: function (id) { var e = RU.eventById(id); if (e) playEvent(e, live, { room: "home-" + run().city }); } };
+  MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); }, pack: function () { pack(); }, arrive: function () { arrive(); }, load99: function () { var r = run(); delete r.flags.load99; load99(r, function () { toast("Loaded."); }); }, event: function (id) { var e = RU.eventById(id); if (e) playEvent(e, live, { room: "home-" + run().city }); } };
   var direct = (location.search + location.hash).match(/[?&#]mini=(\w+)/);
   var directP = direct && MT.practiceOn && PRACTICE.filter(function (p) { return p[0] === direct[1] || p[4] === direct[1]; })[0];
   if (directP) practicePlay(directP); else showTitle();

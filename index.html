@@ -77,9 +77,23 @@
     <button id="mcode" type="button" class="btn">Save code (move to another device)</button>
     <button id="mquit" type="button" class="btn">Quit to title</button>
   </div>
+  <p id="mtrail" class="trailstat"></p>
   <p id="mstats" class="fine"></p>
   <p class="fine">The game saves at every stop.</p>
 </section>
+
+<!-- Easter eggs: the idle prompt, the away message, the 99% bar and the cartridge (js/game.js, "Frame jokes") -->
+<section id="idle" class="sheet" hidden role="dialog" aria-modal="true" aria-label="Are you still watching?">
+  <div class="phead"><h2>Are you still watching Millennial Trail?</h2></div>
+  <p class="fine">Your life has been paused for a while. It's fine. Ours too.</p>
+  <div class="acts col">
+    <button id="idleyes" type="button" class="btn go" data-ml-back data-close="idle">Yes</button>
+    <button id="idlemore" type="button" class="btn" data-close="idle">Five more minutes</button>
+  </div>
+</section>
+<div id="away" class="away" hidden aria-live="polite"><b>Away</b> <span></span></div>
+<div id="load99" class="load99" hidden role="status"><p></p><div class="bar"><i></i></div><span>0%</span></div>
+<div id="cart" class="cart" hidden role="status"><img src="art/prop-cartridge.webp" alt="" onerror="this.remove()"><p>Blowing on the cartridge...</p></div>
 
 <!-- How to play -->
 <section id="help" class="sheet wide" hidden role="dialog" aria-modal="true" aria-label="How to play">

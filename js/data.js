@@ -107,7 +107,7 @@
     motel: { name: "The Sleepy Pines Motel", biome: "any", sign: "MOTEL · VACANCY · ICE" },
     diner: { name: "Dot's Diner", biome: "any", sign: "PIE · COFFEE · PIE" },
     truckstop: { name: "Big Rig Oasis", biome: "plains", sign: "SHOWERS · JERKY · FAITH" },
-    couch: { name: "Dev's couch", biome: "any", sign: "Your college roommate lives here, you think" },
+    couch: { name: "Dev's couch", biome: "any", sign: "Dev from college lives here. Probably." },
     yardsale: { name: "A yard sale", biome: "south", sign: "YARD SALE → EVERYTHING MUST GO" },
     lookout: { name: "Scenic lookout", biome: "hills", sign: "SCENIC VIEW · 1/2 MI" },
     outlet: { name: "The outlet mall", biome: "hills", sign: "OUTLETS · 40 STORES · NO CLOCKS" },

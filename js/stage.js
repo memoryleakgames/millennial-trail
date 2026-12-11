@@ -449,8 +449,9 @@
       cx.fillStyle = "#6E6E6E"; cx.fillRect(0, 830, W, 130);
       cx.fillStyle = "#E8C84A"; for (var x = 0; x < W; x += 200) cx.fillRect(x, 890, 90, 10);
     });
-    var road = 930;
-    if (g) { var top = H - g.h, rt = g.roadTop || 0.43, rb = g.roadBot || 0.75; road = top + g.h * (rt + (rb - rt) * 0.72); }
+    var road = 930, verge = 830;
+    if (g) { var top = H - g.h, rt = g.roadTop || 0.43, rb = g.roadBot || 0.75; road = top + g.h * (rt + (rb - rt) * 0.72); verge = top + g.h * rt; }
+    var sg = scene.sign ? signPlace() : null;
     // Landmarks: sprites made for this biome roll past behind the road, about one per screen.
     var marks = Object.keys(MT.ART || {}).filter(function (k) { return k.indexOf("mark-" + bi + "-") === 0; });
     if (marks.length) {
@@ -458,22 +459,21 @@
       for (var n = Math.floor(d / gap) - 1; n <= Math.floor((d + W) / gap) + 1; n++) {
         var key = marks[((n * 7 + v * 3) % marks.length + marks.length) % marks.length], ma = MT.ART[key], mi = img(key);
         var mx = n * gap - d + ((n * 613) % 700), mh = ma ? Math.min(420, ma.h) : 0;
-        var signX = scene.sign ? signSpot() : -1e9;
-        if (mi && n % 3 !== 2 && Math.abs(mx + (mh * ma.w / ma.h) / 2 - signX) > 520) { var mw = mh * ma.w / ma.h; cx.drawImage(mi, mx, road - 70 - mh, mw, mh); }
+        var signX = sg ? sg.x : -1e9;
+        // Landmarks near a roadside sign fade out so the sign stands alone.
+        var mw = ma ? mh * ma.w / ma.h : 0, fade = Math.max(0, Math.min(1, (Math.abs(mx + mw / 2 - signX) - 450) / 450));
+        if (mi && n % 3 !== 2 && fade > 0) { cx.globalAlpha = fade; cx.drawImage(mi, mx, road - 70 - mh, mw, mh); cx.globalAlpha = 1; }
       }
     }
     scene.dist = saved;
     // A sign ahead: the car drops back to the left so the sign stands clear in front of it.
-    // A sign ahead: the car drops back so the sign stands clear in front of it. If the window is too narrow
-    // for both, the sign is drawn over the car so it can always be read.
-    var sx = signSpot(), fl = (view.freeL || 0) * W, clen = 470 * (({ truck: 1.6, van: 1.12 })[scene.carKind] || 1);
-    var carX = scene.sign ? Math.max(fl + clen / 2 + 20, Math.min(W * 0.42, sx - SIGN_HALF - 40 - clen / 2)) : W * 0.42;
-    var clash = scene.sign && carX + clen / 2 > sx - SIGN_HALF;
-    function drawSign() { if (scene.sign.town) welcomeSign(scene.sign, sx, road - 64); else roadSign(scene.sign, sx, road - 64); }
-    if (scene.sign && !clash) drawSign();
+    // A sign ahead rolls in with the roadside and stops in the middle of the view; the car eases back to the
+    // left as it comes (at least its front half stays on screen). Too narrow for both: the sign is drawn on top.
+    var carX = sg ? sg.carX : W * 0.42;
+    if (sg && !sg.clash) roadsideSign(scene.sign, sg.x, verge);
     var me = car(carX, road, 470, scene.carKind);
-    if (scene.sign && clash) drawSign();
-    if (scene.say && me) bubble(scene.say, me.x + me.len * 0.3, me.top - 30, scene.sign ? sx - SIGN_HALF - 20 : null);
+    if (sg && sg.clash) roadsideSign(scene.sign, sg.x, verge);
+    if (scene.say && me && sg && sg.k > 0.97) bubble(scene.say, me.x + me.len * 0.3, me.top - 30, sg.x - SIGN_HALF - 20);
     var L = LIGHT[scene.light] || LIGHT.day;
     if (L[0]) { cx.fillStyle = L[0]; cx.fillRect(0, 0, W, H); }
     if (L[1]) { cx.fillStyle = L[1]; cx.fillRect(0, 0, W, H * 0.6); }
@@ -481,50 +481,71 @@
     if (scene.trip) tripBar(scene.trip);
   };
   // A hand-painted wooden sign on two posts, planted on the verge behind the road, like the landmarks.
-  function roadSign(text, x, base) {
-    cx.save();
-    cx.font = '46px "Caveat Brush", Rubik, cursive';
-    var words = text.split(" "), lines = [""], maxW = 380;
-    words.forEach(function (w) { var tl = lines[lines.length - 1]; if (tl && cx.measureText(tl + " " + w).width > maxW) lines.push(w); else lines[lines.length - 1] = tl ? tl + " " + w : w; });
-    var bw = Math.max.apply(null, lines.map(function (l) { return cx.measureText(l).width; })) + 70, bh = lines.length * 50 + 44;
-    var top = base - 190 - bh, l = x - bw / 2;
-    ground(x, base, bw * 0.45, 0.6);
-    [-0.32, 0.32].forEach(function (f) { cx.fillStyle = "#6B4A2B"; cx.fillRect(x + f * bw - 9, top + bh - 10, 18, base - top - bh + 10); cx.fillStyle = "rgba(0,0,0,.18)"; cx.fillRect(x + f * bw + 3, top + bh - 10, 6, base - top - bh + 10); });
-    cx.fillStyle = "rgba(0,0,0,.25)"; cx.fillRect(l + 8, top + 10, bw, bh);
-    cx.fillStyle = "#C79A62"; cx.fillRect(l, top, bw, bh);
-    cx.strokeStyle = "rgba(90,55,25,.45)"; cx.lineWidth = 3;   // plank seams and a frame
-    for (var py = top + bh / 3; py < top + bh - 4; py += bh / 3) { cx.beginPath(); cx.moveTo(l + 6, py); cx.lineTo(l + bw - 6, py); cx.stroke(); }
-    cx.strokeStyle = "#5A3A1E"; cx.lineWidth = 8; cx.strokeRect(l + 4, top + 4, bw - 8, bh - 8);
-    cx.fillStyle = "#3A2412"; cx.textAlign = "center"; cx.textBaseline = "middle";
-    lines.forEach(function (ln, n) { cx.fillText(ln, x, top + 22 + 25 + n * 50); });
-    cx.restore();
+  // Roadside signs: blank sign art with the words painted on, a little see-through so the grain shows.
+  var SIGN_HALF = 270;   // half a sign's width in the scene
+  // The blank face of each sign art, as fractions of the picture (measured from the art).
+  var FACE_WOOD = { x: 0.13, y: 0.09, w: 0.73, h: 0.43 }, FACE_GREEN = { x: 0.05, y: 0.075, w: 0.9, h: 0.41 };
+  var SIGNS = {
+    wood: { key: "mark-sign-wood", face: FACE_WOOD, ink: "#4A2A14", font: '"Caveat Brush", Rubik, cursive', alpha: 0.86 },
+    green: { key: "mark-sign-green", face: FACE_GREEN, ink: "#F4F1E8", font: "800 {s}px Overpass, Rubik, sans-serif", alpha: 0.92 }
+  };
+  // Where the sign stops (the middle of the open view, leaving room for the car's front half), where it is
+  // now (scene.signX: how far it still has to roll), and where the car is.
+  function signPlace() {
+    var fl = (view.freeL || 0) * W, fr = (view.freeR || 1) * W, clen = 470 * (({ truck: 1.6, van: 1.12 })[scene.carKind] || 1);
+    var stopX = Math.min(fr - SIGN_HALF - 20, Math.max((fl + fr) / 2, fl + clen * 0.85 + 40 + SIGN_HALF));   // room for most of the car when there is room
+    var x = stopX + Math.max(0, scene.signX || 0);
+    var k = Math.max(0, Math.min(1, 1 - (x - stopX) / (W * 0.9))); k = k * k * (3 - 2 * k);
+    var back = Math.max(fl, Math.min(W * 0.42, stopX - SIGN_HALF - 40 - clen / 2));
+    var carX = W * 0.42 + (back - W * 0.42) * k;
+    return { x: x, k: k, carX: carX, clash: carX + clen / 2 > x - SIGN_HALF };
   }
-  // Where a sign stands: ahead of the car, clear of the menu card.
-  var SIGN_HALF = 270;   // about half a sign's width
-  function signSpot() { return Math.min(W * 0.74, (view.freeR || 1) * W - SIGN_HALF - 40); }
-  // A green highway sign on two steel posts: WELCOME TO, the town, its population.
-  function welcomeSign(s, x, base) {
-    cx.save();
-    cx.font = '800 64px Overpass, Rubik, sans-serif';
-    var bw = Math.max(380, cx.measureText(s.town.toUpperCase()).width + 80), bh = 210, top = base - 170 - bh, l = x - bw / 2;
-    ground(x, base, bw * 0.4, 0.5);
-    [-0.3, 0.3].forEach(function (f) { cx.fillStyle = "#8A9096"; cx.fillRect(x + f * bw - 7, top + bh - 10, 14, base - top - bh + 10); cx.fillStyle = "rgba(0,0,0,.2)"; cx.fillRect(x + f * bw + 2, top + bh - 10, 5, base - top - bh + 10); });
-    cx.fillStyle = "rgba(0,0,0,.25)"; cx.fillRect(l + 8, top + 10, bw, bh);
-    cx.fillStyle = "#1F6B3A"; cx.fillRect(l, top, bw, bh);
-    cx.strokeStyle = "#F4F1E8"; cx.lineWidth = 6; cx.strokeRect(l + 10, top + 10, bw - 20, bh - 20);
-    cx.fillStyle = "#F4F1E8"; cx.textAlign = "center"; cx.textBaseline = "middle";
-    cx.font = '800 30px Overpass, Rubik, sans-serif'; cx.fillText("WELCOME TO", x, top + 46);
-    cx.font = '800 64px Overpass, Rubik, sans-serif'; cx.fillText(s.town.toUpperCase(), x, top + 104);
-    cx.font = '800 28px Overpass, Rubik, sans-serif'; cx.fillText("POP. " + s.pop, x, top + 162);
+  function roadsideSign(sign, x, verge) {
+    if (x - SIGN_HALF > W + 40) return;
+    var kind = sign.town ? SIGNS.green : SIGNS.wood, a = (MT.ART || {})[kind.key];
+    var w = SIGN_HALF * 2, h = a ? w * a.h / a.w : w * 0.7, l = x - w / 2, top = verge + 14 - h;
+    if (!drawImg(kind.key, l, top, w, h)) { cx.fillStyle = sign.town ? "#1F6B3A" : "#E8DCC0"; cx.fillRect(l, top, w, h * 0.55); }
+    var f = kind.face, fx = l + w * f.x, fy = top + h * f.y, fw = w * f.w, fh = h * f.h;
+    cx.save(); cx.globalAlpha = kind.alpha; cx.fillStyle = kind.ink; cx.textAlign = "center"; cx.textBaseline = "middle";
+    var font = function (px) { return kind.font.indexOf("{s}") >= 0 ? kind.font.replace("{s}", px) : px + "px " + kind.font; };
+    if (sign.town) {
+      var big = 64; cx.font = font(big); while (big > 30 && cx.measureText(sign.town.toUpperCase()).width > fw * 0.92) { big -= 2; cx.font = font(big); }
+      cx.font = font(Math.round(big * 0.45)); cx.fillText("WELCOME TO", fx + fw / 2, fy + fh * 0.2);
+      cx.font = font(big); cx.fillText(sign.town.toUpperCase(), fx + fw / 2, fy + fh * 0.52);
+      cx.font = font(Math.round(big * 0.42)); cx.fillText("POP. " + sign.pop, fx + fw / 2, fy + fh * 0.83);
+    } else {
+      // Wrap to at most three lines and shrink until it fits the board.
+      // Two even lines if it fits big enough, else three; shrink until it fits the board.
+      var size, lines, words = String(sign).split(" ");
+      function wrap(n) {   // split the words into n lines of about equal width
+        var total = cx.measureText(words.join(" ")).width, out = [""], k;
+        for (k = 0; k < words.length; k++) {
+          var tl = out[out.length - 1], next = tl ? tl + " " + words[k] : words[k];
+          if (tl && out.length < n && cx.measureText(next).width > total / n * 1.08) out.push(words[k]); else out[out.length - 1] = next;
+        }
+        return out;
+      }
+      var fits = function (ls, sz) { return ls.length * sz * 1.05 <= fh * 0.92 && ls.every(function (ln) { return cx.measureText(ln).width <= fw * 0.9; }); };
+      search: for (var n = 1; n <= 3; n++) for (size = 58; size >= (n === 1 ? 46 : n === 2 ? 34 : 24); size -= 2) {
+        cx.font = font(size); lines = wrap(n);
+        if (fits(lines, size)) break search;
+      }
+      var lh = size * 1.05, y0 = fy + fh / 2 - (lines.length - 1) * lh / 2;
+      lines.forEach(function (ln, n) { cx.fillText(ln, fx + fw / 2, y0 + n * lh); });
+    }
     cx.restore();
   }
   // A speech bubble over the car, its tail pointing down at the driver's window.
   function bubble(text, x, y, maxR) {
     cx.save();
-    cx.font = '44px "Caveat Brush", Rubik, cursive';
-    var words = text.split(" "), lines = [""];
-    words.forEach(function (w) { var tl = lines[lines.length - 1]; if (tl && cx.measureText(tl + " " + w).width > 420) lines.push(w); else lines[lines.length - 1] = tl ? tl + " " + w : w; });
-    var bw = Math.max.apply(null, lines.map(function (l) { return cx.measureText(l).width; })) + 56, bh = lines.length * 46 + 34;
+    // Shrink to fit the space between the view's left edge and the sign, if there is a limit.
+    var room = (maxR || (view.freeR || 1) * W - 40) - ((view.freeL || 0) * W + 30), fs, wrapW, words = text.split(" "), lines, bw, bh;
+    for (fs = 44; ; fs -= 4) {
+      cx.font = fs + 'px "Caveat Brush", Rubik, cursive'; wrapW = fs * 9.5; lines = [""];
+      words.forEach(function (w) { var tl = lines[lines.length - 1]; if (tl && cx.measureText(tl + " " + w).width > wrapW) lines.push(w); else lines[lines.length - 1] = tl ? tl + " " + w : w; });
+      bw = Math.max.apply(null, lines.map(function (l) { return cx.measureText(l).width; })) + fs * 1.3; bh = lines.length * fs * 1.05 + fs * 0.8;
+      if (bw <= room || fs <= 32) break;
+    }
     var l = Math.max((view.freeL || 0) * W + 30, Math.min(x - bw * 0.35, (maxR || (view.freeR || 1) * W - 40) - bw)), top = y - bh;
     x = Math.max(l + 40, Math.min(x, l + bw - 40));
     cx.fillStyle = "#000"; cx.beginPath(); cx.roundRect(l + 6, top + 6, bw, bh, 26); cx.fill();
@@ -533,7 +554,7 @@
     cx.beginPath(); cx.moveTo(x - 18, top + bh - 3); cx.lineTo(x + 6, top + bh + 34); cx.lineTo(x + 22, top + bh - 3); cx.closePath(); cx.fill();
     cx.beginPath(); cx.moveTo(x - 18, top + bh); cx.lineTo(x + 6, top + bh + 34); cx.lineTo(x + 22, top + bh); cx.stroke();
     cx.fillStyle = "#1E2328"; cx.textAlign = "center"; cx.textBaseline = "middle";
-    lines.forEach(function (ln, n) { cx.fillText(ln, l + bw / 2, top + 17 + 23 + n * 46); });
+    lines.forEach(function (ln, n) { cx.fillText(ln, l + bw / 2, top + fs * 0.4 + fs * 0.525 + n * fs * 1.05); });
     cx.restore();
   }
   // The trip so far: the two cities, a little road between them with a notch per leg and a dot per stop,

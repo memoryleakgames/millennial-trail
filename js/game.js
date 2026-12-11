@@ -693,7 +693,12 @@
         if (ev) { MT.sfx.honk(); playEvent(ev, function () { MT.stage.set(sc); driving.paused = false; paceUI(); }, { keepScene: true }); }
         else driving.paused = false;
       }
-      if (driving.t >= 1) { driving.paused = true; legDone(); }
+      // Near the end of a leg with stops, the sign rolls in with the roadside and arrives as the leg ends.
+      if (lg.stops.length && t.leg + 1 < t.legs.length) {
+        var left = Math.max(0, 1 - driving.t) * driving.secs * 520 * p.speed;
+        if (left < 2600) { if (!sc.sign) signFor(lg); sc.signX = left; }
+      }
+      if (driving.t >= 1) { driving.paused = true; sc.signX = 0; legDone(); }
     };
     function legDone() {
       var p = MT.PACE[t.pace];
@@ -717,15 +722,16 @@
         return;
       }
       if (!lg.stops.length) { panel({ text: notes.join(" · "), actions: [{ label: "Keep driving", go: true, def: true, onClick: drive }] }); return; }
-      // Roadside signs ahead.
-      // An old friend's town gets a welcome sign and a thought out loud; other stops put up their own billboard.
-      if (lg.stops.indexOf("couch") >= 0) {
-        sc.sign = MT.TOWNS[lg.biome] || MT.TOWNS.plains; sc.say = "Hey, doesn't Dev from college live here?";
-      } else sc.sign = MT.STOPS[lg.stops[0]].sign;
+      if (!sc.sign) signFor(lg);
       panel({ title: "Signs ahead", text: notes.join(" · "),
         items: lg.stops.map(function (s) {
           return { label: MT.STOPS[s].name, sub: MT.STOPS[s].sign, onPick: function () { stop(s); } };
         }).concat([{ label: "Keep driving", sub: "Make good time.", onPick: function () { driving = null; drive(); } }]) });
+    }
+    // An old friend's town gets a welcome sign and a thought out loud; other stops put up their own sign.
+    function signFor(l) {
+      if (l.stops.indexOf("couch") >= 0) { sc.sign = MT.TOWNS[l.biome] || MT.TOWNS.plains; sc.say = "Hey, doesn't Dev from college live here?"; }
+      else sc.sign = MT.STOPS[l.stops[0]].sign;
     }
     function stop(s) {
       driving = null;

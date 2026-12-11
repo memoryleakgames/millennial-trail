@@ -354,6 +354,16 @@ MT.ART = {
 "src": "art/mark-plains-3.webp",
 "w": 583
 },
+"mark-sign-green": {
+"h": 460,
+"src": "art/mark-sign-green.webp",
+"w": 543
+},
+"mark-sign-wood": {
+"h": 460,
+"src": "art/mark-sign-wood.webp",
+"w": 567
+},
 "mark-south-1": {
 "h": 460,
 "src": "art/mark-south-1.webp",

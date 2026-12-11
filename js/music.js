@@ -1,4 +1,6 @@
-/* Millennial Trail: music and the sound of places. No audio files: guitars are plucked-string models (a burst of noise
+/* Millennial Trail: music and the sound of places. The music is recorded loops (music/*.mp3, made with Gemini's Lyria; a tune
+ * for the theme, each stretch of road, each town and the ending). Where those can't load (opened from disk, offline), the
+ * game plays its own synthesized tunes instead, which use no audio files: guitars are plucked-string models (a burst of noise
  * going round a delay line the length of the string), everything else is oscillators and filtered noise.
  * The theme, one tune per region and an ending; each tune rests now and then so it never nags. Streets, rooms and the
  * road have a quiet background of their own. js/game.js calls MT.music.frame() every frame. */
@@ -58,7 +60,7 @@
     var len = Math.round(ac.sampleRate * 1.4), ir = ac.createBuffer(2, len, ac.sampleRate);
     for (var c = 0; c < 2; c++) { d = ir.getChannelData(c); for (i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
     var rev = ac.createConvolver(); rev.buffer = ir;
-    wet = ac.createGain(); wet.gain.value = 0.16; wet.connect(rev); rev.connect(out);
+    wet = ac.createGain(); wet.gain.value = 0.05; wet.connect(rev); rev.connect(out);
     // The background of a place: one loop of noise through a filter.
     var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noise; src.loop = true; g.gain.value = 0;
     src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
@@ -176,6 +178,46 @@
     if (sc.type === "end") return sc.ending === "vanlife" ? "waves" : sc.ending === "cult" ? "night" : null;
     return null;
   }
+  // ---------- The recorded loops ----------
+  // Name -> how many seconds before it comes round again. Each file runs a little past that, so any stretch exactly that
+  // long inside it loops without a seam.
+  var LOOPS = {"coast": 76.73195, "desert": 76.8, "end": 64.81093, "hills": 74.80993, "lakes": 68.57152, "mountains": 82.13279, "plains": 62.59864, "south": 83.04751, "t-brickport": 54.82372, "t-capitolflats": 75.42855, "t-collegeville": 60.01134, "t-drizzleton": 71.11109, "t-drywells": 68.57147, "t-hometown": 57.14293, "t-lakeshore": 64.00014, "t-nowherejunction": 63.16819, "t-pinepeak": 83.74753, "t-rustwater": 67.76474, "t-saltair": 52.17406, "t-startupbay": 83.13828, "t-sunsprawl": 65.45442, "t-twangville": 61.42234, "theme": 60.82499};
+  var tape = null, going = {}, broken = false, places = {};   // tape: what's playing; places: how far into each tune you'd got
+  function loopOf(sc, r) {
+    if (sc.type === "end") return "end";
+    if (sc.type === "title" || sc.type === "map" || !r) return "theme";
+    if (sc.type === "road" || sc.type === "stop") return LOOPS[sc.biome] ? sc.biome : "plains";
+    if (sc.type === "mini" && r.phase === "drive" && tape) return tape.id;
+    return LOOPS["t-" + r.city] ? "t-" + r.city : "theme";
+  }
+  function fetchTape(id, then) {
+    if (going[id]) return; going[id] = true;
+    fetch("music/" + id + ".mp3").then(function (q) { if (!q.ok) throw q.status; return q.arrayBuffer(); })
+      .then(function (b) { return new Promise(function (yes, no) { ac.decodeAudioData(b, yes, no); }); })
+      .then(function (b) { delete going[id]; then(b); }, function () { delete going[id]; broken = true; setTimeout(function () { broken = false; }, 60000); });
+  }
+  function stopTape(secs) {
+    if (!tape) return; var old = tape; tape = null;
+    places[old.id] = (old.at + ac.currentTime - old.since) % LOOPS[old.id];
+    old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0, ac.currentTime, secs / 3);
+    setTimeout(function () { try { old.s.stop(); } catch (e) {} old.g.disconnect(); }, secs * 1000 + 400);
+  }
+  function playTape(id, b) {
+    stopTape(2);
+    var s = ac.createBufferSource(), g = ac.createGain(), L = LOOPS[id], at = places[id] || 0;
+    s.buffer = b; s.loop = true; s.loopStart = 0.12; s.loopEnd = 0.12 + L; s.connect(g); g.connect(out);
+    g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, 0.7); s.start(0, 0.12 + at);
+    tape = { id: id, s: s, g: g, b: b, at: at, since: ac.currentTime, rest: 0, until: ac.currentTime + L * 3 };
+  }
+  // Three times round, then half a minute of quiet so it never nags.
+  function runTape(id, now) {
+    if (tape && tape.id === id) {
+      if (now < tape.until) return;
+      tape.rest = tape.rest ? 0 : 1; tape.g.gain.setTargetAtTime(tape.rest ? 0 : 1, now, 1.2); tape.until = now + (tape.rest ? 30 : LOOPS[id] * 3);
+      return;
+    }
+    fetchTape(id, function (b) { if (want === id) playTape(id, b); });
+  }
   function trackOf(sc, r) {
     if (sc.type === "title" || !r) return sc.type === "end" ? "end" : "theme";
     if (sc.type === "end") return "end";
@@ -187,14 +229,18 @@
   function frame(dt, r, radio) {
     if (!ensure()) return;
     var sc = MT.stage.scene, s = settings(), vol = s.sound === false ? 0 : s.volume == null ? 0.8 : s.volume, now = ac.currentTime;
-    var quiet = !on || radio || !vol, id = trackOf(sc, r), drive = sc.type === "road";
+    var quiet = !on || radio || !vol, id = broken ? trackOf(sc, r) : loopOf(sc, r), drive = sc.type === "road";
     out.gain.setTargetAtTime(quiet ? 0 : 0.75 * vol, now, 0.25);
     // Change tunes only once the new place has lasted a moment.
     if (id !== want) { want = id; wantT = 0; } else wantT += dt;
-    if (!cur || (cur.id !== id && wantT > 0.6)) start(id, drive);
-    cur.drive = drive;
-    if (cur.next < now) cur.next = now + 0.05;   // the tab was away
-    if (!quiet) while (cur.next < now + 0.4) eighth(); else cur.next = Math.max(cur.next, now + 0.2);
+    if (!broken) { if (cur) start(null); if (!quiet && (!tape || wantT > 1.2)) runTape(id, now); }
+    else {
+      if (tape) stopTape(1);
+      if (!cur || (cur.id !== id && wantT > 0.6)) start(id, drive);
+      cur.drive = drive;
+      if (cur.next < now) cur.next = now + 0.05;   // the tab was away
+      if (!quiet) while (cur.next < now + 0.4) eighth(); else cur.next = Math.max(cur.next, now + 0.2);
+    }
     var kind = placeOf(sc, r), P = PLACES[kind];
     if (kind !== amb.kind) { amb.kind = kind; amb.shot = 2; if (P) { amb.f.type = P[0]; amb.f.frequency.setTargetAtTime(P[1], now, 0.3); } }
     var sw = P ? 1 - P[3] * (0.5 + 0.5 * Math.sin(now * P[4] * 6.28 + Math.sin(now * P[4] * 2.1))) : 0;
@@ -205,7 +251,7 @@
     frame: frame, tracks: TRACKS,
     get on() { return on; },
     set: function (v) { on = v; try { localStorage.setItem(ON_KEY, v ? "on" : "off"); } catch (e) {} },
-    get playing() { return cur && cur.id; },
+    get playing() { return tape ? tape.id : cur && cur.id; },
     hush: function () { if (ac) { out.gain.setTargetAtTime(0, ac.currentTime, 0.05); amb.g.gain.setTargetAtTime(0, ac.currentTime, 0.05); amb.rain.gain.setTargetAtTime(0, ac.currentTime, 0.05); if (cur) cur.next = ac.currentTime + 1; } },
     // For the trailer (tools/): play a tune into any audio context, offline ones included.
     render: function (ctx, id, bars) {

@@ -566,45 +566,159 @@
     return out;
   }
 
-  // Where unpacked things go. Sizes are real-world centimeters (a person is about 170 cm = 520 px up front).
-  // Floor things stand along the back wall, a bit smaller because they're farther away; wall things hang.
-  var PLACE = {
-    mattress: [0, "w", 170], couch: [0, "w", 190], kitchenbox: [0, "w", 50], records: [0, "w", 60], lamp: [0, "h", 150],
-    guitar: [0, "h", 100], bike: [0, "w", 165], tv: [0, "w", 95], books: [0, "h", 55], quilt: [0, "w", 70], console: [0, "w", 40],
-    airfryer: [0, "h", 38], desk: [0, "h", 105], poster: [1, "h", 75], beanbag: [0, "w", 90], espresso: [0, "h", 38],
-    dresser: [0, "h", 105], yogamat: [0, "w", 65], knife: [1, "w", 32], ficus: [0, "h", 150],
-    yearbook: [0, "h", 40], totes: [0, "h", 60], mug: [0, "h", 22], boots: [0, "h", 50], leafblower: [0, "h", 90], crystal: [0, "h", 45],
-    lanyard: [1, "h", 50], generator: [0, "h", 70], canoe: [0, "w", 230], skis: [0, "h", 160], raincoat: [1, "h", 90], options: [1, "h", 60], starter: [0, "h", 40]
+  // ---------- Home: where everything goes ----------
+  // Every thing you own has a proper place: the mattress is a made bed (with the quilt on it, if you have it), small
+  // things sit on a board-and-block shelf, kitchen things on a cart, coats hang on pegs, pictures hang on the wall and
+  // the big things stand along the back wall. What doesn't fit stands along the side walls.
+  // ROOMS: for each home, the back wall's left and right corners and where it meets the floor, then what's built in:
+  // stretches of wall to keep clear down at the floor [x0, x1], and windows and pictures [x0, x1, y0, y1].
+  var ROOMS = {
+    brickport: [561, 1356, 704, [[545, 925]], [[545, 925, 100, 720]]], capitolflats: [366, 1520, 826, [], [[440, 600, 360, 570]]],
+    collegeville: [592, 1352, 700, [[672, 846]], [[850, 1070, 330, 650], [1130, 1270, 390, 600]]], drizzleton: [366, 1578, 812, [], [[400, 775, 260, 700], [1325, 1520, 380, 570]]],
+    drywells: [586, 1350, 700, [], [[1000, 1310, 360, 560]]], hometown: [590, 1352, 698, [], []],
+    lakeshore: [360, 1578, 812, [[300, 570]], [[300, 560, 100, 820]]], nowherejunction: [366, 1578, 818, [], [[460, 630, 420, 480], [1280, 1445, 400, 560]]],
+    pinepeak: [370, 1566, 822, [], [[630, 890, 270, 500]]], rustwater: [572, 1350, 706, [], [[640, 1280, 340, 610]]],
+    saltair: [366, 1578, 816, [], [[530, 950, 360, 620], [1300, 1460, 340, 580]]], startupbay: [370, 1578, 820, [], [[410, 570, 340, 500]]],
+    sunsprawl: [592, 1360, 700, [], [[795, 950, 400, 510]]], twangville: [586, 1350, 698, [], [[735, 880, 390, 570]]]
   };
-  // Unpacked things stand along the back wall, behind everyone, sized for that depth. Rooms aren't all equally deep:
-  // BACK is where each one's back wall meets its floor.
-  var BACK = { "home-brickport": 690, "home-capitolflats": 830, "home-collegeville": 690, "home-drizzleton": 805, "home-drywells": 690, "home-hometown": 690, "home-lakeshore": 805,
-    "home-nowherejunction": 815, "home-pinepeak": 815, "home-rustwater": 700, "home-saltair": 810, "home-startupbay": 815, "home-sunsprawl": 690, "home-twangville": 690 };
-  // Things the player has put somewhere themselves (scene.place: id -> [x, y]) stand there; the rest line up along the
-  // back wall, big things first, with a second row a step in front when the wall is full.
-  function roomItems(list, key) {
-    var f = FLOORS[key] || FLOORS._, back = BACK[key] ? BACK[key] + 22 : f[1] * H - 40, A = MT.ART || {}, mine = scene.place || {}, out = [];
-    function size(id, y) { var p = PLACE[id] || [0, "h", 60], k = personAt(p[0] ? back : y) / 170, a = A["item-" + id] || { w: 1, h: 1 }, h = p[1] === "h" ? p[2] * k : p[2] * k * a.h / a.w; return { id: id, h: h, w: h * a.w / a.h, wall: p[0] }; }
-    var wallY = back - 260 * personAt(back) / 170 / 2.4, floorL = [], wallL = [], row2 = [];
+  function roomOf(key) { return ROOMS[String(key).slice(5)] || ROOMS.hometown; }
+  var FRONT = 948;   // how far forward things may stand
+  // The floor's left and right edges at a given depth: it's a trapezoid, wider toward the front.
+  function edges(R, y) { var f = Math.max(0, (y - R[2]) / (955 - R[2])); var v = seen();   // (on a tall phone, only as far as you can see)
+    return [Math.max(v.l + 8, R[0] + (150 - R[0]) * f), Math.min(v.r - 8, R[1] + (1770 - R[1]) * f)]; }
+  // Each thing: where it lives, then its height ("h") or width ("w") in centimeters (a person is 170).
+  // floor: along the wall, in this order left to right. shelf and cart: which board, from the top.
+  var LIVES = {
+    mattress: ["floor", "w", 200, "home-bed"], lamp: ["floor", "h", 150], dresser: ["floor", "h", 95, "home-dresser"], couch: ["floor", "w", 200], tv: ["floor", "w", 115], desk: ["floor", "h", 105],
+    ficus: ["floor", "h", 150], guitar: ["floor", "h", 108, "home-guitar"], beanbag: ["floor", "w", 88], bike: ["floor", "w", 150], skis: ["floor", "h", 165], leafblower: ["floor", "h", 70], generator: ["floor", "h", 70], canoe: ["floor", "w", 230],
+    books: ["shelf", "h", 44, 0], crystal: ["shelf", "h", 38, 0], yearbook: ["shelf", "h", 30, 0], records: ["shelf", "h", 29, 1], console: ["shelf", "w", 46, 1], boots: ["shelf", "h", 28, 2], quilt: ["shelf", "h", 23, 2], yogamat: ["shelf", "w", 44, 2],
+    espresso: ["cart", "h", 36, 0], airfryer: ["cart", "h", 36, 0], mug: ["cart", "h", 15, 1], starter: ["cart", "h", 22, 1], knife: ["cart", "w", 30, 1], kitchenbox: ["cart", "h", 30, 2],
+    raincoat: ["pegs", "h", 82], totes: ["pegs", "h", 46], lanyard: ["pegs", "h", 44], poster: ["wall", "h", 75], options: ["wall", "h", 52]
+  };
+  var ORDER = ["mattress", "lamp", "dresser", "guitar", "couch", "ficus", "tv", "shelf", "desk", "cart", "beanbag", "bike", "skis", "leafblower", "generator", "canoe"];
+  var FIRST = ["mattress", "shelf", "cart", "couch", "tv", "dresser", "lamp", "desk", "guitar", "ficus", "bike", "beanbag", "canoe", "skis", "generator", "leafblower"];   // who gets the back wall first
+  // The shelf, the cart and the pegs: size in cm, how far down each board is and how wide, as fractions of the picture.
+  var KIT = {
+    shelf: { key: "home-shelf", w: 128, h: 92, boards: [0.045, 0.405, 0.775], in: [0.05, 0.95, 0.16, 0.84] },
+    cart: { key: "home-cart", w: 80, h: 84, boards: [0.05, 0.43, 0.79], in: [0.06, 0.94, 0.15, 0.85] },
+    pegs: { key: "home-pegs", w: 110, h: 10 }
+  };
+  function tidyHome(list, key) {
+    var R = roomOf(key), back = R[2] + 12, A = MT.ART || {}, mine = scene.place || {}, kb = personAt(back) / 170, out = [], taken = [], fixed = [], groups = { shelf: [], cart: [], pegs: [], wall: [], floor: [] };
+    var bed = list.indexOf("mattress") >= 0, quilted = bed && list.indexOf("quilt") >= 0 && !mine.quilt;
+    var e0 = edges(R, R[2]), xl = e0[0] + 6, xr = e0[1] - 6;   // (the same whatever panel is open, so things stay put)
+    function cm(id) {   // [width, height] in cm
+      if (KIT[id]) return [KIT[id].w, KIT[id].h];
+      var p = LIVES[id] || ["floor", "h", 60], a = A[art(id)] || { w: 1, h: 1 };
+      return p[1] === "h" ? [p[2] * a.w / a.h, p[2]] : [p[2], p[2] * a.h / a.w];
+    }
+    function art(id) { if (id === "mattress") return quilted ? "home-bedquilt" : "home-bed"; var k = LIVES[id] && LIVES[id][3]; return typeof k === "string" ? k : "item-" + id; }
+    function at(id, x, y, k, o) {
+      var c = cm(id), z = { id: id, x: x, y: y, w: c[0] * k, h: c[1] * k, wall: 0, z: y, key: KIT[id] ? KIT[id].key : art(id), lives: (LIVES[id] || ["floor"])[0] };
+      for (var q in o || {}) z[q] = o[q];
+      (KIT[id] ? fixed : out).push(z); return z;
+    }
     list.forEach(function (id) {
-      var m = mine[id];
-      if (m) { var z = size(id, m[1]); z.x = m[0]; z.y = m[1]; out.push(z); return; }
-      z = size(id, back); (z.wall ? wallL : floorL).push(z);
+      if (id === "quilt" && quilted) return;
+      var m = mine[id], lives = (LIVES[id] || ["floor"])[0];
+      if (!m) { groups[lives].push(id); return; }
+      var up = lives === "wall" || lives === "pegs", c = cm(id), q = fitHome(key, up, m[0], m[1], c[0], c[1]);
+      at(id, q[0], q[1], personAt(up ? back : q[1]) / 170, up ? { wall: 1, z: 0 } : null);
     });
-    var x0 = W * Math.max(0.18, (view.freeL || 0) + 0.04), x1 = W * Math.min(0.82, (view.freeR || 1) - 0.04), used = 0, row1 = [];
-    floorL.slice().sort(function (a, b) { return b.w - a.w; }).forEach(function (z) { if (used + z.w + 14 <= x1 - x0) { used += z.w + 14; row1.push(z); } else row2.push(z.id); });
-    // Big things toward the ends, small ones in the middle.
-    var ordered = []; row1.forEach(function (z, n) { if (n % 2) ordered.unshift(z); else ordered.push(z); }); ordered.reverse();
-    var gap = Math.min(60, (x1 - x0 - used) / Math.max(1, ordered.length)), x = (x0 + x1 - used - gap * (ordered.length - 1)) / 2;
-    ordered.forEach(function (z) { z.x = x + z.w / 2; z.y = back; x += z.w + 14 + gap; out.push(z); });
-    var x2 = x0; row2.forEach(function (id) { var z = size(id, back + 46); if (x2 + z.w > x1) return; z.x = x2 + z.w / 2; z.y = back + 46; x2 += z.w + 30; out.push(z); });
-    wallL.forEach(function (z, n) { z.x = x0 + (x1 - x0) * (n + 0.5) / wallL.length; z.y = wallY; out.push(z); });
-    out.sort(function (a, b) { return (b.wall - a.wall) || a.y - b.y; });
-    out.forEach(function (z) {
-      item(z.id, z.x, z.y, z.h, z.wall);
+    // Along the back wall, between whatever is built in.
+    var segs = [[xl, xr]];
+    R[3].forEach(function (b) { segs = [].concat.apply([], segs.map(function (g) { return b[1] < g[0] || b[0] > g[1] ? [g] : [[g[0], b[0]], [b[1], g[1]]].filter(function (h) { return h[1] - h[0] > 60; }); })); });
+    segs = segs.map(function (g) { return { a: g[0], b: g[1], left: g[1] - g[0], ids: [] }; });
+    var floor = groups.floor.slice(), later = [], GAP = 16;
+    if (groups.shelf.length) floor.push("shelf");
+    if (groups.cart.length) floor.push("cart");
+    floor.sort(function (a, b) { return FIRST.indexOf(a) - FIRST.indexOf(b); }).forEach(function (id) {
+      var w = cm(id)[0] * kb + GAP, g = segs.filter(function (h) { return h.left >= w; }).sort(function (a, b) { return a.left - b.left; })[0];
+      if (g) { g.left -= w; g.ids.push(id); } else later.push(id);
+    });
+    segs.forEach(function (g) {
+      var gap = Math.min(70, g.left / (g.ids.length + 1)), x = g.a + (g.left - gap * (g.ids.length - 1)) / 2 + GAP / 2;
+      g.ids.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }).forEach(function (id) { var z = at(id, x + cm(id)[0] * kb / 2, back, kb); taken.push(z); x += z.w + GAP + gap; });
+    });
+    // The rest along the side walls, stepping forward.
+    var d = FRONT - back, rows = d > 170 ? [0.28, 0.55, 0.82] : [0.4, 0.8], spots = [];
+    rows.forEach(function (f) { [1, 0].forEach(function (right) { var y = back + d * f, e = edges(R, y); spots.push({ y: y, right: right, x: right ? e[1] - 14 : e[0] + 14, used: 0 }); }); });
+    var bedZ = out.filter(function (z) { return z.id === "mattress"; })[0];
+    later.sort(function (a, b) { return cm(b)[1] - cm(a)[1]; }).forEach(function (id) {   // tall things at the back
+      var best = null;
+      spots.forEach(function (s) { var w = cm(id)[0] * personAt(s.y) / 170, score = s.used + w > 540 ? 1000 + s.used : s.used + s.y * 0.2, x0 = s.right ? s.x - s.used - w : s.x + s.used;
+        if (bedZ && w > 120) score += 3 * Math.max(0, Math.min(x0 + w, bedZ.x + bedZ.w / 2) - Math.max(x0, bedZ.x - bedZ.w / 2));   // don't hide the bed
+        if (!best || score < best.score) best = { s: s, w: w, score: score }; });
+      var s = best.s, x = s.right ? s.x - s.used - best.w / 2 : s.x + s.used + best.w / 2; s.used += best.w + 12;
+      var c = cm(id); at(id, fitHome(key, false, x, s.y, c[0], c[1])[0], s.y, personAt(s.y) / 170);
+    });
+    // On the shelf and the cart.
+    ["shelf", "cart"].forEach(function (kit) {
+      var base = fixed.filter(function (z) { return z.id === kit; })[0]; if (!base) return;
+      var T = KIT[kit], k = base.w / T.w;
+      T.boards.forEach(function (f, n) {
+        var ids = groups[kit].filter(function (id) { return LIVES[id][3] === n; }); if (!ids.length) return;
+        var a = base.x - base.w / 2 + base.w * T.in[n ? 2 : 0], b = base.x - base.w / 2 + base.w * T.in[n ? 3 : 1], y = base.y - base.h + base.h * f;
+        var sum = ids.reduce(function (t2, id) { return t2 + cm(id)[0] * k; }, 0), fit = Math.min(1, (b - a) * 0.96 / sum), gap = (b - a - sum * fit) / (ids.length + 1), x = a + gap;
+        ids.forEach(function (id) { var w = cm(id)[0] * k * fit; at(id, x + w / 2, y, k * fit, { z: base.z + 0.1, on: kit }); x += w + gap; });
+      });
+    });
+    // On the wall: wherever there's bare wall, not behind something tall.
+    function hang(w, lo, hi) {   // lo, hi: how high off the floor, in cm
+      var y0 = back - hi * kb, y1 = back - lo * kb, best = null, all = R[4].map(function (b) { return { a: b[0], b: b[1], y0: b[2], y1: b[3] }; }).concat(taken.map(function (z) { return { a: z.x - z.w / 2, b: z.x + z.w / 2, y0: z.y - z.h - (KIT[z.id] ? 46 * kb : 0), y1: z.y }; }));
+      for (var x = xl + w / 2 + 8; x <= xr - w / 2 - 8; x += 12) {
+        var hit = all.reduce(function (t2, b) { return t2 + Math.max(0, Math.min(b.b + 10, x + w / 2) - Math.max(b.a - 10, x - w / 2)) * Math.max(0, Math.min(b.y1, y1) - Math.max(b.y0, y0)); }, 0) + Math.abs(x - (xl + xr) / 2) * 0.5;
+        if (!best || hit < best.hit) best = { x: x, hit: hit };
+      }
+      if (!best || best.hit > w * (y1 - y0) * 0.06 + 400) return null;
+      taken.push({ x: best.x, w: w, y: y1, h: y1 - y0 }); return best.x;
+    }
+    groups.wall.forEach(function (id) {
+      var c = cm(id), lo = 112, x = hang(c[0] * kb, lo, lo + c[1]);
+      if (x == null) { lo = 150; x = hang(c[0] * kb, lo, lo + c[1]); }
+      if (x != null) at(id, x, back - lo * kb, kb, { wall: 1, z: 0 });
+      else at(id, xl + 40, back + 4, kb * 0.8);   // no bare wall: it leans
+    });
+    if (groups.pegs.length) {
+      var P = KIT.pegs, px = hang(P.w * kb, 78, 172); if (px == null) px = xl + P.w * kb / 2 + 8;
+      at("pegs", px, back - 160 * kb, kb, { wall: 1, z: 0 });
+      groups.pegs.forEach(function (id, n) { var c = cm(id); at(id, px + ([0, -1, 1][n] || 0) * 0.4 * P.w * kb, back - 164 * kb + c[1] * kb, kb, { wall: 1, z: 1, on: "pegs" }); });
+    }
+    if (quilted) { var bz = out.filter(function (z) { return z.id === "mattress"; })[0]; if (bz) at("quilt", bz.x + bz.w * 0.15, bz.y, 1, { w: bz.w * 0.6, h: bz.h * 0.8, z: bz.z + 0.1, hidden: 1 }); }
+    return { out: out, fixed: fixed, back: back };
+  }
+  // The nearest place a thing can really be: on the floor between the walls, or flat on the back wall.
+  function fitHome(key, wall, x, y, wcm, hcm) {
+    var R = roomOf(key), back = R[2] + 12, k;
+    if (wall) { k = personAt(back) / 170; y = Math.max(back - 265 * k + hcm * k, Math.min(back - 12 * k, y)); return [Math.max(R[0] + wcm * k / 2, Math.min(R[1] - wcm * k / 2, x)), y]; }
+    y = Math.max(back, Math.min(FRONT, y)); k = personAt(y) / 170; var e = edges(R, y), l = e[0] + wcm * k / 2 + 6, r = e[1] - wcm * k / 2 - 6;
+    return [l > r ? (l + r) / 2 : Math.max(l, Math.min(r, x)), y];
+  }
+  // A thing with its soft shadow falling on the wall behind it, made once per picture.
+  var shades = {};
+  function shaded(key) {
+    if (shades[key]) return shades[key];
+    var i = img(key), a = (MT.ART || {})[key]; if (!i || !a) return null;
+    var pad = 40, c = document.createElement("canvas"), x; c.width = a.w + pad * 2; c.height = a.h + pad * 2; x = c.getContext("2d");
+    x.shadowColor = "rgba(28,16,6,.5)"; x.shadowBlur = 20; x.shadowOffsetX = 12; x.shadowOffsetY = 4; x.drawImage(i, pad, pad, a.w, a.h);
+    c._pad = pad; return (shades[key] = c);
+  }
+  function roomItems(list, key) {
+    var H2 = tidyHome(scene.all || list, key), show = H2.out.concat(H2.fixed).filter(function (z) { return list.indexOf(z.id) >= 0 || KIT[z.id]; });
+    show.sort(function (a, b) { return (b.wall - a.wall) || a.z - b.z; });
+    show.forEach(function (z) {
+      var a = (MT.ART || {})[z.key];
+      if (!z.hidden) {
+        var i = img(z.key);
+        if (!z.wall && !z.on) { ground(z.x, z.y + 3, z.w * 0.56, 1); cx.fillStyle = "rgba(20,12,6,.32)"; cx.beginPath(); cx.ellipse(z.x, z.y, z.w * 0.47, Math.max(3, z.w * 0.022), 0, 0, 7); cx.fill(); }
+        var sh = i && (z.wall || z.y < H2.back + 20) ? shaded(z.key) : null;
+        if (sh) { var fx = z.w / a.w, fy = z.h / a.h; cx.drawImage(sh, z.x - z.w / 2 - sh._pad * fx, z.y - z.h - sh._pad * fy, z.w + 2 * sh._pad * fx, z.h + 2 * sh._pad * fy); }
+        else if (i) cx.drawImage(i, z.x - z.w / 2, z.y - z.h, z.w, z.h);
+        else if (!a) item(z.id, z.x, z.y, z.h, z.wall);
+      }
       if (scene.sel === z.id) selBox({ x: z.x - z.w / 2 - 6, y: z.y - z.h - 6, w: z.w + 12, h: z.h + 12 });
     });
-    scene.rects = out; scene.back = back;
+    scene.rects = show.filter(function (z) { return !KIT[z.id]; }); scene.fixed = H2.fixed; scene.back = H2.back;
   }
 
   draw.stop = function () {
@@ -781,9 +895,8 @@
     // A sign ahead rolls in with the roadside and stops in the middle of the view; the car eases back to the
     // left as it comes (at least its front half stays on screen). Too narrow for both: the sign is drawn on top.
     var carX = sg ? sg.carX : W * 0.42;
-    if (sg && !sg.clash) roadsideSign(scene.sign, sg.x, verge);
+    if (sg) roadsideSign(scene.sign, sg.x, verge - 46);   // its feet in the grass, clear of the road
     var me = car(carX, road, 470, scene.carKind);
-    if (sg && sg.clash) roadsideSign(scene.sign, sg.x, verge);
     if (scene.say && me && sg && sg.k > 0.97) bubble(scene.say, me.x + me.len * 0.3, me.top - 30, sg.x - SIGN_HALF - 20);
     // Chatter: someone in the car says something, or the group chat buzzes.
     else if (scene.chat && me && scene.chat.who !== "phone") {
@@ -1202,6 +1315,7 @@
     },
     talk: function (w) { talk = w || null; talkT = 0; },
     // The picture to use for someone's face beside their words.
+    homeFit: fitHome,
     face: function (look, cv2) {
       var tries = 0;
       (function go() {

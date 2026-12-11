@@ -157,6 +157,41 @@ MT.ART = {
 "src": "art/food-steak.webp?v=b503a005",
 "w": 420
 },
+"home-bed": {
+"h": 190,
+"src": "art/home-bed.webp?v=82084b0e",
+"w": 640
+},
+"home-bedquilt": {
+"h": 191,
+"src": "art/home-bedquilt.webp?v=b698b574",
+"w": 640
+},
+"home-cart": {
+"h": 640,
+"src": "art/home-cart.webp?v=bdbb6211",
+"w": 619
+},
+"home-dresser": {
+"h": 629,
+"src": "art/home-dresser.webp?v=47d0f68f",
+"w": 640
+},
+"home-guitar": {
+"h": 640,
+"src": "art/home-guitar.webp?v=2b60853e",
+"w": 240
+},
+"home-pegs": {
+"h": 65,
+"src": "art/home-pegs.webp?v=7df16481",
+"w": 640
+},
+"home-shelf": {
+"h": 304,
+"src": "art/home-shelf.webp?v=252e13a8",
+"w": 640
+},
 "item-airfryer": {
 "h": 420,
 "src": "art/item-airfryer.webp?v=08ef8df9",

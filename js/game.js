@@ -340,35 +340,48 @@
     var r = run(), pos = placed(), drag = null;
     var sc = MT.stage.set({ type: "room", key: "home-" + r.city, title: "Your place", actors: [], items: r.stuff, place: pos, arrange: true, focus: 0.5 });
     function rect(id) { return (sc.rects || []).filter(function (z) { return z.id === id; })[0]; }
-    function put(id, x, y, wall) {
-      var b = sc.back || 800;
-      pos[id] = [Math.round(Math.max(190, Math.min(1730, x))), Math.round(wall ? Math.max(300, Math.min(b - 40, y)) : Math.max(b, Math.min(950, y)))];
+    function put(id, x, y) {
+      var z = rect(id); if (!z) return;
+      var k = z.h / z.w, wcm = z.w * 170 / (z.wall && !z.on ? personH(sc.back) : personH(z.y)), q = MT.stage.homeFit(sc.key, hung(z), x, y, wcm, wcm * k);
+      pos[id] = [Math.round(q[0]), Math.round(q[1])];
       r.place = { city: r.city, pos: pos };
+    }
+    function hung(z) { return z.lives === "wall" || z.lives === "pegs"; }
+    function personH(y) { return 0.66 * 810 * (y - 476) / 474; }
+    // Let go of a small thing over the shelf, the cart or the pegs and it goes back on.
+    function settle(id, p) {
+      var z = rect(id), home = z && (sc.fixed || []).filter(function (f) { return f.id === z.lives; })[0];
+      if (home && Math.abs(p.x - home.x) < home.w / 2 + 20 && p.y > home.y - home.h - 60 && p.y < home.y + (home.wall ? 200 : 20)) delete pos[id];
     }
     arranging = function (type, p) {
       if (type === "down") {
         var hit = (sc.rects || []).slice().reverse().filter(function (z) { return Math.abs(p.x - z.x) < z.w / 2 + 14 && p.y > z.y - z.h - 14 && p.y < z.y + 14; })[0];
         sc.sel = hit ? hit.id : null;
-        if (hit) { drag = { id: hit.id, dx: hit.x - p.x, dy: hit.y - p.y, wall: hit.wall }; MT.sfx.tick(); }
-      } else if (type === "move" && drag) put(drag.id, p.x + drag.dx, p.y + drag.dy, drag.wall);
-      else if (type === "up" && drag) { drag = null; MT.sfx.box(); save(); }
+        if (hit) { drag = { id: hit.id, dx: hit.x - p.x, dy: hit.y - p.y }; MT.sfx.tick(); }
+      } else if (type === "move" && drag) put(drag.id, p.x + drag.dx, p.y + drag.dy);
+      else if (type === "up" && drag) { settle(drag.id, p || { x: -999, y: 0 }); drag = null; MT.sfx.box(); save(); }
     };
     function end() { arranging = null; save(); done(); }
+    function start() {
+      sc.sel = null;
+      panel({ title: "Arrange your place", text: "Drag your things where you want them.", actions: [{ label: "Done", go: true, back: true, onClick: end },
+        { label: "Tidy up for me", onClick: function () { for (var k in pos) delete pos[k]; save(); } }, { label: "Pick from a list", onClick: list }] });
+    }
     function list() {
       sc.sel = null;
-      panel({ title: "Arrange your place", text: "Drag your things where you want them, or pick one here to nudge it.",
-        items: r.stuff.map(function (id) { return { label: MT.STUFF[id].name, onPick: function () { nudge(id); } }; }),
+      panel({ title: "Move what?",
+        duo: true, items: r.stuff.map(function (id) { return { label: MT.STUFF[id].name, onPick: function () { nudge(id); } }; }),
         onFocus: function (i) { sc.sel = r.stuff[i]; },
-        actions: [{ label: "Put it all back", onClick: function () { for (var k in pos) delete pos[k]; save(); } }, { label: "Done", go: true, back: true, onClick: end }] });
+        actions: [{ label: "Back", go: true, back: true, onClick: start }] });
     }
     function nudge(id) {
       sc.sel = id;
-      function by(dx, dy) { return function () { var z = rect(id); if (z) { put(id, z.x + dx, z.y + dy, z.wall); MT.sfx.tick(); save(); } }; }
-      var z0 = rect(id), w = z0 && z0.wall;
+      function by(dx, dy) { return function () { var z = rect(id); if (z) { put(id, z.x + dx, z.y + dy); MT.sfx.tick(); save(); } }; }
+      var z0 = rect(id), w = z0 && hung(z0);
       panel({ title: MT.STUFF[id].name, text: "Where should it go?", actions: [{ label: "◀ Left", onClick: by(-60, 0) }, { label: "Right ▶", onClick: by(60, 0) },
         { label: w ? "▲ Up" : "▲ Back", onClick: by(0, -24) }, { label: w ? "▼ Down" : "▼ Forward", onClick: by(0, 24) }, { label: "That's good", go: true, back: true, onClick: list }] });
     }
-    list();
+    start();
   }
   function roomScene(key, who, title) {
     var r = run(), actors = [{ look: r.you.look, x: 0.36 }];
@@ -675,7 +688,7 @@
     var looks = [r.you.look].concat(r.friends.map(function (f) { return f.look; }), r.partner ? [r.partner.look] : []);
     A.forEach(function (k) { var m = k.match(LOOKS); if (!m || looks.indexOf(m[1]) >= 0) { if (/^pup-/.test(k)) keys.push(k); } });
     looks.forEach(function (k) { keys.push("ride-" + k); }); add(/^(pet|plant)-|^potted-fish$/);
-    add(/^(car|top\w*|stereo|wheel|item|food|mark|map)(-|$)/);
+    add(/^(car|top\w*|wheel|item|home|food|mark|map)(-|$)/);
     var city = what === "trip" && r.trip && r.trip.to ? r.trip.to : r.city;
     function cityArt(c) {
       add(new RegExp("^street-" + c + "(-|$)")); keys.push("room-home-" + c, "room-odd-" + c);
@@ -834,7 +847,37 @@
     var ev = RU.eventById("mv_reason");
     roomScene("home-" + r.city, "you", "Three years later");
     panel({ text: fill(ev.say), actions: [{ label: "Look at the map", go: true, def: true, onClick: function () { r.phase = "choose"; r.trip = null; choose(); } }]
-      .concat(gameLeft() ? [{ label: MT.CITY_GAMES[r.city].short + " first", onClick: function () { clickCity = null; r.phase = "live"; save(); lastGame(); } }] : []) });
+      .concat([{ label: "Back to town", onClick: lastLook }]) });
+  }
+  // Three years are up, but you can still walk around town before you go: rearrange your place, play a missed game, say goodbye.
+  function lastLook() {
+    var r = run(), c = MT.CITIES[r.city], cg = MT.CITY_GAMES[r.city], ats = ["home", "work", "hang", "odd"], gameAt = gameLeft() ? ats.indexOf(cg.at || "hang") : -1, names = MT.doorNames(r.city);
+    clickCity = null; r.phase = "live"; save(); hud(); wantArt("city");
+    var sc = MT.stage.set({ type: "street", city: r.city, season: "winter", sel: 0, focus: 0.15, done: [], bonus: gameAt >= 0 ? cg.short : null, bonusAt: gameAt });
+    MT.stage.setHots([]);
+    var byes = [null, "You turn in your badge. Nobody asks for it. You leave it on the desk anyway, for closure.", "Same seats, same snacks. You say goodbye twice, because you forgot your jacket.", c.oddity + ". Still here. Still odd. You're going to miss it."];
+    panel({ title: c.name + " · one last look", text: "The map will wait.", doors: true,
+      items: names.map(function (n, i) {
+        return { label: n, sub: i === 0 ? "Where your stuff lives" : i === gameAt ? "You never did play this" : "Say goodbye", chips: i === gameAt ? [["bonus: " + cg.short.toLowerCase(), "good"]] : [],
+          onPick: function () {
+            clickDoor = null;
+            if (i === 0 && r.stuff.length) return arrange(lastLook);
+            if (i === gameAt) return lastGame();
+            roomScene(i ? roomFor(ats[i]) : "home-" + r.city, i === 2 ? "f1" : "you", n);
+            panel({ text: byes[i] || "You own nothing, so there's nothing to look at. It's freeing.", actions: [{ label: "Back to the street", go: true, def: true, back: true, onClick: lastLook }] });
+          } };
+      }),
+      onFocus: function (i) { sc.sel = i; sc.focus = [0.15, 0.38, 0.62, 0.85][i]; },
+      actions: [{ label: "Open the map", go: true, onClick: function () { clickDoor = null; choose(); } }] });
+    clickDoor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
+  }
+  // Before you pick a city: who would be coming, and who you'd live with there.
+  function party(to) {
+    var r = run(), n = r.friends.length, fr = n ? friendNames() : "", p = r.partner && r.partner.name;
+    if (innerHeight < 521) return n || p ? "Coming too: " + andList([p].filter(Boolean).concat(n ? r.friends.map(function (f) { return f.name; }) : [])) : "Just you and " + r.pet.name;
+    if (to === MT.START_CITY) return n || p ? andList([p].filter(Boolean).concat(r.friends.map(function (f) { return f.name; }))) + (n + (p ? 1 : 0) > 1 ? " come" : " comes") + " with you. You'd live at your mom's." : "It's just you. You'd live at your mom's.";
+    if (p) return p + " comes with you, to a place of your own." + (n ? " " + fr + (n > 1 ? " move too, but live" : " moves too, but lives") + " nearby." : "");
+    return n ? fr + (n > 1 ? " come" : " comes") + " with you, and you split the rent." : "No friends are coming. It's just you and " + r.pet.name + ", and all the rent.";
   }
   // This city's bonus game, if it hasn't been played in its last season: you can still go back for it before you leave.
   function gameLeft() { var r = run(), cg = MT.CITY_GAMES[r.city]; return cg && !r.flags["booth" + r.chapter + "_2"]; }
@@ -874,8 +917,8 @@
         chips.map(function (x) { return "<span class='chip " + x[1] + "'>" + esc(x[0]) + "</span>"; }).join("") + "</span></div><button type='button' class='btn dstep' aria-label='Next city'>▶</button>";
       var b = box.querySelectorAll("button");
       b[0].addEventListener("click", function () { MT.sfx.tick(); card(at - 1, 0); }); b[1].addEventListener("click", function () { MT.sfx.tick(); card(at + 1, 1); });
-      panel({ title: "Where next?", text: (at + 1) + " of " + opts.length + ", nearest first.", extra: box,
-        actions: [{ label: "Go to " + c.name, go: true, def: true, onClick: function () { routes(at); } }].concat(gameLeft() ? [{ label: "Back to town", back: true, onClick: moveReason }] : []) });
+      panel({ title: "Where next? (" + (at + 1) + " of " + opts.length + ")", text: party(o.to), extra: box,
+        actions: [{ label: "Go to " + c.name, go: true, def: true, onClick: function () { routes(at); } }].concat([{ label: "Back to town", back: true, onClick: lastLook }]) });
       if (from != null && (document.documentElement.classList.contains("kb") || input.device() === "pad")) box.querySelectorAll("button")[from].focus({ preventScroll: true });
       clickCity = function (k) { if (k === at) routes(k); else { MT.sfx.tick(); card(k); } };
     }
@@ -890,7 +933,7 @@
         var legs = RU.planRoute(r, o, k, rnd);
         plans[k] = legs;
       });
-      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: innerHeight < 521 || innerWidth < innerHeight ? "" : "Each route shows its roadside stops ahead of time.",
+      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: innerHeight < 521 || innerWidth < innerHeight ? party(o.to) : party(o.to) + " Each route shows its roadside stops ahead of time.",
         items: Object.keys(MT.ROUTES).map(function (k) {
           var R = MT.ROUTES[k], stops = [];
           plans[k].forEach(function (lg) { lg.stops.forEach(function (s) { if (stops.indexOf(s) < 0) stops.push(s); }); });
@@ -908,7 +951,7 @@
     var r = run(); r.phase = "pack"; hud();
     var t = r.trip;
     roomScene("home-" + r.city, "you", "Packing up");
-    MT.stage.scene.items = r.stuff.slice(0, 8);
+    MT.stage.scene.items = r.stuff; MT.stage.scene.place = placed();
     MT.stage.scene.actors = [{ look: r.you.look, x: 0.5 }];
     var vanFriend = r.friends.filter(function (f) { return f.quirk === "van"; })[0];
     panel({ title: "Pick a vehicle", duo: true, text: "Your stuff has to fit. The plant rides up front.",
@@ -917,7 +960,7 @@
         var ok = (k !== "van" || vanFriend) && (k !== "pods" || r.money >= v.cost);
         return { label: v.name, sub: fill(v.line), disabled: !ok, chips: [[RU.slotsFor(r, k) + " slots" + ((r.kids || []).length ? " after car seats" : ""), ""], [v.cost ? money(v.cost) : "free", v.cost ? "bad" : "good"]],
           onPick: function () { t.vehicle = k; shelf(); } };
-      }) });
+      }), actions: [{ label: "Back to the map", back: true, onClick: choose }] });
     function shelf() {
       var c = mctx(); c.opts = { vehicle: t.vehicle, stuff: r.stuff, take: t.take, seats: (r.kids || []).length };
       MT.mini.start("pack", c, function (res) {
@@ -969,7 +1012,7 @@
     else sky = q < 0.25 ? "pink" : q > 0.9 ? "night" : null;
     if (sky === "night" || sky === "storm") light = sky;
     var stopLegs = []; t.legs.forEach(function (l, k) { if (l.stops.length && k < t.legs.length - 1) stopLegs.push(k); });
-    var sc = MT.stage.set({ type: "road", radio: true, biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: light, sky: sky, focus: 0.42,
+    var sc = MT.stage.set({ type: "road", biome: lg.biome, dist: 0, speed: 1, carKind: r.vehicle, light: light, sky: sky, focus: 0.42,
       variant: n + (t.to.length % 3), driver: r.you.look,
       riders: riding(r), 
       trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: n, frac: signs ? 1 : 0, stops: stopLegs } });
@@ -1114,7 +1157,7 @@
     var to = t.to;
     if (r.city !== to) { t.was = RU.home(r); RU.arrive(r, to); var born = RU.birth(r, rnd); if (born) t.baby = born.look; save(); }
     hud();
-    var sc = MT.stage.set({ type: "room", key: "home-" + to, enter: true, place: placed(), title: "The new place", items: [], actors: housemates(), pet: r.pet.kind, plant: r.plants[0], focus: 0.5 });
+    var sc = MT.stage.set({ type: "room", key: "home-" + to, enter: true, place: placed(), title: "The new place", items: [], all: r.stuff, actors: housemates(), pet: r.pet.kind, plant: r.plants[0], focus: 0.5 });
     // Everyone who lives here, standing in it.
     function housemates() {
       var at = RU.home(r), them = (at === "friends" ? r.friends : r.partner ? [r.partner] : []).map(function (p) { return p.look; });
@@ -1123,7 +1166,7 @@
     }
     var k = 0;
     (function unpack() {
-      if (k < Math.min(8, r.stuff.length)) { sc.items.push(r.stuff[k++]); MT.sfx.box(); setTimeout(unpack, MT.reducedMotion() ? 0 : 260); }
+      if (k < r.stuff.length) { sc.items.push(r.stuff[k++]); MT.sfx.box(); setTimeout(unpack, MT.reducedMotion() ? 0 : 260); }
     })();
     // Unpacking: the things you brought make the place feel like home. The more you love them, the more sanity.
     if (t.gain == null) { t.gain = RU.unpack(r); save(); }   // once, even if you reload here
@@ -1240,8 +1283,8 @@
       }
       if (driving) driving.tick(dt);
     }
-    if (MT.music) MT.music.frame(dt, $("title").hidden ? run() : null, !!(MT.radio && MT.radio.on && MT.stage.scene.type === "road"));
-    if (MT.radio) MT.radio.frame(dt, !!(driving && !driving.paused && !openSheets() && MT.stage.scene.type === "road"), input);
+    if (MT.music) MT.music.frame(dt, $("title").hidden ? run() : null, false);
+    // The car radio (js/radio.js) is put away for now (owner, Dec 11, 2026): drives are too short to hear it.
     MT.stage.frame(dt);
   }
 

@@ -147,7 +147,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
             frac = grey.mean(axis=1); rr = np.where(frac > 0.5)[0]
             if len(rr): extra = dict(roadTop=round(rr.min() / strip.height, 3), roadBot=round((rr.max() + 1) / strip.height, 3))
         save(strip, n, 80, **extra)
-    elif n.startswith(("pup-", "pet-", "plant-", "item-", "car-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-", "topme-", "ride-", "sign-", "sprite-")) or n in ("toptruck", "stereo", "stereo-mini", "topcouch"):
+    elif n.startswith(("pup-", "pet-", "plant-", "item-", "home-", "car-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-", "topme-", "ride-", "sign-", "sprite-")) or n in ("toptruck", "stereo", "stereo-mini", "topcouch"):
         src = Image.open(f).convert("RGBA")
         fm = FACE.match(n)
         if fm:
@@ -164,7 +164,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
         elif n == "wheel": w = h = 160
         elif n == "sprite-dartboard": w = h = 700
         else:
-            s = 420 / max(im.width, im.height); w, h = round(im.width * s), round(im.height * s)
+            s = (640 if kind == "home" else 420) / max(im.width, im.height); w, h = round(im.width * s), round(im.height * s)
         im = im.resize((w, h), Image.LANCZOS); extra = {}
         if kind == "car": extra["wheels"] = find_wheels(im)
         if kind == "potted": extra["legs"] = table_span(im)

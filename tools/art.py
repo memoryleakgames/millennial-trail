@@ -10,6 +10,11 @@ RAW = sys.argv[1]
 OUT = "art"
 os.makedirs(OUT, exist_ok=True)
 meta = {}
+# --only a,b,c : make just these pictures and keep the rest of the list as it is (a full build takes ten minutes).
+ONLY = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
+if ONLY:
+    js = open(os.path.join("js", "artlist.js"), encoding="utf-8").read()
+    meta = json.loads(js[js.index("MT.ART = ") + 9:].rstrip().rstrip(";"))
 
 def name_of(f): return os.path.splitext(os.path.basename(f))[0]
 
@@ -81,6 +86,7 @@ FACE = re.compile(r"^pup-(.+?)-(blink|happy|tired)$")
 for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
     n = name_of(f)
     if n.startswith(("x_", "b1", "b2", "old")): continue
+    if ONLY and n not in ONLY: continue
     if n.startswith(("street-", "stop-", "end-", "mini-")) or n in ("map", "map-table", "title"):
         scene(f, n)
     elif n.startswith("room-"):

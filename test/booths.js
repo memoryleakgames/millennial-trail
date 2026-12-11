@@ -13,12 +13,14 @@
     lawn: async function () { var L = G().lawn; for (var y = 0; y < L.ROWS && !over(); y++) { for (var x = 0; x < L.COLS - 1; x++) L.step(y % 2 ? -1 : 1, 0); if (y < L.ROWS - 1) L.step(0, 1); } await sleep(200); if (!over()) L.finish(); },
     lanyard: async function () { var c = C(); c.pts.forEach(function (p, i) { p.x = 960 + Math.cos(i / 6 * 6.283) * 380; p.y = 560 + Math.sin(i / 6 * 6.283) * 340; }); G().lanyard.moved(); },
     storm: async function () { [0, 3, 1, 4].forEach(function (i) { G().storm.toggle(i); }); G().storm.storm(); },
+    darts: async function () { for (var i = 0; i < 3; i++) { C().ax = 960; C().ay = 500; G().darts.throw(); await sleep(250); if (i === 1 && window.snap) await snap("darts-fly"); await until(function () { return over() || C().darts[i].in; }); } },
     icefish: async function () {
-      for (var k = 0; k < 3 && !over(); k++) {
-        await until(function () { return over() || C().phase === "ready"; }); if (over()) break;
-        G().icefish.press(); await until(function () { return C().phase === "bite"; }, 8000); G().icefish.press();
-        while (!over() && C().phase === "reel") { C().hold = C().tension < 60; await sleep(40); }
-        C().hold = false;
+      var I = G().icefish, shots = {};
+      while (!over()) {
+        var c = C(); if (shots[c.phase] === undefined && window.snap) { shots[c.phase] = 1; await sleep(250); await snap("ice-" + c.phase); }
+        if (c.phase === "fish") { var f = c.fish.filter(function (q) { var m = I.mouth(q); return q.dir > 0 ? m < 960 : m > 960; }).sort(function (a, b) { return Math.abs(a.x - 960) - Math.abs(b.x - 960); })[0]; if (f) { c.y = f.y; if (I.near()) I.press(); } }
+        else if (c.phase === "reel" && Math.abs(c.mark - c.at) < 0.07) I.press();
+        await sleep(16);
       }
     },
     ski: async function () { C().go = true; while (!over()) { var c = C(), g = c.gates.filter(function (g) { return g.passed === null; })[0]; c.drag = g ? { x: g.x } : null; await sleep(40); } },

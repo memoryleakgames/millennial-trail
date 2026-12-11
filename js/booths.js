@@ -187,14 +187,14 @@
         text: "Press when the ring lands on the circle: salt, then the shot, then the lime. The ring comes around again, so there's no rush. The bachelorette party is counting on you.",
         actions: [{ label: STEPS[c.step][1] + "!", go: true, disabled: c.done, onClick: function () { SHOT.hit(); } }, skipBtn("I'll have a water", { fx: { sanity: 2 }, text: "You hold the bride's purse and become a beloved member of the party anyway." })] });
     },
-    ring: function () { var c = cur(); return 1 - (c.ph % this.PERIOD) / this.PERIOD; },   // 1 = wide open, 0 = landed
+    ring: function () { return 1 - 1.18 * (cur().ph % this.PERIOD) / this.PERIOD; },   // 1 = wide open, 0 = landed, below 0 = late
     hit: function () {
       var c = cur(); if (c.done) return;
-      var r = this.ring(), off = Math.min(r, 1 - r);   // how far from landing, wrapping around
+      var off = Math.abs(this.ring());   // how far from landing, early or late
       var got = off < 0.1 ? 2 : off < 0.22 ? 1 : 0;
       c.pts += got; c.pops.push({ text: got === 2 ? "Perfect! WOOO!" : got ? "Close enough!" : "Spilled a little", t: 1.2, ok: got });
       sfx(got === 2 ? "good" : got ? "box" : "thump");
-      c.step++; c.ph = 0.15;
+      c.hop = { i: c.step, t: 0.45 }; c.step++; c.ph = 0;
       if (c.step >= 3) { c.step = 0; c.round++; if (c.round >= 3) { c.done = true; c.wait = 1.2; } }
       this.panel();
     },
@@ -202,6 +202,7 @@
       var c = cur();
       c.ph += dt * slow() * 0.85;
       c.pops.forEach(function (p) { p.t -= dt; });
+      if (c.hop && (c.hop.t -= dt) <= 0) c.hop = null;
       if (!c.done && input.pressed("confirm")) this.hit();
       if (c.done && (c.wait -= dt) <= 0 && !c.over) { c.over = true; this.finish(); }
     },
@@ -216,18 +217,21 @@
       var c = cur(), self = this;
       cover(cx, "mini-shot", W, Hh);
       STEPS.forEach(function (s, i) {
-        var x = 600 + i * 360, on = i === c.step && !c.done, k = on ? 1.25 : 0.9;
-        sprite(cx, "sprite-" + s[0], x, 760, 200 * k, 200 * k);
-        H.tag(s[1], x, 900, 30, on ? "#FFC845" : "#FAF7F0");
+        var x = 560 + i * 400, on = i === c.step && !c.done, hgt = [250, 190, 120][i] * (on ? 1.12 : 1);
+        // Standing on the bar, at their own shape; the one you just used gets picked up and tipped.
+        var a = K.art("sprite-" + s[0]), up = c.hop && c.hop.i === i ? Math.sin(Math.PI * (1 - c.hop.t / 0.45)) : 0, w = hgt * a.w / a.h;
+        cx.fillStyle = "rgba(0,0,0,.35)"; cx.beginPath(); cx.ellipse(x, 828, w * 0.5, 14, 0, 0, 7); cx.fill();
+        sprite(cx, "sprite-" + s[0], x, 832 - hgt / 2 - up * 110, w, hgt, up * (MT.reducedMotion() ? 0 : -0.5));
+        H.tag(s[1], x, 895, 34, on ? "#FFC845" : "#FAF7F0");
         if (on) {
-          var x0 = x, y0 = 560, r = 60 + self.ring() * 260;
+          var x0 = x, y0 = 400, r = Math.max(8, 60 + self.ring() * 200);
           cx.lineWidth = 12; cx.strokeStyle = "#000"; cx.beginPath(); cx.arc(x0, y0, 60, 0, 7); cx.stroke();
           cx.lineWidth = 6; cx.strokeStyle = "#80FF84"; cx.beginPath(); cx.arc(x0, y0, 60, 0, 7); cx.stroke();
           cx.lineWidth = 12; cx.strokeStyle = "#000"; cx.beginPath(); cx.arc(x0, y0, r, 0, 7); cx.stroke();
           cx.lineWidth = 6; cx.strokeStyle = "#FF6BB0"; cx.beginPath(); cx.arc(x0, y0, r, 0, 7); cx.stroke();
         }
       });
-      c.pops.forEach(function (p, i) { if (p.t > 0) H.tag(p.text, 960, 300 - (1.2 - p.t) * 60, 40, p.ok === 2 ? "#80FF84" : p.ok ? "#FFC845" : "#FAF7F0"); });
+      c.pops.forEach(function (p, i) { if (p.t > 0) H.tag(p.text, 960, 200 - (1.2 - p.t) * 50, 44, p.ok === 2 ? "#80FF84" : p.ok ? "#FFC845" : "#FAF7F0"); });
       H.tag("Points: " + c.pts + " of 18", 960, 60, 34, "#FFC845");
     },
     pointer: function (type) { if (type === "down") this.hit(); }
@@ -439,7 +443,7 @@
         if (c.phase === "storm" && w.broke && c.clock > 1 + self.col(i) * 0.3) {
           cx.strokeStyle = "#000"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(x - 90, y - 90); cx.lineTo(x + 10, y); cx.lineTo(x - 30, y + 100); cx.moveTo(x + 10, y); cx.lineTo(x + 110, y - 40); cx.stroke();
         }
-        if (w.board) sprite(cx, "sprite-plywood", x, y, self.WW * 1.15, self.WH * 1.1, (i % 2 ? 0.05 : -0.04));
+        if (w.board) sprite(cx, "sprite-plywood", x, y, 290, 212, (i % 2 ? 0.05 : -0.04));
         H.tag(w.what, x, y + self.WH / 2 + 4, 26, w.v >= 3 ? "#FFC845" : w.v ? "#FAF7F0" : "#D9D2C2");
         if (c.keys && c.phase === "plan" && i === c.sel) { cx.strokeStyle = "#FFC845"; cx.lineWidth = 10; cx.strokeRect(x - self.WW / 2 - 14, y - self.WH / 2 - 14, self.WW + 28, self.WH + 28); }
       });
@@ -455,69 +459,135 @@
   };
 
   // ---------- Lakeshore: ice fishing ----------
-  // Drop the line, wait for the bobber to dip, set the hook, then reel by holding. Let go when the line gets tight.
-  var CATCH = { walleye: { name: "a walleye", pts: 3, pull: 1 }, boot: { name: "a boot", pts: 1, pull: 0 }, thermos: { name: "your uncle's lost thermos", pts: 2, pull: 0.2 } };
+  // Fish swim past under the ice. Move the hook up or down to their depth and strike as a mouth reaches it, then
+  // land it: stop the sliding marker in the green a few times. Five worms. Nothing hurries you but the fish.
+  var CATCH = { walleye: { name: "a walleye", pts: 3, w: 300, v: 150, need: 3, zone: 0.1 }, perch: { name: "a perch", pts: 1, w: 180, v: 220, need: 2, zone: 0.13 },
+    boot: { name: "a boot", pts: 0, w: 130, v: 60, need: 1, zone: 0.16 }, thermos: { name: "your uncle's lost thermos", pts: 2, w: 160, v: 60, need: 1, zone: 0.16 } };
   var ICE = {
-    HX: 960, HY: 445,
-    start: function () { K.begin({ kind: "icefish", casts: 3, phase: "ready", got: [], tension: 0, depth: 0, fish: null, wait: 0, hold: false, say: null }); this.panel(); },
-    panel: function () {
-      var c = cur(), lab = { ready: "Drop the line", wait: "Wait for it…", bite: "Set the hook!", reel: "Hold to reel" }[c.phase] || "…";
-      panel({ title: "Ice fishing · casts left " + c.casts, text: c.phase === "reel" ? "Hold to reel it up. Let go when the line goes red, or it snaps." : c.phase === "bite" ? "The bobber dipped! Quick, but not that quick." : "Drop the line through the hole and watch the bobber. Your uncle swears this is relaxing.",
-        actions: [{ label: lab, go: true, disabled: c.phase === "wait" || c.phase === "done", onClick: function () { ICE.press(); } }, skipBtn("Warm up in the shanty", { fx: { sanity: 3 }, text: "You sit in the shanty with a space heater and your uncle's radio. Best hour of the winter." })] });
+    HX: 960, SURF: 520, LANES: [670, 770, 860, 945],
+    start: function () {
+      var c = K.begin({ kind: "icefish", worms: 5, phase: "fish", y: 720, fish: [], got: [], on: null, say: null, mark: 0, drag: null });
+      for (var i = 0; i < 4; i++) { var f = this.spawn(i); f.x = [300, 1500, 520, 1250][i]; f.dir = i % 2 ? -1 : 1; c.fish.push(f); }
+      this.panel();
     },
+    spawn: function (lane) {
+      var k = lane === 3 ? (cur().got.indexOf("thermos") < 0 && rnd() < 0.5 ? "thermos" : "boot") : lane === 2 ? "walleye" : lane === 1 ? (rnd() < 0.4 ? "walleye" : "perch") : "perch";
+      var dir = rnd() < 0.5 ? -1 : 1;
+      return { k: k, lane: lane, x: dir > 0 ? -220 : 2140, y: this.LANES[lane], dir: dir, ph: rnd() * 6, dart: 0 };
+    },
+    mouth: function (f) { var C = CATCH[f.k]; return f.x + (C.v > 100 ? f.dir * C.w * 0.46 : 0); },
+    near: function () {   // the fish whose mouth is at the hook right now, if any
+      var c = cur(), self = this, best = null, bd = 1e9;
+      c.fish.forEach(function (f) { var dx = Math.abs(self.mouth(f) - self.HX), dy = Math.abs(f.y - c.y), d = dx + dy; if (dx < 80 && dy < 55 && !f.dart && d < bd) { bd = d; best = f; } });
+      return best;
+    },
+    panel: function () {
+      var c = cur(), reel = c.phase === "reel";
+      panel({ title: "Ice fishing · worms left: " + c.worms,
+        text: reel ? "You've got one! Press when the marker is in the green. Two misses and it's gone." :
+          "Move the hook to a fish's depth (drag up or down, or the arrows). When its mouth reaches the hook, the ring turns green: tap or press confirm. Deep fish are worth more.",
+        actions: [{ label: reel ? "Reel!" : "Set the hook", go: true, disabled: c.phase === "up" || c.endIn != null, onClick: function () { ICE.press(); } },
+          skipBtn("Warm up in the shanty", { fx: { sanity: 3 }, text: "You sit in the shanty with a space heater and your uncle's radio. Best hour of the winter." })] });
+    },
+    tell: function (text, secs) { cur().say = { text: text, t: secs || 1.8 }; },
+    zone: function () { var c = cur(); c.at = 0.2 + rnd() * 0.6; },
     press: function () {
-      var c = cur();
-      if (c.phase === "ready" && c.casts) { c.casts--; c.phase = "wait"; c.wait = 1.5 + rnd() * 2.5; c.depth = 1; sfx("tick"); this.panel(); }
-      else if (c.phase === "bite") { var k = pick(["walleye", "walleye", "boot", "thermos"]); c.fish = k; c.phase = "reel"; c.tension = 20; c.depth = 1; sfx("box"); this.panel(); }
-      else if (c.phase === "wait") { c.say = { text: "Nothing yet. Patience.", t: 1.2 }; }
+      var c = cur(), self = this; if (c.endIn != null) return;
+      if (c.phase === "fish" && c.worms) {
+        var f = this.near(); c.worms--;
+        if (f) { c.on = { k: f.k, f: f, hits: 0, miss: 0, y0: c.y }; c.phase = "reel"; c.clock = 0; this.zone(); sfx("box"); c.say = null; }
+        else {
+          this.tell("Too soon. Something ate the worm anyway."); sfx("thump");
+          c.fish.forEach(function (q) { if (Math.hypot(q.x - self.HX, q.y - c.y) < 420 && CATCH[q.k].v > 100) q.dart = 1.4; });
+          if (!c.worms) c.endIn = 1.8;
+        }
+      } else if (c.phase === "reel") {
+        var o = c.on, C = CATCH[o.k];
+        if (Math.abs(c.mark - c.at) < C.zone) {
+          o.hits++; sfx("good");
+          if (o.hits >= C.need) { c.phase = "up"; c.up = 0; c.got.push(o.k); this.tell("You caught " + C.name + "!", 2.2); } else this.zone();
+        } else {
+          o.miss++; sfx("thump");
+          if (o.miss >= 2) { this.tell("It got away. It was huge. Probably."); o.f.dart = 1.6; o.f.y = this.LANES[o.f.lane]; c.on = null; c.phase = "fish"; if (!c.worms) c.endIn = 1.8; }
+          else this.tell("It's pulling! One more miss and it's gone.", 1.2);
+        }
+      } else return;
+      this.panel();
     },
     update: function (input, dt) {
-      var c = cur(), hold = c.hold || input.down("confirm");
-      if (input.pressed("confirm") && c.phase !== "reel") this.press();
-      if (c.say) c.say.t -= dt;
-      if (c.phase === "wait") { if ((c.wait -= dt) <= 0) { c.phase = "bite"; c.bite = 1.6; sfx("good"); this.panel(); } }
-      else if (c.phase === "bite") { if ((c.bite -= dt) <= 0) { c.phase = c.casts ? "ready" : "done"; c.say = { text: "It got away. It was huge. Probably.", t: 1.6 }; this.panel(); if (!c.casts) c.endIn = 1.6; } }
-      else if (c.phase === "reel") {
-        var F = CATCH[c.fish], tug = F.pull * (Math.sin(now() * 3.1) > 0.55 ? 55 : 0) * slow();
-        if (hold) { c.depth -= dt * 0.32; c.tension += dt * (28 + tug); } else c.tension -= dt * 45;
-        c.tension = clamp(c.tension + dt * tug * 0.3, 0, 100);
-        if (c.tension >= 100) { c.phase = c.casts ? "ready" : "done"; c.say = { text: "SNAP. The line broke. Your uncle says that happens to the best of us, then says it never happened to him.", t: 2.4 }; sfx("thump"); this.panel(); if (!c.casts) c.endIn = 2.4; }
-        else if (c.depth <= 0) { c.got.push(c.fish); c.say = { text: "You caught " + F.name + "!", t: 2 }; sfx("good"); c.phase = c.casts ? "ready" : "done"; c.fish = null; this.panel(); if (!c.casts) c.endIn = 2; }
-      }
+      var c = cur(), self = this;
+      if (c.say && (c.say.t -= dt) <= 0) c.say = null;
+      c.fish.forEach(function (f, i) {
+        if (c.on && c.on.f === f) return;
+        f.dart = Math.max(0, f.dart - dt);
+        f.x += f.dir * CATCH[f.k].v * (f.dart ? 3 : 1) * slow() * dt;
+        if (f.x < -260 || f.x > 2180) c.fish[i] = self.spawn(f.lane);
+      });
+      if (c.phase === "fish") { var m = input.move ? input.move() : { y: 0 }; c.y = clamp(c.y + m.y * 420 * dt, 640, 960); }
+      if (c.phase === "reel") { c.clock += dt * slow() * (c.on.k === "walleye" ? 2.6 : 2.1); c.mark = 0.5 - 0.5 * Math.cos(c.clock); }
+      if (input.pressed("confirm")) this.press();
+      if (c.phase === "up" && (c.up += dt) > 2) { var ln = c.on.f.lane; c.fish[c.fish.indexOf(c.on.f)] = this.spawn(ln); c.on = null; c.phase = "fish"; c.y = 720; if (!c.worms) c.endIn = 0.3; this.panel(); }
       if (c.endIn != null && (c.endIn -= dt) <= 0 && !c.over) { c.over = true; this.finish(); }
     },
     finish: function () {
       var c = cur(), pts = c.got.reduce(function (a, k) { return a + CATCH[k].pts; }, 0);
-      end({ fx: pts >= 5 ? { sanity: 9 } : pts >= 2 ? { sanity: 5 } : { sanity: 2 },
+      end({ fx: pts >= 6 ? { sanity: 9 } : pts >= 2 ? { sanity: 5 } : { sanity: 2 },
         text: c.got.indexOf("thermos") >= 0 ? "You caught your uncle's thermos, lost in this lake in 2004. There's still coffee in it. Nobody drinks it. He cries a little." :
-          pts >= 5 ? "A cooler full of walleye. Your uncle tells everyone at the bait shop. The story grows by an inch an hour." :
+          pts >= 6 ? "A cooler full of fish. Your uncle tells everyone at the bait shop. The story grows by an inch an hour." :
           pts >= 2 ? "You caught something! Your uncle takes a photo of you holding it. It goes on the fridge next to his." :
+          c.got.length ? "Mostly footwear. Your uncle says the boot 'put up a good fight.'" :
           "Nothing but cold hands. Your uncle says the fish 'weren't in the mood.' Fish have moods here." });
     },
+    swim: function (cx, k, x, y, w, dir, ang) { cx.save(); cx.translate(x, y); cx.scale(dir, 1); sprite(cx, "sprite-" + k, 0, 0, w, w, ang); cx.restore(); },
     draw: function (cx, W, Hh) {
-      var c = cur(), self = this;
+      var c = cur(), self = this, T = now(), X = this.HX, calm = MT.reducedMotion(), o = c.on, fighting = c.phase === "reel";
       cover(cx, "mini-icefish", W, Hh);
-      cx.fillStyle = "#0E2A36"; cx.beginPath(); cx.ellipse(this.HX, this.HY, 70, 20, 0, 0, 7); cx.fill(); cx.strokeStyle = "#BFD8E2"; cx.lineWidth = 6; cx.stroke();
-      var bob = c.phase === "bite" ? 18 + Math.sin(now() * 18) * 8 : Math.sin(now() * 2) * 4;
-      if (c.phase !== "ready" && c.phase !== "done") {
-        var fy = c.phase === "reel" ? self.HY + 60 + c.depth * 520 : self.HY + 560;
-        cx.strokeStyle = c.phase === "reel" && c.tension > 75 ? "#FF6B57" : "#F4F1EA"; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(self.HX, self.HY - 160); cx.lineTo(self.HX, fy); cx.stroke();
-        if (c.phase === "reel") sprite(cx, "sprite-" + c.fish, self.HX + Math.sin(now() * 4) * 30, fy + 40, 260, 180);
+      c.fish.forEach(function (f) {
+        if (o && o.f === f) return;
+        var real = CATCH[f.k].v > 100, bob = calm ? 0 : Math.sin(T * 2 + f.ph) * 8;
+        self.swim(cx, f.k, f.x, f.y + bob, CATCH[f.k].w, f.dir, calm ? 0 : real ? Math.sin(T * (f.dart ? 16 : 6) + f.ph) * 0.06 : Math.sin(T + f.ph) * 0.25);
+      });
+      // Where the hook is: where you put it, or on its way up with a fish.
+      var y = c.y;
+      if (o) { y = o.y0 + (640 - o.y0) * o.hits / CATCH[o.k].need; if (c.phase === "up") y = 640 + (200 - 640) * Math.min(1, c.up / 0.5); if (c.hy == null) c.hy = y; c.hy += (y - c.hy) * 0.18; y = c.hy; } else c.hy = null;
+      // You, and the rod: it swings around the handle, and dips when something's on.
+      var you = ctx().run.you;
+      var RA = K.art("sprite-rod"), rw = 420, rh = rw * RA.h / RA.w, px = 1392, py = 110 + rh, dip = (fighting ? -0.1 : 0) + (calm ? 0 : Math.sin(T * (fighting ? 17 : 1.6)) * (fighting ? 0.02 : 0.008));
+      cx.save(); cx.translate(px, py); cx.rotate(dip); cx.translate(-rw / 2, -rh / 2); sprite(cx, "sprite-rod", 0, 0, rw, rh); cx.restore();
+      if (you) H.puppet(you.look, 1400, 560, 350);   // in front of the handle, so the hand is on it
+      var lx = -rw * 0.97, ly = -rh * 0.97, tx = px + lx * Math.cos(dip) - ly * Math.sin(dip), ty = py + lx * Math.sin(dip) + ly * Math.cos(dip);
+      cx.strokeStyle = fighting && o.miss ? "#FF6B57" : "#F4F1EA"; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(X, Math.min(this.SURF, y - 60)); if (y - 60 > this.SURF) cx.lineTo(X, y - 60); cx.stroke();
+      if (c.phase !== "up") sprite(cx, "sprite-bobber", X, this.SURF + (fighting ? 16 : 0) + (calm ? 0 : Math.sin(T * (fighting ? 14 : 2)) * (fighting ? 8 : 4)), 64, 64);
+      if (o) {
+        var C = CATCH[o.k], live = C.v > 100, sh = calm ? 0 : Math.sin(T * 13) * 0.16;
+        if (live) { cx.save(); cx.translate(X, y); cx.rotate(sh); sprite(cx, "sprite-" + o.k, 0, C.w * 0.42, C.w, C.w, -Math.PI / 2); cx.restore(); }
+        else sprite(cx, "sprite-" + o.k, X, y + 40, C.w, C.w, sh);
+      } else {
+        sprite(cx, "sprite-lure", X, y - 30, 130, 130);
+        var hit = this.near(); cx.setLineDash(hit ? [] : [10, 10]);
+        [["#000", hit ? 16 : 9], [hit ? "#80FF84" : "#FAF7F0", hit ? 10 : 4]].forEach(function (st) { cx.strokeStyle = st[0]; cx.lineWidth = st[1]; cx.beginPath(); cx.arc(X, y, 80, 0, 7); cx.stroke(); });
+        cx.setLineDash([]);
+        if (hit) H.tag("Now!", X + 150, y - 60, 40, "#80FF84");
       }
-      cx.strokeStyle = "#5A4A3A"; cx.lineWidth = 10; cx.beginPath(); cx.moveTo(self.HX - 260, self.HY - 300); cx.lineTo(self.HX, self.HY - 160); cx.stroke();
-      if (c.phase !== "ready" && c.phase !== "done") sprite(cx, "sprite-bobber", self.HX, self.HY - 20 + bob, 70, 70);
-      if (c.phase === "reel") {
-        cx.fillStyle = "#000"; cx.fillRect(1560, 260, 70, 520); cx.fillStyle = c.tension > 75 ? "#FF6B57" : c.tension > 50 ? "#FFC845" : "#80FF84";
-        cx.fillRect(1568, 772 - c.tension * 5, 54, c.tension * 5); H.tag("Line", 1595, 230, 28, "#FAF7F0");
+      if (fighting) {   // the reel: stop the marker in the green
+        var bx = X - 400, by = 1000, bw = 800, z = CATCH[o.k].zone;
+        cx.fillStyle = "#000"; cx.fillRect(bx - 5, by - 5, bw + 18, 78); cx.fillStyle = "#FAF7F0"; cx.fillRect(bx, by, bw, 60);
+        cx.fillStyle = "#22AA3A"; cx.fillRect(bx + (c.at - z) * bw, by, z * 2 * bw, 60);
+        cx.fillStyle = "#000"; cx.fillRect(bx + c.mark * bw - 11, by - 18, 22, 96); cx.fillStyle = "#FFC845"; cx.fillRect(bx + c.mark * bw - 7, by - 14, 14, 88);
+        H.tag("Reel: " + o.hits + " of " + CATCH[o.k].need, X - 300, by - 55, 34, "#FAF7F0");
       }
-      if (c.phase === "bite") H.tag("!", self.HX + 80, self.HY - 120, 60, "#FFC845");
-      if (c.say && c.say.t > 0) H.tag(c.say.text, 960, 120, 32, "#FAF7F0");
-      H.tag("Casts left: " + c.casts + "   Caught: " + c.got.length, 960, 1030, 34, "#FFC845");
+      if (c.say) H.tag(c.say.text, X, 60, 36, "#FAF7F0");
+      if (!fighting) H.tag("Worms: " + c.worms + "   Caught: " + c.got.length, X, 1030, 34, "#FFC845");
     },
-    pointer: function (type) {
+    // A mouse moves the hook just by pointing, and clicks to strike. A finger drags it up and down, and taps to strike.
+    pointer: function (type, p) {
       var c = cur();
-      if (type === "down") { c.hold = true; if (c.phase !== "reel") this.press(); }
-      else if (type === "up") c.hold = false;
+      if (type === "down") c.drag = { y: p.y, from: c.y, moved: false };
+      else if (type === "move") {
+        if (c.phase !== "fish") return;
+        if (!c.drag) c.y = clamp(p.y, 640, 960);
+        else { if (Math.abs(p.y - c.drag.y) > 30) c.drag.moved = true; if (c.drag.moved) c.y = clamp(c.drag.from + p.y - c.drag.y, 640, 960); }
+      } else if (type === "up" && c.drag) { var d = c.drag; c.drag = null; if (!d.moved) this.press(); }
     }
   };
 

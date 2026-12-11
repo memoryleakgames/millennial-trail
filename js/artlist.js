@@ -2046,6 +2046,21 @@ MT.ART = {
 "src": "art/sprite-crash.webp?v=38001541",
 "w": 420
 },
+"sprite-dart-1": {
+"h": 270,
+"src": "art/sprite-dart-1.webp?v=eeff0b20",
+"w": 420
+},
+"sprite-dart-2": {
+"h": 270,
+"src": "art/sprite-dart-2.webp?v=489f78bb",
+"w": 420
+},
+"sprite-dart-3": {
+"h": 270,
+"src": "art/sprite-dart-3.webp?v=84d28014",
+"w": 420
+},
 "sprite-dartboard": {
 "h": 700,
 "src": "art/sprite-dartboard.webp?v=f9acb461",
@@ -2067,13 +2082,23 @@ MT.ART = {
 "w": 237
 },
 "sprite-lime": {
-"h": 318,
-"src": "art/sprite-lime.webp?v=d2a944d4",
+"h": 233,
+"src": "art/sprite-lime.webp?v=e0abd078",
 "w": 420
+},
+"sprite-lure": {
+"h": 420,
+"src": "art/sprite-lure.webp?v=bf00daa0",
+"w": 143
 },
 "sprite-mower": {
 "h": 197,
 "src": "art/sprite-mower.webp?v=3d8362f3",
+"w": 420
+},
+"sprite-perch": {
+"h": 265,
+"src": "art/sprite-perch.webp?v=eaf8eb7a",
 "w": 420
 },
 "sprite-pine": {
@@ -2101,15 +2126,20 @@ MT.ART = {
 "src": "art/sprite-retainer.webp?v=879196ce",
 "w": 328
 },
+"sprite-rod": {
+"h": 411,
+"src": "art/sprite-rod.webp?v=67d39e69",
+"w": 420
+},
 "sprite-salt": {
 "h": 420,
-"src": "art/sprite-salt.webp?v=6baf6040",
-"w": 214
+"src": "art/sprite-salt.webp?v=5af856ad",
+"w": 230
 },
 "sprite-shotglass": {
 "h": 420,
-"src": "art/sprite-shotglass.webp?v=73789c87",
-"w": 317
+"src": "art/sprite-shotglass.webp?v=67a371d2",
+"w": 320
 },
 "sprite-skier": {
 "h": 420,
@@ -2132,8 +2162,8 @@ MT.ART = {
 "w": 420
 },
 "sprite-walleye": {
-"h": 211,
-"src": "art/sprite-walleye.webp?v=9d86484c",
+"h": 272,
+"src": "art/sprite-walleye.webp?v=1c66340d",
 "w": 420
 },
 "stereo": {

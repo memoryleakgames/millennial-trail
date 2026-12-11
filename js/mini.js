@@ -38,6 +38,12 @@
     else { cx.fillStyle = "#9A8A6A"; cx.fillRect(-w / 2, -h / 2, w, h); cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.strokeRect(-w / 2, -h / 2, w, h); }
     cx.restore();
   }
+  // The same, but never stretched: the picture keeps its own shape inside a w by h box.
+  function fit(cx, key, x, y, w, h, ang) {
+    var a = art(key), k = Math.min(w / a.w, h / a.h);
+    if (!(MT.ART || {})[key]) return sprite(cx, key, x, y, w, h, ang);
+    sprite(cx, key, x, y, a.w * k, a.h * k, ang);
+  }
   function art(key) { return (MT.ART || {})[key] || { w: 1, h: 1 }; }
   function ease(a, b, k) { return a + (b - a) * Math.min(1, k); }
   function money(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
@@ -82,11 +88,33 @@
       },
       panel: function () {
         var c = cur;
-        ctx.panel({ title: def.title(c), text: def.text(c),
+        ctx.panel({ title: def.title(c), html: "<b>↑ is always forward, ↓ is always reverse</b>, whichever way it's facing. ← → steer. " + def.text(c),
           actions: [{ label: "Start over", onClick: function () { GAMES[c.kind].start(c.lvl); } }, skipBtn(def.skip[0], def.skip[1])] });
         ctx.input.menu(null);
       },
       body: function (x, y, ang) { return def.model === "car" ? rounded(x, y, ang, def.size[0] * 0.95, def.size[1] * 0.9) : obb(x, y, ang, def.size[0] * 0.92, def.size[1] * 0.86); },
+      // Which end is which: a green arrow on the front, a coral one on the back. The one you're driving toward lights up.
+      arrow: function (cx, x, y, ang, r, col, on) {
+        cx.save(); cx.translate(x, y); cx.rotate(ang); cx.globalAlpha = on ? 1 : 0.75; if (on) cx.scale(1.25, 1.25);
+        cx.beginPath(); cx.moveTo(r, 0); cx.lineTo(-r * 0.6, -r * 0.95); cx.lineTo(-r * 0.6, r * 0.95); cx.closePath();
+        cx.fillStyle = col; cx.fill(); cx.strokeStyle = "#000"; cx.lineWidth = 5; cx.lineJoin = "round"; cx.stroke(); cx.restore();
+      },
+      arrows: function (cx, c) {
+        var d = def.size[0] / 2 + 34, ca = Math.cos(c.ang), sa = Math.sin(c.ang);
+        this.arrow(cx, c.x + ca * d, c.y + sa * d, c.ang, 28, "#80FF84", c.gas > 0.1);
+        this.arrow(cx, c.x - ca * d, c.y - sa * d, c.ang + Math.PI, 20, "#FF6B57", c.gas < -0.1);
+      },
+      legend: function (cx, c) {
+        var x = def.legend[0], y = def.legend[1], w = 216, self = this;
+        cx.fillStyle = "#000"; cx.fillRect(x + 7, y + 7, w, 150); cx.fillStyle = "#FAF7F0"; cx.fillRect(x, y, w, 150);
+        cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(x, y, w, 150);
+        [["Forward", -1, "#80FF84", c.gas > 0.1], ["Reverse", 1, "#FF6B57", c.gas < -0.1]].forEach(function (o, i) {
+          var ry = y + 40 + i * 70;
+          if (o[3]) { cx.fillStyle = o[2]; cx.fillRect(x + 4, ry - 32, w - 8, 64); }
+          self.arrow(cx, x + 36, ry, o[1] * Math.PI / 2, 20, o[2], false);
+          H.label(o[0], x + 66, ry + 2, 32, "#1E2328", "left", 800);
+        });
+      },
       hits: function (x, y, ang) {
         var me = this.body(x, y, ang), L = cur.L;
         return L.walls.some(function (r) { return overlap(me, rectPts(r)); }) ||
@@ -101,6 +129,7 @@
         var m = input.move ? input.move() : { x: 0, y: 0 }, jx = m.x, jy = m.y;
         if (c.joy && c.joy.on) { jx = c.joy.dx; jy = c.joy.dy; }
         jx = Math.max(-1, Math.min(1, jx)); jy = Math.max(-1, Math.min(1, jy));
+        c.gas = -jy;
         var gas = -jy, ox = c.x, oy = c.y, oa = c.ang;
         if (def.model === "car") {
           var top = gas >= 0 ? def.speed : def.speed * 0.6;
@@ -146,10 +175,13 @@
         });
         cx.fillStyle = "rgba(0,0,0,.3)"; cx.save(); cx.translate(c.x + 12, c.y + 14); cx.rotate(c.ang); cx.fillRect(-def.size[0] / 2, -def.size[1] / 2, def.size[0], def.size[1]); cx.restore();
         sprite(cx, def.key, c.x, c.y, def.size[0], def.size[1], c.ang);
+        if (!c.done) this.arrows(cx, c);
         if (c.pop) H.tag(c.pop.text, c.x, c.y - 110, 40, c.pop.text === def.bumpWord ? "#FF6B57" : "#FFC845");
         cx.restore();
         H.tag(def.bumpLabel + ": " + c.bumps, def.hud[0], def.hud[1], 34, c.bumps ? "#FF6B57" : "#CFF1D5");
+        this.legend(cx, c);
         if (c.joy && c.joy.on) {   // the floating thumbstick
+          H.tag("Forward", c.joy.x, c.joy.y - 170, 44, "#80FF84"); H.tag("Reverse", c.joy.x, c.joy.y + 170, 44, "#FF6B57");
           cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 6; cx.beginPath(); cx.arc(c.joy.x, c.joy.y, 110, 0, 7); cx.stroke();
           cx.fillStyle = "rgba(255,255,255,.85)"; cx.beginPath(); cx.arc(c.joy.x + c.joy.dx * 110, c.joy.y + c.joy.dy * 110, 46, 0, 7); cx.fill();
           cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke();
@@ -180,10 +212,10 @@
   function parked() { var v = PARKED[ctx.run.vehicle] || PARKED.hatch; return MT.ART && !MT.ART[v.key] ? PARKED.truck : v; }
   var PARKDEF = {
     kind: "park", bg: "mini-lot", flipBg: true, key: "toptruck", size: [300, 136], model: "car", speed: 300,
-    bumpWord: "CRUNCH", bumpLabel: "Bumps", hud: [420, 140],
+    bumpWord: "CRUNCH", bumpLabel: "Bumps", hud: [420, 140], legend: [10, 600],
     level: function () { var v = parked(); PARKDEF.key = v.key; PARKDEF.size = v.size; return ctx.run.flags.parks = (ctx.run.flags.parks || 0) + 1; },
     title: function (c) { return "Park " + (ctx.run.vehicle === "truck" ? "the truck" : ctx.run.vehicle === "van" ? "the van" : "the car") + " · lot " + Math.min(3, c.lvl); },
-    text: function (c) { return "Get " + parked().name + " into the driveway on the right. Back it in to impress the neighbors. Drive with the arrows or WASD, a controller's stick, or put a thumb down anywhere on the lot and drag. Bumps: " + c.bumps + "."; },
+    text: function (c) { return "Get " + parked().name + " into the driveway on the right. Back it in to impress the neighbors. Use the arrows or WASD, a controller's stick, or put a thumb down anywhere and drag. Bumps: " + c.bumps + "."; },
     skip: ["Get a neighbor to do it", { fx: { money: -40 }, text: "A neighbor named Lou parked it in one go. He accepted $40 and your eternal respect." }],
     doneWord: function (c) { return angDiff(c.ang, Math.PI) < 0.3 ? "BACKED IN!" : "PARKED!"; },
     finish: function (c) {
@@ -216,9 +248,9 @@
   // Walls are measured from the floor-plan art (1920x1080 scene). The doorway into the living room is the gap.
   var COUCH = makeDrive({
     kind: "couch", bg: "mini-house", key: "topcouch", size: [290, 128], model: "tank", speed: 150, turnRate: 1.5,
-    bumpWord: "THUD", bumpLabel: "Dents", hud: [1780, 1040],
+    bumpWord: "THUD", bumpLabel: "Dents", hud: [1780, 1040], legend: [1676, 420],
     title: function () { return "The couch"; },
-    text: function (c) { return "You and a friend carry the couch from the front door to its spot facing the TV. Up and down walk it forward and back; left and right turn it. When in doubt: pivot. Every bump is a dent off your deposit. Dents: " + c.bumps + "."; },
+    text: function (c) { return "You and a friend carry the couch from the front door to its spot facing the TV. When in doubt: pivot. Every bump is a dent off your deposit. Dents: " + c.bumps + "."; },
     skip: ["Leave it on the curb", { fx: { lose: "couch", sanity: -3 }, text: "The couch lives on the curb now. Someone took it within the hour. It's happier there." }],
     doneWord: function (c) { return c.bumps ? "MADE IT!" : "NOT A SCRATCH!"; },
     finish: function (c) {
@@ -693,7 +725,7 @@
 
   // Brickport: darts at the pub. Your aim drifts in a lazy loop; the lower your sanity, the wider it drifts.
   var DARTS = {
-    BX: 960, BY: 500, BR: 330,
+    BX: 960, BY: 500, BR: 330, FLY: 0.5,
     start: function () {
       var s = ctx.run.sanity;
       cur = { kind: "darts", ax: 960, ay: 500, darts: [], wob: 26 + (100 - s) * 0.9, hold: false, ended: 0, keys: false };
@@ -713,18 +745,21 @@
       if (d < 1) return [d < 0.6 ? 10 : 5, d < 0.6 ? "10" : "5"]; return [0, "The wall"];
     },
     throw: function () {
-      var c = cur; if (c.darts.length >= 3) return;
+      var c = cur, last = c.darts[c.darts.length - 1]; if (c.darts.length >= 3 || (last && !last.in)) return;
       var p = this.at(t), s = this.score(p.x, p.y);
-      c.darts.push({ x: p.x, y: p.y, pts: s[0], say: s[1], age: 0 });
-      ctx.sfx[s[0] >= 25 ? "good" : s[0] ? "box" : "thump"]();
+      c.darts.push({ x: p.x, y: p.y, pts: s[0], say: s[1], age: 0, in: false });
+      ctx.sfx.tick();
       this.panel();
     },
-    total: function () { return cur.darts.reduce(function (a, d) { return a + d.pts; }, 0); },
+    total: function () { return cur.darts.reduce(function (a, d) { return a + (d.in ? d.pts : 0); }, 0); },
     update: function (input, dt) {
       var c = cur; aimMove(c, input, dt, 520, [400, 120, 1520, 900]);
       if (input.pressed("confirm")) this.throw();
-      c.darts.forEach(function (d) { d.age += dt; });
-      if (c.darts.length === 3) { c.ended += dt; if (c.ended > 1.1 && !c.done) { c.done = true; this.done(); } }
+      c.darts.forEach(function (d) {
+        d.age += dt;
+        if (!d.in && d.age >= DARTS.FLY) { d.in = true; ctx.sfx[d.pts >= 25 ? "good" : d.pts ? "box" : "thump"](); }
+      });
+      if (c.darts.length === 3 && c.darts[2].in) { c.ended += dt; if (c.ended > 1.1 && !c.done) { c.done = true; this.done(); } }
     },
     done: function () {
       var n = this.total();
@@ -739,11 +774,21 @@
       cx.fillStyle = "rgba(0,0,0,.35)"; cx.beginPath(); cx.arc(this.BX + 12, this.BY + 16, this.BR * 1.02, 0, 7); cx.fill();
       sprite(cx, "sprite-dartboard", this.BX, this.BY, this.BR * 2.04, this.BR * 2.04);
       c.darts.forEach(function (d, i) {
-        var k = Math.min(1, d.age * 6), x = d.x, y = d.y;
-        cx.strokeStyle = "#000"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 46 * k, y + 30 * k); cx.stroke();
-        cx.fillStyle = ["#FF6B57", "#3DA5F4", "#FFC845"][i]; cx.beginPath(); cx.moveTo(x + 46 * k, y + 30 * k); cx.lineTo(x + 78 * k, y + 8 * k); cx.lineTo(x + 70 * k, y + 52 * k); cx.closePath(); cx.fill();
-        cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.stroke();
-        if (d.age < 1.4) H.tag(d.pts ? "+" + d.pts + " · " + d.say : d.say, x, y - 60, 30, d.pts >= 25 ? "#CFF1D5" : "#FAF7F0");
+        var key = "sprite-dart-" + (i + 1), a = art(key), w = 175, h = w * a.h / a.w, calm = MT.reducedMotion();
+        // It leaves your hand big and close, at the bottom right, and shrinks as it flies in along an arc.
+        function dart(k, alpha) {
+          var e = 1 - Math.pow(1 - k, 1.6), z = 1 + (1 - e) * 3.4, x = 1620 + (d.x - 1620) * e, y = 1240 + (d.y - 1240) * e - Math.sin(Math.PI * e) * 110;
+          cx.save(); cx.globalAlpha = alpha; cx.translate(x, y);
+          var past = d.age - self.FLY; if (past > 0 && !calm) cx.rotate(Math.sin(past * 55) * Math.exp(-past * 8) * 0.14);   // the thunk
+          cx.scale(z, z);
+          var im = MT.stage.img(key); if (im) cx.drawImage(im, -w * 0.03, -h * 0.04, w, h);   // the tip is the picture's top left corner
+          cx.restore();
+        }
+        var k = Math.min(1, d.age / self.FLY);
+        cx.fillStyle = "rgba(0,0,0," + 0.35 * k + ")"; cx.beginPath(); cx.ellipse(d.x + 60 + (1 - k) * 160, d.y + 62 + (1 - k) * 160, 62, 16, 0.6, 0, 7); cx.fill();
+        if (k < 1 && !calm) { dart(Math.max(0, k - 0.16), 0.15); dart(Math.max(0, k - 0.08), 0.3); }
+        dart(k, 1);
+        if (d.in && d.age < 1.9) H.tag(d.pts ? "+" + d.pts + " · " + d.say : d.say, d.x, d.y - 60, 30, d.pts >= 25 ? "#CFF1D5" : "#FAF7F0");
       });
       if (c.darts.length < 3) { var p = this.at(t); reticle(cx, p.x, p.y, 26); }
       H.tag("Score: " + this.total() + "   Darts: " + (3 - c.darts.length), 960, 1020, 34, "#FFC845");
@@ -942,9 +987,9 @@
       cover(cx, "mini-gallery", W, Hh);
       c.tg.forEach(function (g) {
         var z = self.size(g.kind), base = self.SHELF[g.row], k = g.up ? 1 : Math.max(0.12, 1 - (2.2 - g.hit) * 4);
-        cx.save(); cx.translate(g.x, base); cx.scale(1, k); sprite(cx, "sprite-" + (g.kind === "cactus" ? "cactus" : "tincan"), 0, -z[1] / 2, z[0], z[1]); cx.restore();
+        cx.save(); cx.translate(g.x, base); cx.scale(1, k); fit(cx, "sprite-" + (g.kind === "cactus" ? "cactus" : "tincan"), 0, -z[1] / 2, z[0], z[1]); cx.restore();
       });
-      if (c.weed.on) { cx.save(); cx.translate(c.weed.x, 960); cx.rotate(c.weed.x / 60); sprite(cx, "sprite-tumbleweed", 0, 0, 120, 120); cx.restore(); }
+      if (c.weed.on) { cx.save(); cx.translate(c.weed.x, 960); cx.rotate(c.weed.x / 60); fit(cx, "sprite-tumbleweed", 0, 0, 120, 120); cx.restore(); }
       c.shots.forEach(function (s) {
         if (!s.done) { var k = s.t / 0.22; cx.fillStyle = "#D9B98A"; cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.beginPath(); cx.arc(s.x, s.y, 30 - k * 20, 0, 7); cx.fill(); cx.stroke(); }
         else if (s.t < 1.2) H.tag(s.say, s.x, s.y - 50, 28, s.say === "miss" ? "#FAF7F0" : "#CFF1D5");
@@ -993,7 +1038,7 @@
     _test: { games: function () { return GAMES; }, cur: function () { return cur; } },
     // For js/booths.js: the city booth games live in their own file and plug in here.
     kit: { add: function (kind, g) { GAMES[kind] = g; }, begin: function (state) { cur = state; return cur; }, cur: function () { return cur; },
-      ctx: function () { return ctx; }, t: function () { return t; }, end: end, skipBtn: skipBtn, cover: cover, sprite: sprite,
+      ctx: function () { return ctx; }, t: function () { return t; }, end: end, skipBtn: skipBtn, cover: cover, sprite: fit, art: art,
       reticle: reticle, aimMove: aimMove, money: money }
   };
 })();

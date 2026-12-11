@@ -201,7 +201,7 @@
   function openCodes(mine) {
     $("cmsg").textContent = ""; $("ctext").value = "";
     $("ccopy").hidden = !mine; $("cfile").hidden = !mine; $("cload").hidden = mine;
-    $("cintro").textContent = mine ? "Copy this code to carry your life to another device, then paste it there with Load a save code." : "Paste a save code (it starts with MLMT1-), or open a save file.";
+    $("cintro").textContent = mine ? "Copy this code to carry your life to another device, then paste it there with Load a save code. Or write it on the back of your hand, like the old days." : "Paste a save code (it starts with MLMT1-), or open a save file.";
     openSheet("codes");
     if (mine) store.toCode(data).then(function (c) { $("ctext").value = c; });
   }
@@ -548,6 +548,47 @@
     delete b.dataset.sure; b.textContent = "New life";
     $("title").hidden = true; setup();
   });
+  // ---------- Secret cheat mode (owner, Dec 11) ----------
+  // The famous code on the title screen: up up down down left right left right B A. On a phone or tablet, swipe the
+  // eight directions, then tap twice. Huge fanfare, then +$1, once a life.
+  var CHEAT = ["u", "u", "d", "d", "l", "r", "l", "r", "b", "a"], cheatAt = 0, cheatSwipe = null;
+  function cheatStep(k) {
+    if ($("title").hidden) { cheatAt = 0; return; }
+    cheatAt = k === CHEAT[cheatAt] ? cheatAt + 1 : k === CHEAT[0] ? 1 : 0;
+    if (cheatAt < CHEAT.length) return;
+    cheatAt = 0;
+    var r = data.run;
+    MT.sfx.star(); confetti();
+    if (!r) return toast("SECRET CHEAT MODE UNLOCKED! Start a life, then try again. The dollar will wait.");
+    if (r.flags.cheat) return toast("Cheat mode is already on. You have the dollar. That's the whole cheat.");
+    r.flags.cheat = true; r.money += 1; save();
+    toast("SECRET CHEAT MODE UNLOCKED! +$1.");
+  }
+  document.addEventListener("keydown", function (e) {
+    if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    var k = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", b: "b", B: "b", a: "a", A: "a" }[e.key];
+    if (k) cheatStep(k); else cheatAt = 0;
+  });
+  $("title").addEventListener("pointerdown", function (e) { cheatSwipe = { x: e.clientX, y: e.clientY }; });
+  $("title").addEventListener("pointerup", function (e) {
+    if (!cheatSwipe || e.pointerType === "mouse") return;
+    var dx = e.clientX - cheatSwipe.x, dy = e.clientY - cheatSwipe.y; cheatSwipe = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) { if (cheatAt >= 8) cheatStep(cheatAt === 8 ? "b" : "a"); return; }
+    cheatStep(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : (dy > 0 ? "d" : "u"));
+  });
+  function confetti() {
+    if (MT.reducedMotion && MT.reducedMotion()) return;
+    var box = document.createElement("div"), C = ["#22AA3A", "#FFC845", "#3DA5F4", "#FF6B57", "#7A5CFF"];
+    box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 60; i++) {
+      var p = document.createElement("i");
+      p.style.left = Math.random() * 100 + "%"; p.style.background = C[i % C.length];
+      p.style.animationDelay = Math.random() * 0.6 + "s"; p.style.animationDuration = 1.6 + Math.random() * 1.2 + "s";
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 3600);
+  }
   // ---------- Mini-game practice (playtest only) ----------
   // Every mini-game from a list, on a throwaway life, so testing one doesn't mean playing a whole life to reach it.
   // Hidden on the live site unless the address has ?minis. A link straight to one: ?mini=claw (or #mini=claw).
@@ -1106,7 +1147,13 @@
     // Somebody in the car always has something to say, every few seconds, and the group chat checks in.
     function chatter() {
       var C = MT.CHAT, said = t.said || (t.said = []), heard = r.heard || (r.heard = []), pool = [], seats = crewIn(r).slice(0, r.vehicle === "truck" ? 2 : 4), mate = seats.length ? pick(seats) : null, who = mate ? mate.look : "you";
-      function add(list, speaker, weight, extra) { (list || []).forEach(function (s) { if (said.indexOf(s) < 0) for (var k = 0; k < weight; k++) pool.push([s, speaker, extra]); }); }
+      // A line is a string, or [line, from age, to age] for one that belongs to certain years (age 22 is 2008).
+      function add(list, speaker, weight, extra) {
+        (list || []).forEach(function (s) {
+          if (Array.isArray(s)) { if (r.age < s[1] || r.age > (s[2] || 99)) return; s = s[0]; }
+          if (said.indexOf(s) < 0) for (var k = 0; k < weight; k++) pool.push([s, speaker, extra]);
+        });
+      }
       if (sc.sign && lg.stops.length && lg.stops[0] !== "couch") add(C.stop[lg.stops[0]], who, 8);
       add(C.biome[lg.biome], who, 2);
       var on = MT.radio && MT.radio.playing && MT.radio.playing();

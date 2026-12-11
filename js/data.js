@@ -271,10 +271,12 @@
     stop: {
       avocado: ["Giant Avocado. We are stopping. This is not a discussion.", "I need a picture with the avocado for the group chat."],
       motel: ["The Sleepy Pines. It's giving 'true crime podcast,' but in a cozy way.", "Free ice. Let's be honest, that's why we're stopping."],
-      diner: ["Pie is a vegetable if it's rhubarb. That's science.", "Dot's Diner. I bet Dot has opinions. I bet Dot is right."],
+      diner: ["Pie is a vegetable if it's rhubarb. That's science.", "Dot's Diner. I bet Dot has opinions. I bet Dot is right.",
+              "Last time, the paper at Dot's asked if millennials are killing napkins. I took twelve napkins."],
       truckstop: ["They have showers and a whole aisle of jerky. That's a spa.", "I want one of those hats that says something about a lake I've never been to."],
       yardsale: ["A yard sale. We have no room. We're stopping.", "What if they have a lamp. What if it's THE lamp."],
-      lookout: ["Scenic lookout. My phone is going to take a terrible picture of it.", "Let's stop. I want to look at something that isn't the dashboard."],
+      lookout: ["Scenic lookout. My phone is going to take a terrible picture of it.", "Let's stop. I want to look at something that isn't the dashboard.",
+                "There's always a guy at the lookout holding his phone up, asking 'Can you hear me now?'"],
       outlet: ["Outlet mall. I don't need anything. I'm going to need something.", "I'm just going to look. Famous last words, written on a receipt."],
       cornmaze: ["A corn maze. We'd die in there. Let's go.", "Is a corn maze fun or a trap? Both? Let's find out."],
       barnwedding: ["A barn wedding. We don't know them. We could know them.", "There's a barn wedding up here. Do we crash it? I brought a nice shirt."]
@@ -292,13 +294,28 @@
       cat: ["Mrrrow.", "(stares at you in the mirror like you did this on purpose)", "(the yowl of a cat who has seen a cow)", "(silent judgment)"],
       fish: ["blub", "(sloshing intensifies)", "(Gary is fine. Gary is a fish.)"]
     },
-    phone: ["did you make it yet??", "we went to the bar without you. it was bad. please come back", "you left a sock here. it's ours now", "sending a blurry photo of your old street. ok it's just a bus", "{f} cried at brunch. that was me. i'm {f}", "post a picture of the gas station. the weird one", "the new people in your old place have a rooster??", "how's the drive. how's the {pet}. in that order"],
-    you: ["The GPS says 'continue for 212 miles.' Okay. Bold.", "I should have peed at the last stop. I knew it.", "If I eat one more gas station pretzel I become the pretzel.", "Note to self: the plant does not need the AC on full."],
+    phone: ["did you make it yet??", "we went to the bar without you. it was bad. please come back", "you left a sock here. it's ours now", "sending a blurry photo of your old street. ok it's just a bus", "{f} cried at brunch. that was me. i'm {f}", "post a picture of the gas station. the weird one", "the new people in your old place have a rooster??", "how's the drive. how's the {pet}. in that order",
+      // Easter eggs (owner, Dec 11): nods the right age will get. [line, from age, to age]; age 22 is 2008.
+      "WAAASSSUUUP", ["still not over being #4 in your Top 8", 22, 30],
+      ["is this dress blue and black or white and gold. answer fast. it's ruining brunch", 29, 30],
+      "still mad they shut down the music site. i had 4,000 songs and 300 of them were the same song",
+      ["remember the job offer they took back in 2008? i framed the email. it's in my bathroom", 24, 40],
+      "my neighbor answers everything with 'As if.' i asked if he wanted a ride. 'As if.' he wanted a ride",
+      "my dad said he'd 'look it up on the information superhighway.' he meant the phone book",
+      "set my ringtone to the dial-up noise. my boss thinks i'm getting hacked",
+      ["found my old flip phone. last text: 'wat r u doin 2nite.' it took 41 key presses", 27, 40]],
+    you: ["The GPS says 'continue for 212 miles.' Okay. Bold.", "I should have peed at the last stop. I knew it.", "If I eat one more gas station pretzel I become the pretzel.", "Note to self: the plant does not need the AC on full.",
+      "Found a burned CD under the seat. ROAD TRIP MIX 2003 (DO NOT SCRATCH). It's scratched.",
+      "A billboard for a lawyer named Dale. The phone number is huge. Dale's face is bigger.",
+      "A flashing sign says I'm the 1,000,000th driver. I didn't stop. I'm not falling for it again.",
+      ["The kids in the next car are trading creatures over a link cable. Serious business back there.", 22, 28],
+      ["My phone says my screen time is up 340% this week. Nobody asked, phone.", 32, 40]],
     push: ["Can we please go the speed limit. Any speed limit.", "I'm fine. My knuckles are just white for fashion."],
     // Said up front about whoever is in the car seat ({k} is a kid's name).
     kid: ["{k} wants to know if we're there yet. For the ninth time.", "{k} is asleep. Nobody breathe. Nobody change the song.",
           "{k} dropped the snack. The snack is gone forever. We mourn the snack.", "How is there a crayon in the cup holder. We don't own crayons.",
-          "{k} named every cow we've passed. That one's Gary.", "We've heard the same kids' song eleven times. I know all the words. I am the words."]
+          "{k} named every cow we've passed. That one's Gary.", "We've heard the same kids' song eleven times. I know all the words. I am the words.",
+          "{k} asked why the save button is a picture of a fridge magnet. I need to lie down."]
   };
   MT.SOUVENIRS = {
     hometown: ["yearbook", "Mom found your yearbook in the attic. She's not taking it back."],
@@ -364,7 +381,9 @@
     st_yardsale: ["buyer2", "The seller"], st_yardsale2: ["buyer2", "The seller"], st_lookout2: ["gary", "A dad with a camera"],
     st_outlet2: ["clerk", "The cashier"], st_cornmaze2: ["buyer3", "The scarecrow"], st_barn: ["bride", "The bride"], st_barn2: ["bride", "The bride"],
     cr_mural: ["gary", "Your neighbor"], kd_bake: ["buyer2", "The school"], m_manage: ["clerk", "Your employee"], cr_pottery: ["mystic", "The pottery teacher"],
-    sx_flip: ["founder", "A guy from the gym"], sx_course2: ["buyer1", "A customer"]
+    sx_flip: ["founder", "A guy from the gym"], sx_course2: ["buyer1", "A customer"],
+    st_diner3: ["trucker", "The cook"], st_diner4: ["waitress", "The waitress"], st_barn3: ["bride", "The bride"],
+    st_yardsale3: ["buyer2", "The seller"], rd_pawn: ["buyer1", "The pawn shop owner"], wk_holster: ["clerk", "Your coworker"]
   };
   MT.ENDINGS = {
     own: { name: "A place of your own", line: "Forty, a mortgage, and a drawer just for batteries." },

@@ -333,3 +333,8 @@ body.inworld .panel:has(.items.doors) #pacts { grid-column: 2; grid-row: 1 / spa
 @media (max-aspect-ratio: 1/1) { .tally { gap: 4px; } .trows { gap: 1px; } .tnet { padding: 0 .6em; } }
 @media (max-aspect-ratio: 1/1) and (max-height: 680px) { body.mini[data-mini="pack"] #ptext { display: none; } body.mini[data-mini="pack"] .opt { min-height: 36px; } }
 @media (max-height: 320px) { .panel:has(.items.choices) { font-size: .82em; } .face { width: 26px; height: 26px; } .items.choices { gap: 6px; margin-top: 5px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .items.choices .opt { min-height: 36px; padding: .2em .5em; font-size: .85rem; line-height: 1.15; align-content: flex-start; } }
+
+/* Secret cheat mode: a burst of square confetti (no motion when reduced motion is on). */
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 12px; height: 12px; border: 2px solid #000; animation: confetti-fall linear forwards; }
+@keyframes confetti-fall { to { transform: translateY(110vh) rotate(540deg); } }

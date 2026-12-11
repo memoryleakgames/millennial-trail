@@ -460,10 +460,18 @@
       who: says ? whoName(sp) : null, talk: about, text: fill(ev.say), choices: true,
       items: ev.c.map(function (ch) {
         return { label: fill(ch[0]), chips: fxChips(ch[1]), onPick: function () { choose(ch); } };
-      })
+      }),
+      actions: opts.leave ? [{ label: "Back to the street", back: true, onClick: leave }] : null
     });
+    // Walking back out before you've picked anything: as if you never went in.
+    function leave() {
+      var k = r.seen.lastIndexOf(ev.id); if (k >= 0) r.seen.splice(k, 1);
+      var got = {}; ev.c.forEach(function (c) { var l = c[1].lean; if (l && !got[l] && r.offered && r.offered[l]) { got[l] = 1; r.offered[l]--; } });
+      delete r.pending; save(); opts.leave();
+    }
     function choose(ch) {
       var fx = ch[1];
+      delete r.peek;
       if (fx.step) RU.dateStep(r, RU.dating(r) + 1);
       if (fx.date) RU.dateStep(r, 1);
       if (fx.partner) {
@@ -773,7 +781,7 @@
       var pe = eventFor(pend.id), next = pend.tag === "door" ? afterDoor : pend.tag === "date" ? live : payday, di = pend.x || 0;
       clickDoor = null;
       if (!pe || pend.over) { delete r.pending; return next(); }
-      return playEvent(pe, next, pend.tag === "door" || pend.tag === "date" ? { room: roomFor(ats[di]), title: names[di], tag: pend.tag, x: di, again: true } : { room: "home-" + r.city, title: "Meanwhile, at home", tag: pend.tag, again: true });
+      return playEvent(pe, next, pend.tag === "door" || pend.tag === "date" ? { room: roomFor(ats[di]), title: names[di], tag: pend.tag, x: di, again: true, leave: pend.tag === "door" ? backOut(di, pe) : function () { delete r.flags["date" + r.chapter + "_" + r.season]; save(); live(); } } : { room: "home-" + r.city, title: "Meanwhile, at home", tag: pend.tag, again: true });
     }
     delete r.pending;
     if (r.season === 2 && MT.SOUVENIRS[r.city] && !r.flags["souv_" + r.city]) { clickDoor = null; return souvenir(); }
@@ -805,11 +813,15 @@
       });
     }
     clickDoor = function (i) { var b = $("pitems").querySelectorAll(".opt")[i]; if (b) b.click(); };
+    // Going in spends the season's outing, unless you walk back out first. Then whatever was waiting in there
+    // is still waiting next time you go in this season (no shopping for a better one).
+    function peekKey(i) { return r.chapter + "_" + r.season + "_" + i; }
+    function backOut(i, ev) { return function () { var k = r.done.lastIndexOf(i); if (k >= 0) r.done.splice(k, 1); r.peek = { at: peekKey(i), id: ev.id }; save(); live(); }; }
     function door(i) {
       clickDoor = null;
+      var ev = (r.peek && r.peek.at === peekKey(i) && eventFor(r.peek.id)) || findEvent(ats[i]) || findEvent("life") || quiet();
       r.done.push(i);
-      var ev = findEvent(ats[i]) || findEvent("life") || quiet();
-      playEvent(ev, afterDoor, { room: roomFor(ats[i]), title: names[i], tag: "door", x: i });
+      playEvent(ev, afterDoor, { room: roomFor(ats[i]), title: names[i], tag: "door", x: i, leave: backOut(i, ev) });
     }
     function afterDoor() {
       // Life also happens on its own. Past 60 burnout, a friend checks in first (once a chapter).
@@ -877,7 +889,8 @@
     var r = run(), part = RU.datePart(r), ats = ["home", "work", "hang", "odd"];
     clickDoor = null;
     r.flags["date" + r.chapter + "_" + r.season] = true;
-    playEvent(MT.dateEvent(r.city, part), next, { room: roomFor(ats[i]), title: MT.doorNames(r.city)[i], tag: "date", x: i });
+    playEvent(MT.dateEvent(r.city, part), next, { room: roomFor(ats[i]), title: MT.doorNames(r.city)[i], tag: "date", x: i,
+      leave: function () { delete r.flags["date" + r.chapter + "_" + r.season]; save(); next(); } });
   }
 
   // The start of a life: your two friends let themselves in. Tap one to rename them.

@@ -372,7 +372,7 @@
   };
   MT.ENDINGS = {
     own: { name: "A place of your own", line: "Forty, a mortgage, and a drawer just for batteries." },
-    roommates: { name: "Still renting, with roommates", line: "Forty and the chore wheel still has your name on it. It's a nice chore wheel, at least." },
+    roommates: { name: "Still renting", line: "Forty and the chore wheel still has your name on it. It's a nice chore wheel, at least." },
     bedroom: { name: "Back in your childhood bedroom", line: "The glow-in-the-dark stars still work. So do you, mostly." },
     burned: { name: "You have burned out", line: "Your friends drove you home. Your mom made soup. You'll be okay." },
     // By what you leaned toward (owner, Dec 10). Happy without money first, then the dark and funny ones.

@@ -158,7 +158,7 @@
   // The end of a season. Changes the run and returns the breakdown for the screen.
   R.payday = function (r) {
     var c = MT.CITIES[r.city];
-    var pay = r.pay, rent = c.rent * (r.friends.length ? 0.7 : 1), petc = 40, life = 250, extra = 0, perkNotes = [];
+    var pay = r.pay, rent = c.rent * R.rentShare(r), petc = 40, life = 250, extra = 0, perkNotes = [];
     R.perks(r, "season").forEach(function (o) {
       var p = o.p;
       if (p.payPct) pay = Math.round(pay * (1 + p.payPct / 100));
@@ -190,6 +190,15 @@
     return sv[0];
   };
   R.meetPartner = function (r, look, name) { r.partner = { look: look, name: name }; r.pay = Math.round(r.pay * 1.3); };
+
+  // Who you live with. parents: your old room. partner: a place with them (from the move after you meet).
+  // friends: roommates. own: just you. Friends who aren't roommates still live in town.
+  R.home = function (r) {
+    if (r.city === MT.START_CITY) return "parents";
+    if (r.partner && r.home === "partner") return "partner";
+    return r.friends.length ? "friends" : "own";
+  };
+  R.rentShare = function (r) { return /^(friends|partner)$/.test(R.home(r)) ? 0.7 : 1; };
 
   // ---------- The road ----------
   // Plans the legs of a route: farther moves add up to two legs. Each leg's biome follows the path.
@@ -258,7 +267,7 @@
     if (r.city !== to) {
       r.city = to; r.pay = MT.CITIES[to].pay * (r.partner ? 1.3 : 1);
       if (r.lived.indexOf(to) < 0) r.lived.push(to);
-      r.age += 3; r.season = 0; r.done = []; r.chapter++;
+      r.home = r.partner ? "partner" : "friends"; r.age += 3; r.season = 0; r.done = []; r.chapter++;
       r.kids = r.kids || [];
     }
   };

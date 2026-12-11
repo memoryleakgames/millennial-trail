@@ -289,3 +289,4 @@ body.inworld .panel:has(.items.doors) #pacts { grid-column: 2; grid-row: 1 / spa
 @media (orientation: landscape) and (max-height: 520px) {
   .tally { gap: 5px; font-size: .9em; } .trows { gap: 2px; } .tnet b { font-size: 1.2em; }
 }
+.liveshere { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; grid-column: 1 / -1; font-size: .92em; }

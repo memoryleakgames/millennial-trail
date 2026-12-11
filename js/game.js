@@ -235,7 +235,7 @@
   ["mmoney", "msanity", "mburn", "mcar"].forEach(function (id) { $(id).addEventListener("click", function () { if (run()) toast($(id).title); }); });
   function stats() {
     var r = run(); if (!r) return "";
-    return "Money " + money(r.money) + " · Sanity " + Math.round(r.sanity) + " · Burnout " + Math.round(r.burnout) + " · Car " + Math.round(r.car) + " (each out of 100)";
+    return "Money " + money(r.money) + " · Sanity " + Math.round(r.sanity) + " · Burnout " + Math.round(r.burnout) + " · Car " + Math.round(r.car) + " (each out of 100). Living with: " + andList(livesWith()) + ".";
   }
 
   // ---------- Words ----------
@@ -389,7 +389,13 @@
     // Remember the scene in progress, so closing the page in the middle brings you back to it, not past it.
     if (opts.tag) { r.pending = { id: ev.id, tag: opts.tag }; if (opts.x != null) r.pending.x = opts.x; save(); }
     function over() { if (r.pending) r.pending.over = true; }
-    function finish() { delete r.pending; save(); if (burnedOut()) return ending("burned"); done(); }
+    var crew = r.friends.slice(), homeWas = RU.home(r);
+    function finish() {
+      delete r.pending; save();
+      if (burnedOut()) return ending("burned");
+      var gone = crew.filter(function (f) { return r.friends.indexOf(f) < 0; })[0];
+      if (gone) goodbye(gone, homeWas, done); else done();
+    }
     if (!opts.keepScene) roomScene(opts.room || "home-" + r.city, speaker(ev), opts.title);
     panel({
       who: whoName(speaker(ev)), text: fill(ev.say), choices: true,
@@ -399,12 +405,13 @@
     });
     function choose(ch) {
       var fx = ch[1];
-      if (fx.partner) { meetPartner(function () { after(ch); }); return; }
+      if (fx.partner) { meetPartner(function () { after(ch, r.partner.name + " is coming along from now on. You'll get a place together at the next move."); }); return; }
       if (fx.mini) { MT.mini.start(fx.mini, mctx(), function (res) { var notes = apply(res.fx || {}); over(); if (!res.skipped) MT.album.note(run(), ev, res.fx || {}, res.text); result(res.text, notes, !res.skipped); }); return; }
       after(ch);
     }
-    function after(ch) {
+    function after(ch, news) {
       var notes = apply(ch[1]); over();
+      if (news) notes = (notes || []).concat(news);
       MT.album.note(run(), ev, ch[1], fill(ch[2] || ""));
       if (!ch[2]) return finish();
       save();
@@ -754,7 +761,7 @@
       var box = document.createElement("div"), c = MT.CITIES[r.city]; box.className = "tally";
       var rows = [["Pay", b.pay]];
       if (b.extra) rows.push(["Your things", b.extra]);
-      rows.push([r.friends.length && c.rent ? "Rent, split" : "Rent", -b.rent], ["Food and bills", -b.life], [r.pet.name + "'s food", -b.petc]);
+      rows.push([RU.rentShare(r) < 1 && c.rent ? "Your share of rent" : "Rent", -b.rent], ["Food and bills", -b.life], [r.pet.name + "'s food", -b.petc]);
       if (b.care) rows.push(["Childcare", -b.care]);
       var most = rows.reduce(function (m, x) { return Math.max(m, Math.abs(x[1])); }, 1), n = 0;
       function amt(v) { return v ? (v > 0 ? "+" : "−") + money(Math.abs(v)) : "free"; }
@@ -764,6 +771,7 @@
         return "<div class='tm'><b>" + name + "</b><i class='" + (good ? "" : "hot") + "'><u style='width:" + lo + "%'></u><s class='" + up + "' style='left:" + lo + "%;width:" + (hi - lo) + "%'></s></i><span class='" + up + "'>" + (d ? (d > 0 ? "+" : "−") + Math.abs(d) : "same") + "</span></div>";
       }
       var pl = r.plants[0], chips = b.perkNotes.map(function (x) { return [x, "good"]; });
+      if (RU.rentShare(r) < 1 && c.rent) chips.unshift(["Rent split with " + (RU.home(r) === "friends" ? friendNames() : r.partner.name), "good"]);
       if (b.petHappy) chips.push([r.pet.name + " cheered you up", "good"]);
       else if (r.pet.mood < 35) chips.push([r.pet.name + " wants attention", "bad"]);
       if (pl && pl.health < 40) chips.push([pl.name + " is drooping", "bad"]);
@@ -798,7 +806,7 @@
     MT.stage.scene.actors = [{ look: r.friends[0].look, x: 0.34 }, { look: r.you.look, x: 0.5 }, { look: r.friends[1].look, x: 0.66 }];
     show();
     function show() {
-      panel({ title: "Your friends let themselves in", text: "Wherever you end up, they're coming too, and they'll split the rent. Pick one to change their name.",
+      panel({ title: "Your friends let themselves in", text: "When you move out, they're moving with you and splitting the rent. Pick one to change their name.",
         items: r.friends.map(function (f) {
           var F = MT.FRIENDS.filter(function (x) { return x.id === f.look; })[0];
           return { label: f.name, sub: F.line, onPick: function () { askName("What's their name?", F.names, function (n) { f.name = n; save(); show(); }, show); } };
@@ -1045,13 +1053,50 @@
     }
   }
 
+  // ---------- Who lives with you ----------
+  function andList(a) { return a.length < 2 ? a[0] || "" : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+  function friendNames() { return andList(run().friends.map(function (f) { return f.name; })); }
+  // One sentence on moving in: who came with you, and whose place it is.
+  function homeNews(was) {
+    var r = run(), at = RU.home(r), fr = friendNames(), n = r.friends.length, nearby = n ? " " + fr + " moved here too, but got " + (n > 1 ? "their own places." : "their own place.") : "";
+    if (at === "parents") return (r.partner ? "You and " + r.partner.name + " are in your old room." : "You have your old room back.") + (n ? " " + fr + (n > 1 ? " are" : " is") + " staying with family across town." : "");
+    if (at === "friends") return fr + (was === "friends" ? " came along, and you're splitting the rent again." : n > 1 ? " took the other rooms, so you're splitting the rent." : " took the other room, so you're splitting the rent.");
+    if (at === "partner") return was === "partner" ? "You and " + r.partner.name + " are splitting the rent again." + (n ? " " + fr + (n > 1 ? " live" : " lives") + " around the corner." : "") : "This one's just for you and " + r.partner.name + ": your first place together." + nearby;
+    return was === "own" ? "It's just you again, and all the rent is yours." : "You have a place all to yourself, and all the rent too.";
+  }
+  function livesWith() {
+    var r = run(), at = RU.home(r), L = at === "friends" ? r.friends.map(function (f) { return f.name; }) : at === "parents" ? ["Mom"] : [];
+    if (r.partner && (at === "partner" || at === "parents")) L.push(r.partner.name);
+    return L.concat((r.kids || []).map(function (k) { return k.name || "the baby"; }), [r.pet.name]);
+  }
+  function livesHere() {
+    var d = document.createElement("div"); d.className = "liveshere";
+    d.innerHTML = "<b>Living here</b> " + ["You"].concat(livesWith()).map(function (x) { return "<span class='chip'>" + esc(x) + "</span>"; }).join(" ");
+    return d;
+  }
+  // A friend has just moved away for good: say what that changes.
+  function goodbye(f, was, next) {
+    var r = run(), at = RU.home(r), left = friendNames();
+    MT.sfx.box();
+    panel({ title: f.name + " won't be coming along anymore",
+      text: (left ? left + " is still with you." : "That's the last of the old crew.") +
+        (was !== "friends" ? "" : at === "friends" ? " You two split the rent now." : at === "partner" ? " It's just you and " + r.partner.name + " at home now, and you split the rent." : " You have the place to yourself, and all the rent too."),
+      actions: [{ label: "Continue", go: true, def: true, onClick: next }] });
+  }
+
   // ---------- Arrive: unpack into an empty home ----------
   function arrive() {
     var r = run(), t = r.trip; r.phase = "arrive"; driving = null;
     var to = t.to;
-    if (r.city !== to) { RU.arrive(r, to); var born = RU.birth(r, rnd); if (born) t.baby = born.look; save(); }
+    if (r.city !== to) { t.was = RU.home(r); RU.arrive(r, to); var born = RU.birth(r, rnd); if (born) t.baby = born.look; save(); }
     hud();
-    var sc = MT.stage.set({ type: "room", key: "home-" + to, enter: true, place: placed(), title: "The new place", items: [], actors: [{ look: r.you.look, x: 0.5 }].concat((r.kids || []).map(function (kd) { return { look: RU.kidLook(r, kd), x: 0.5 }; })), pet: r.pet.kind, plant: r.plants[0], focus: 0.5 });
+    var sc = MT.stage.set({ type: "room", key: "home-" + to, enter: true, place: placed(), title: "The new place", items: [], actors: housemates(), pet: r.pet.kind, plant: r.plants[0], focus: 0.5 });
+    // Everyone who lives here, standing in it.
+    function housemates() {
+      var at = RU.home(r), them = (at === "friends" ? r.friends : r.partner ? [r.partner] : []).map(function (p) { return p.look; });
+      var xs = [[0.5], [0.4, 0.6], [0.34, 0.5, 0.66]][them.length], all = them.length > 1 ? [them[0], r.you.look, them[1]] : [r.you.look].concat(them);
+      return all.map(function (l, n) { return { look: l, x: xs[n] }; }).concat((r.kids || []).map(function (kd) { return { look: RU.kidLook(r, kd), x: 0.5 }; }));
+    }
     var k = 0;
     (function unpack() {
       if (k < Math.min(8, r.stuff.length)) { sc.items.push(r.stuff[k++]); MT.sfx.box(); setTimeout(unpack, MT.reducedMotion() ? 0 : 260); }
@@ -1061,9 +1106,9 @@
     var gain = t.gain;
     var fav = r.stuff.slice().sort(function (a, b) { return MT.STUFF[b].joy - MT.STUFF[a].joy; })[0];
     hud();
-    panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " " +
-      (fav ? "You unpack. Once the " + MT.STUFF[fav].name.toLowerCase().replace(/^the /, "") + " is out, it feels like home." : "You own nothing. It's freeing.") +
-      " (+" + gain + " sanity)",
+    panel({ title: "Welcome to " + MT.CITIES[to].name, text: MT.CITIES[to].blurb + " " + homeNews(t.was) + " " +
+      (fav ? "You unpack. Once " + (/^(the )?grandma/i.test(MT.STUFF[fav].name) ? "" : "the ") + MT.STUFF[fav].name.toLowerCase().replace(/^the /, "").replace(/^grandma/, "Grandma") + " is out, it feels like home." : "You own nothing. It's freeing.") +
+      " (+" + gain + " sanity)", extra: livesHere(),
       actions: (r.stuff.length ? [{ label: "Arrange your things", onClick: function () { arrange(next); } }] : []).concat([{ label: "Continue", go: true, def: true, onClick: next }]) });
     function next() { if (t.baby && !t.named) newKid(); else minis(); }
     // The baby arrived somewhere between the old place and the new one. Name them, then carry on.
@@ -1111,7 +1156,8 @@
     rec.lives.push({ name: r.you.name, ending: id, cities: r.lived.slice(), score: sc, age: r.age, at: Date.now() });
     if (rec.lives.length > 30) rec.lives.shift();
     var cities = r.lived.slice();
-    var line = fill(E.line).replace(/^[a-z]/, function (c) { return c.toUpperCase(); }), extra = id === "burned" ? "The party drove you back to your parents' place to recover." : r.flags.kids_maybe && !(r.kids || []).length ? fill("And {partner} is still holding that tiny sock.") : (r.kids || []).length ? fill("{kid} drew the whole trip on the fridge. You're the tall one.") : "";
+    // The chore wheel is for people who still have roommates.
+    var line = fill(id === "roommates" && RU.home(r) !== "friends" ? "Forty, and the landlord still has your deposit. You hung the pictures anyway, with real nails." : E.line).replace(/^[a-z]/, function (c) { return c.toUpperCase(); }), extra = id === "burned" ? "The party drove you back to your parents' place to recover." : r.flags.kids_maybe && !(r.kids || []).length ? fill("And {partner} is still holding that tiny sock.") : (r.kids || []).length ? fill("{kid} drew the whole trip on the fridge. You're the tall one.") : "";
     data.run = null; save();
     $("hud").hidden = true;
     // Who's in the picture.

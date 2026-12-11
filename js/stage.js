@@ -454,12 +454,30 @@
     ground(x, floor, w * 0.5, 0.7);
     cx.save(); cx.translate(x, floor - (bob || 0)); cx.scale(dir, 1); cx.drawImage(i, -w / 2, -h, w, h); cx.restore();
   }
+  // The sparrows: four wing poses (js/artlist.js). Each picture is cropped differently, so each one says how wide
+  // it is next to the first, and where the head sits in it (as fractions), so the bird stays put while its wings move.
+  var BIRD = { "sprite-bird": [1, 0.845, 0.499], "sprite-bird-mid": [1.101, 0.829, 0.494], "sprite-bird-down": [1.055, 0.796, 0.29], "sprite-bird-glide": [1.075, 0.823, 0.487] };
+  var FLAP = ["sprite-bird", "sprite-bird-mid", "sprite-bird-down", "sprite-bird-mid"];
+  function sparrow(key, hx, hy, size, tilt) {
+    var a = (MT.ART || {})[key], i = img(key), B = BIRD[key];
+    if (!a || !i) { key = "sprite-bird"; a = (MT.ART || {})[key]; i = img(key); B = BIRD[key]; if (!a || !i) return; }
+    var w = size * B[0], h = w * a.h / a.w;
+    cx.save(); cx.translate(hx, hy); cx.rotate(tilt); cx.drawImage(i, -w * B[1], -h * B[2], w, h); cx.restore();
+  }
+  // A loose little flock crossing the sky. Sparrows fly in bounds: a quick burst of flapping that lifts them,
+  // then a short glide with the wings out, sinking a little, then flapping again. Each bird keeps its own time,
+  // drifts about in the flock and flies at its own distance.
   function birds(n, y, seed) {
-    var a = (MT.ART || {})["sprite-bird"], i = img("sprite-bird"); if (!a || !i) return;
+    if (!img("sprite-bird")) return;
     var x0 = crossing(130, 16, seed); if (x0 == null) return;
     for (var k = 0; k < n; k++) {
-      var x = x0 - k * 74, yy = y + (k % 2) * 34 + Math.sin(t * 1.4 + k) * 14, f = Math.sin(t * 11 + k * 2);
-      cx.save(); cx.translate(x, yy); cx.rotate(-0.12); cx.scale(1, 0.75 + f * 0.25); cx.drawImage(i, -32, -32 * a.h / a.w, 64, 64 * a.h / a.w); cx.restore();
+      var r1 = Math.abs(Math.sin(k * 12.9898 + seed * 78.233) * 43758.5453) % 1, depth = 0.78 + r1 * 0.36;
+      var cyc = 1.05 + r1 * 0.35, u = ((t + k * 0.41 + r1 * 3) % cyc) / cyc, flapping = u < 0.62;
+      var bob = 9 * Math.cos(u * Math.PI * 2), slope = -Math.sin(u * Math.PI * 2);
+      var x = x0 - k * 104 - (k % 2) * 22 + Math.sin(t * 0.6 + k * 2.1) * 14;
+      var yy = y + (k % 2) * 44 + Math.sin(t * 0.8 + k * 1.7) * 10 + bob;
+      var key = flapping ? FLAP[Math.floor(t * (16 + r1 * 5) + k * 1.3) % 4] : "sprite-bird-glide";
+      sparrow(key, x, yy, 66 * depth, -0.1 + slope * 0.09);
     }
   }
   // Each street's sidewalk, far lane and near lane (scene y, where feet and wheels touch).
@@ -468,7 +486,7 @@
     var ln = LANES[scene.city] || LANES._;
     if (reduced()) { passer("sprite-walker", W * 0.46, ln[0], 180, 1); return; }
     var s = (String(scene.city).length * 0.37 + (scene.sel == null ? 0 : 0)) % 1, w = crossing(62, 10, s + 0.3), c = crossing(210, 17, s + 0.1);
-    birds(3, 150, s);
+    birds(4, 150, s);
     passer("sprite-walker", w, ln[0], 180, 1, Math.abs(Math.sin(t * 5)) * 4);
     passer("sprite-passcar1", crossing(430, 15, s + 0.55), ln[1], 150, -1, Math.sin(t * 20) * 1.2);
     if (scene.season !== "winter") passer("sprite-cyclist", c, ln[1] + 14, 190, 1, Math.abs(Math.sin(t * 6)) * 2);
@@ -924,7 +942,7 @@
       if (!drawImg("road-" + bi + "-sky", 0, 0, W, H)) { cx.fillStyle = b.sky; cx.fillRect(0, 0, W, H); }
     });
     if (!reduced() && scene.sky !== "storm") {
-      if (scene.sky !== "night") birds(3, 190, 0.2 + v * 0.13);
+      if (scene.sky !== "night") birds(3 + v % 3, 260, 0.2 + v * 0.13);
       var ba = (MT.ART || {})["sprite-balloon"], bl = ba && v % 3 === 1 && scene.sky !== "night" && img("sprite-balloon");
       if (bl) cx.drawImage(bl, W * 0.72 - (t * 7) % 900, 150 + Math.sin(t * 0.5) * 14, 120, 120 * ba.h / ba.w);
     }

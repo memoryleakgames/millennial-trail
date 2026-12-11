@@ -3193,6 +3193,21 @@ MT.ART = {
 "src": "art/sprite-bird.webp?v=343d211f",
 "w": 420
 },
+"sprite-bird-down": {
+"h": 332,
+"src": "art/sprite-bird-down.webp?v=fbd7ccee",
+"w": 420
+},
+"sprite-bird-glide": {
+"h": 319,
+"src": "art/sprite-bird-glide.webp?v=4eb310c5",
+"w": 420
+},
+"sprite-bird-mid": {
+"h": 333,
+"src": "art/sprite-bird-mid.webp?v=5e0cf401",
+"w": 420
+},
 "sprite-birdbath": {
 "h": 419,
 "src": "art/sprite-birdbath.webp?v=73d2dfe4",

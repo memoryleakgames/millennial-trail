@@ -283,6 +283,11 @@
     var tryAges = { "-38": ["-38", "-34", "-30"], "-34": ["-34", "-30", "-38"], "-30": ["-30", "-26"], "-26": ["-26"] }[ag] || [];
     for (var q = 0; q < tryAges.length; q++) if (A[base + tryAges[q]]) { base += tryAges[q]; break; }
     var m = !reduced() && ((t + ph * 1.37) % 4.3) < 0.14 ? "blink" : mood;
+    // Whoever the panel has talking moves their mouth for the first few seconds: open, shut, open, with a little
+    // unevenness so it reads as words rather than a metronome.
+    if (talk && talk.says && talk.look === look && !reduced() && talkT < 2.8 && A[base + "-talk"]) {
+      var syl = Math.floor(talkT * 7.5); if ((syl * 7 + 3) % 5 < 3 && syl % 6 !== 5) return base + "-talk";
+    }
     return m && A[base + "-" + m] ? base + "-" + m : base;
   }
   // Who the panel's words are about: a name tag over them, plus a speech bubble when they're the one talking.
@@ -386,17 +391,36 @@
   }
   // The plant, and the fish's bowl, come with their own little side table in one picture, so the pot always
   // sits on the tabletop. Sized by the table (45 cm across the legs); k is pixels per cm at that spot.
-  function potted(key, x, floor, k) {
+  function potted(key, x, floor, k, bare) {
     var a = (MT.ART || {})[key], i = img(key);
     if (!i) return 45 * k;
     var lg = a.legs || [0.1, 0.9], w = 55 * k / (lg[1] - lg[0]), h = w * a.h / a.w;
-    ground(x, floor, 55 * k * 0.6, 0.7);
+    if (!bare) ground(x, floor, 55 * k * 0.6, 0.7);
     cx.drawImage(i, x - w * (lg[0] + lg[1]) / 2, floor - h, w, h);
     return w;
   }
   function plantKey(p) { var k = "potted-" + p.kind + (p.health > 40 ? "" : "-sad"); return (MT.ART || {})[k] ? k : "potted-" + p.kind; }
+  function petFrame(base) {
+    var A = MT.ART || {};
+    if (reduced() || !A[base + "-b"]) return base;
+    var c = t % 9.5;
+    if (c > 3 && c < 3.22 || c > 3.45 && c < 3.6) return base + "-b";   // a blink, sometimes a double blink
+    if (c > 6.4 && c < 8 && A[base + "-c"]) return base + "-c";       // a head tilt or an ear flick
+    return base;
+  }
+  // The goldfish does laps: right, over to the left, up front with its mouth open, and back. Each move is a short
+  // cross-fade, so it drifts rather than jumps (only the fish differs between the pictures).
+  var FISH = ["potted-fish", "potted-fish", "potted-fish-b", "potted-fish-b", "potted-fish-c"];
+  function fishBowl(x, floor, k) {
+    var A = MT.ART || {};
+    if (reduced() || !A["potted-fish-b"] || !A["potted-fish-c"]) return potted("potted-fish", x, floor, k);
+    var u = t / 1.3, n = Math.floor(u) % 5, f = u % 1, a = FISH[n], b = FISH[(n + 1) % 5];
+    var w = potted(a, x, floor, k);
+    if (a !== b && f > 0.6 && img(b)) { cx.save(); cx.globalAlpha = (f - 0.6) / 0.4; potted(b, x, floor, k, true); cx.restore(); }
+    return w;
+  }
   function petBed(kind, x, floor, k) {
-    var key = "petbed-" + kind, a = (MT.ART || {})[key], i = img(key), w = 62 * k, h = a ? w * a.h / a.w : w * 0.6;
+    var key = petFrame("petbed-" + kind), a = (MT.ART || {})[key], i = img(key), w = 62 * k, h = a ? w * a.h / a.w : w * 0.6;
     if (i) { ground(x, floor, w * 0.5, 0.8); cx.drawImage(i, x - w / 2, floor - h, w, h); } else critter(kind, x, floor, h);
     return w;
   }
@@ -451,6 +475,13 @@
     var span = W + 800, p = (t * v + seed * span) % (every * v + span);
     return p > span ? null : p - 400;
   }
+  // A walk (or pedal) cycle from three pictures: stride, passing, the other stride, passing (a little higher on
+  // the passing steps). Without the extra pictures, the one picture is used and ok is false.
+  function cycle(base, fps) {
+    var f = Math.floor(t * fps) % 4, A = MT.ART || {}, key = f === 0 ? base : f === 2 ? base + "-c" : base + "-b";
+    var ok = !!(A[base + "-b"] && A[base + "-c"] && img(key));
+    return { key: ok ? key : base, ok: ok, bob: ok && f % 2 ? 4 : 0 };
+  }
   function passer(key, x, floor, h, dir, bob) {
     var a = (MT.ART || {})[key], i = img(key); if (!a || !i || x == null) return;
     var w = h * a.w / a.h; if (dir < 0) x = W - x;
@@ -502,22 +533,21 @@
     if (reduced()) { passer("sprite-walker", W * 0.46, ln[0], 180, 1); if (era) passer(era, W * 0.78, ln[0] + 4, eh, 1); datePerson(); return; }
     var s = (String(scene.city).length * 0.37 + (scene.sel == null ? 0 : 0)) % 1, w = crossing(62, 10, s + 0.3), c = crossing(210, 17, s + 0.1);
     birds(4, 150, s);
-    passer("sprite-walker", w, ln[0], 180, 1, Math.abs(Math.sin(t * 5)) * 4);
+    var wf = cycle("sprite-walker", 5.2);
+    passer(wf.key, w, ln[0], 180, 1, wf.key === "sprite-walker" && !wf.ok ? Math.abs(Math.sin(t * 5)) * 4 : wf.bob);
     // Someone from another decade (js/data.js MT.PASSERS): walks the other way, or stays put if they're busy planking.
     if (era) {
       if (MT.PASSERS[era][2] === "still") passer(era, W * 0.8, ln[0] + 4, eh, 1);
       else {
         // A walk cycle from three pictures: stride, feet passing, the other stride, feet passing (a little higher
         // on the passing steps). Without the extra pictures, the one picture bobs along as before.
-        var jog = era === "sprite-pass-jogger", f = Math.floor(t * (jog ? 3.2 : 6.5)) % 4, A = MT.ART || {};
-        var key = f === 0 ? era : f === 2 ? era + "-c" : era + "-b";
-        var ok = A[key] && img(key), bob = ok ? (f % 2 ? 4 : 0) : Math.abs(Math.sin(t * (jog ? 2.4 : 5))) * 4;
-        passer(ok ? key : era, crossing(jog ? 34 : 58, 13, s + 0.62), ln[0] + 4, eh, -1, bob);
+        var jog = era === "sprite-pass-jogger", ef = cycle(era, jog ? 3.2 : 6.5);
+        passer(ef.key, crossing(jog ? 34 : 58, 13, s + 0.62), ln[0] + 4, eh, -1, ef.ok ? ef.bob : Math.abs(Math.sin(t * (jog ? 2.4 : 5))) * 4);
       }
     }
     datePerson();   // on the sidewalk too, so the traffic passes in front
     passer("sprite-passcar1", crossing(430, 15, s + 0.55), ln[1], 150, -1, Math.sin(t * 20) * 1.2);
-    if (scene.season !== "winter") passer("sprite-cyclist", c, ln[1] + 14, 190, 1, Math.abs(Math.sin(t * 6)) * 2);
+    if (scene.season !== "winter") { var cf = cycle("sprite-cyclist", 6); passer(cf.key, c, ln[1] + 14, 190, 1, cf.ok ? 0 : Math.abs(Math.sin(t * 6)) * 2); }
     passer("sprite-passcar2", crossing(380, 19, s + 0.8), ln[2], 162, 1, Math.sin(t * 19) * 1.2);
   }
   draw.street = function () {
@@ -569,7 +599,7 @@
     if (things && things.length) roomItems(things, key);
     var tz = [];   // what can be tapped, back to front (js/game.js touched)
     if (scene.plant) { poke("plant", L.plant[0], L.plant[1], function () { var pw = potted(plantKey(scene.plant), L.plant[0], L.plant[1], L.plant[2]); tz.push({ kind: "plant", x: L.plant[0], y: L.plant[1], w: pw || 120, h: L.plant[2] * 125 }); }); }
-    if (scene.pet === "fish") poke("pet", L.pet[0], L.pet[1], function () { var fw = potted("potted-fish", L.pet[0], L.pet[1], L.pet[2]); tz.push({ kind: "pet", x: L.pet[0], y: L.pet[1], w: fw || 120, h: L.pet[2] * 125 }); });
+    if (scene.pet === "fish") poke("pet", L.pet[0], L.pet[1], function () { var fw = fishBowl(L.pet[0], L.pet[1], L.pet[2]); tz.push({ kind: "pet", x: L.pet[0], y: L.pet[1], w: fw || 120, h: L.pet[2] * 125 }); });
     if (scene.pick) hots = [];
     (scene.actors || []).forEach(function (a, n) {
       var p = L.actors[n], hh = p[2] * 170, x = p[0];

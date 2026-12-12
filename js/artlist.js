@@ -689,12 +689,38 @@ MT.ART = {
 },
 "petbed-cat": {
 "h": 295,
-"src": "art/petbed-cat.webp?v=2cf60fe8",
+"src": "art/petbed-cat.webp?v=ea070b27",
+"sx": 0,
+"w": 420
+},
+"petbed-cat-b": {
+"h": 295,
+"src": "art/petbed-cat.webp?v=ea070b27",
+"sx": 420,
+"w": 420
+},
+"petbed-cat-c": {
+"h": 295,
+"src": "art/petbed-cat.webp?v=ea070b27",
+"sx": 840,
 "w": 420
 },
 "petbed-dog": {
 "h": 233,
-"src": "art/petbed-dog.webp?v=93b64c40",
+"src": "art/petbed-dog.webp?v=97f28541",
+"sx": 0,
+"w": 420
+},
+"petbed-dog-b": {
+"h": 233,
+"src": "art/petbed-dog.webp?v=97f28541",
+"sx": 420,
+"w": 420
+},
+"petbed-dog-c": {
+"h": 233,
+"src": "art/petbed-dog.webp?v=97f28541",
+"sx": 840,
 "w": 420
 },
 "plant-fern": {
@@ -741,7 +767,28 @@ MT.ART = {
 0.082,
 0.9208
 ],
-"src": "art/potted-fish.webp?v=f02db08f",
+"src": "art/potted-fish.webp?v=409b86ac",
+"sx": 0,
+"w": 366
+},
+"potted-fish-b": {
+"h": 520,
+"legs": [
+0.082,
+0.9208
+],
+"src": "art/potted-fish.webp?v=409b86ac",
+"sx": 366,
+"w": 366
+},
+"potted-fish-c": {
+"h": 520,
+"legs": [
+0.082,
+0.9208
+],
+"src": "art/potted-fish.webp?v=409b86ac",
+"sx": 732,
 "w": 366
 },
 "potted-pothos": {
@@ -849,589 +896,763 @@ MT.ART = {
 },
 "pup-boss": {
 "h": 640,
-"src": "art/pup-boss.webp?v=e3317f23",
+"src": "art/pup-boss.webp?v=883d2588",
 "sx": 0,
 "w": 245
 },
 "pup-boss-blink": {
 "h": 640,
-"src": "art/pup-boss.webp?v=e3317f23",
+"src": "art/pup-boss.webp?v=883d2588",
 "sx": 245,
+"w": 245
+},
+"pup-boss-talk": {
+"h": 640,
+"src": "art/pup-boss.webp?v=883d2588",
+"sx": 490,
 "w": 245
 },
 "pup-bride": {
 "h": 640,
-"src": "art/pup-bride.webp?v=8a44bb16",
+"src": "art/pup-bride.webp?v=3a3ed913",
 "sx": 0,
 "w": 213
 },
 "pup-bride-blink": {
 "h": 640,
-"src": "art/pup-bride.webp?v=8a44bb16",
+"src": "art/pup-bride.webp?v=3a3ed913",
 "sx": 213,
+"w": 213
+},
+"pup-bride-talk": {
+"h": 640,
+"src": "art/pup-bride.webp?v=3a3ed913",
+"sx": 426,
 "w": 213
 },
 "pup-buyer1": {
 "h": 640,
-"src": "art/pup-buyer1.webp?v=e8aa7676",
+"src": "art/pup-buyer1.webp?v=104a7e51",
 "sx": 0,
+"w": 261
+},
+"pup-buyer1-talk": {
+"h": 640,
+"src": "art/pup-buyer1.webp?v=104a7e51",
+"sx": 261,
 "w": 261
 },
 "pup-buyer2": {
 "h": 640,
-"src": "art/pup-buyer2.webp?v=df8596e3",
+"src": "art/pup-buyer2.webp?v=d5dc8a43",
 "sx": 0,
 "w": 277
 },
 "pup-buyer2-blink": {
 "h": 640,
-"src": "art/pup-buyer2.webp?v=df8596e3",
+"src": "art/pup-buyer2.webp?v=d5dc8a43",
 "sx": 277,
+"w": 277
+},
+"pup-buyer2-talk": {
+"h": 640,
+"src": "art/pup-buyer2.webp?v=d5dc8a43",
+"sx": 554,
 "w": 277
 },
 "pup-buyer3": {
 "h": 640,
-"src": "art/pup-buyer3.webp?v=529a32d2",
+"src": "art/pup-buyer3.webp?v=c3d224fb",
 "sx": 0,
 "w": 280
 },
 "pup-buyer3-blink": {
 "h": 640,
-"src": "art/pup-buyer3.webp?v=529a32d2",
+"src": "art/pup-buyer3.webp?v=c3d224fb",
 "sx": 280,
+"w": 280
+},
+"pup-buyer3-talk": {
+"h": 640,
+"src": "art/pup-buyer3.webp?v=c3d224fb",
+"sx": 560,
 "w": 280
 },
 "pup-clerk": {
 "h": 640,
-"src": "art/pup-clerk.webp?v=788b4fc1",
+"src": "art/pup-clerk.webp?v=0f872afd",
 "sx": 0,
 "w": 243
 },
 "pup-clerk-blink": {
 "h": 640,
-"src": "art/pup-clerk.webp?v=788b4fc1",
+"src": "art/pup-clerk.webp?v=0f872afd",
 "sx": 243,
+"w": 243
+},
+"pup-clerk-talk": {
+"h": 640,
+"src": "art/pup-clerk.webp?v=0f872afd",
+"sx": 486,
 "w": 243
 },
 "pup-dev": {
 "h": 640,
-"src": "art/pup-dev.webp?v=309ab52c",
+"src": "art/pup-dev.webp?v=a143e949",
 "sx": 0,
 "w": 225
 },
 "pup-dev-blink": {
 "h": 640,
-"src": "art/pup-dev.webp?v=309ab52c",
+"src": "art/pup-dev.webp?v=a143e949",
 "sx": 225,
+"w": 225
+},
+"pup-dev-talk": {
+"h": 640,
+"src": "art/pup-dev.webp?v=a143e949",
+"sx": 450,
 "w": 225
 },
 "pup-f1": {
 "h": 640,
-"src": "art/pup-f1.webp?v=af5c648b",
+"src": "art/pup-f1.webp?v=10c4f3e2",
 "sx": 0,
 "w": 253
 },
 "pup-f1-26": {
 "h": 640,
-"src": "art/pup-f1-26.webp?v=6b30a93d",
+"src": "art/pup-f1-26.webp?v=5f56298a",
 "sx": 0,
 "w": 253
 },
 "pup-f1-26-blink": {
 "h": 640,
-"src": "art/pup-f1-26.webp?v=6b30a93d",
+"src": "art/pup-f1-26.webp?v=5f56298a",
 "sx": 253,
 "w": 253
 },
 "pup-f1-26-happy": {
 "h": 640,
-"src": "art/pup-f1-26.webp?v=6b30a93d",
+"src": "art/pup-f1-26.webp?v=5f56298a",
 "sx": 506,
+"w": 253
+},
+"pup-f1-26-talk": {
+"h": 640,
+"src": "art/pup-f1-26.webp?v=5f56298a",
+"sx": 1012,
 "w": 253
 },
 "pup-f1-26-tired": {
 "h": 640,
-"src": "art/pup-f1-26.webp?v=6b30a93d",
+"src": "art/pup-f1-26.webp?v=5f56298a",
 "sx": 759,
 "w": 253
 },
 "pup-f1-30": {
 "h": 640,
-"src": "art/pup-f1-30.webp?v=afee2b64",
+"src": "art/pup-f1-30.webp?v=432e4de2",
 "sx": 0,
 "w": 251
 },
 "pup-f1-30-blink": {
 "h": 640,
-"src": "art/pup-f1-30.webp?v=afee2b64",
+"src": "art/pup-f1-30.webp?v=432e4de2",
 "sx": 251,
 "w": 251
 },
 "pup-f1-30-happy": {
 "h": 640,
-"src": "art/pup-f1-30.webp?v=afee2b64",
+"src": "art/pup-f1-30.webp?v=432e4de2",
 "sx": 502,
+"w": 251
+},
+"pup-f1-30-talk": {
+"h": 640,
+"src": "art/pup-f1-30.webp?v=432e4de2",
+"sx": 1004,
 "w": 251
 },
 "pup-f1-30-tired": {
 "h": 640,
-"src": "art/pup-f1-30.webp?v=afee2b64",
+"src": "art/pup-f1-30.webp?v=432e4de2",
 "sx": 753,
 "w": 251
 },
 "pup-f1-34": {
 "h": 640,
-"src": "art/pup-f1-34.webp?v=06bc8814",
+"src": "art/pup-f1-34.webp?v=2165e707",
 "sx": 0,
 "w": 252
 },
 "pup-f1-34-blink": {
 "h": 640,
-"src": "art/pup-f1-34.webp?v=06bc8814",
+"src": "art/pup-f1-34.webp?v=2165e707",
 "sx": 252,
 "w": 252
 },
 "pup-f1-34-happy": {
 "h": 640,
-"src": "art/pup-f1-34.webp?v=06bc8814",
+"src": "art/pup-f1-34.webp?v=2165e707",
 "sx": 504,
+"w": 252
+},
+"pup-f1-34-talk": {
+"h": 640,
+"src": "art/pup-f1-34.webp?v=2165e707",
+"sx": 1008,
 "w": 252
 },
 "pup-f1-34-tired": {
 "h": 640,
-"src": "art/pup-f1-34.webp?v=06bc8814",
+"src": "art/pup-f1-34.webp?v=2165e707",
 "sx": 756,
 "w": 252
 },
 "pup-f1-38": {
 "h": 640,
-"src": "art/pup-f1-38.webp?v=a8a14e58",
+"src": "art/pup-f1-38.webp?v=dc3f96b6",
 "sx": 0,
 "w": 242
 },
 "pup-f1-38-blink": {
 "h": 640,
-"src": "art/pup-f1-38.webp?v=a8a14e58",
+"src": "art/pup-f1-38.webp?v=dc3f96b6",
 "sx": 242,
 "w": 242
 },
 "pup-f1-38-happy": {
 "h": 640,
-"src": "art/pup-f1-38.webp?v=a8a14e58",
+"src": "art/pup-f1-38.webp?v=dc3f96b6",
 "sx": 484,
+"w": 242
+},
+"pup-f1-38-talk": {
+"h": 640,
+"src": "art/pup-f1-38.webp?v=dc3f96b6",
+"sx": 968,
 "w": 242
 },
 "pup-f1-38-tired": {
 "h": 640,
-"src": "art/pup-f1-38.webp?v=a8a14e58",
+"src": "art/pup-f1-38.webp?v=dc3f96b6",
 "sx": 726,
 "w": 242
 },
 "pup-f1-blink": {
 "h": 640,
-"src": "art/pup-f1.webp?v=af5c648b",
+"src": "art/pup-f1.webp?v=10c4f3e2",
 "sx": 253,
 "w": 253
 },
 "pup-f1-happy": {
 "h": 640,
-"src": "art/pup-f1.webp?v=af5c648b",
+"src": "art/pup-f1.webp?v=10c4f3e2",
 "sx": 506,
+"w": 253
+},
+"pup-f1-talk": {
+"h": 640,
+"src": "art/pup-f1.webp?v=10c4f3e2",
+"sx": 1012,
 "w": 253
 },
 "pup-f1-tired": {
 "h": 640,
-"src": "art/pup-f1.webp?v=af5c648b",
+"src": "art/pup-f1.webp?v=10c4f3e2",
 "sx": 759,
 "w": 253
 },
 "pup-f2": {
 "h": 640,
-"src": "art/pup-f2.webp?v=1a83b11c",
+"src": "art/pup-f2.webp?v=72b6f93b",
 "sx": 0,
 "w": 235
 },
 "pup-f2-26": {
 "h": 640,
-"src": "art/pup-f2-26.webp?v=bbeccb94",
+"src": "art/pup-f2-26.webp?v=e15dbacf",
 "sx": 0,
 "w": 238
 },
 "pup-f2-26-blink": {
 "h": 640,
-"src": "art/pup-f2-26.webp?v=bbeccb94",
+"src": "art/pup-f2-26.webp?v=e15dbacf",
 "sx": 238,
 "w": 238
 },
 "pup-f2-26-happy": {
 "h": 640,
-"src": "art/pup-f2-26.webp?v=bbeccb94",
+"src": "art/pup-f2-26.webp?v=e15dbacf",
 "sx": 476,
+"w": 238
+},
+"pup-f2-26-talk": {
+"h": 640,
+"src": "art/pup-f2-26.webp?v=e15dbacf",
+"sx": 952,
 "w": 238
 },
 "pup-f2-26-tired": {
 "h": 640,
-"src": "art/pup-f2-26.webp?v=bbeccb94",
+"src": "art/pup-f2-26.webp?v=e15dbacf",
 "sx": 714,
 "w": 238
 },
 "pup-f2-30": {
 "h": 640,
-"src": "art/pup-f2-30.webp?v=5a37ddd9",
+"src": "art/pup-f2-30.webp?v=ae0851e4",
 "sx": 0,
 "w": 243
 },
 "pup-f2-30-blink": {
 "h": 640,
-"src": "art/pup-f2-30.webp?v=5a37ddd9",
+"src": "art/pup-f2-30.webp?v=ae0851e4",
 "sx": 243,
 "w": 243
 },
 "pup-f2-30-happy": {
 "h": 640,
-"src": "art/pup-f2-30.webp?v=5a37ddd9",
+"src": "art/pup-f2-30.webp?v=ae0851e4",
 "sx": 486,
+"w": 243
+},
+"pup-f2-30-talk": {
+"h": 640,
+"src": "art/pup-f2-30.webp?v=ae0851e4",
+"sx": 972,
 "w": 243
 },
 "pup-f2-30-tired": {
 "h": 640,
-"src": "art/pup-f2-30.webp?v=5a37ddd9",
+"src": "art/pup-f2-30.webp?v=ae0851e4",
 "sx": 729,
 "w": 243
 },
 "pup-f2-34": {
 "h": 640,
-"src": "art/pup-f2-34.webp?v=026dc4c3",
+"src": "art/pup-f2-34.webp?v=79c97f59",
 "sx": 0,
 "w": 243
 },
 "pup-f2-34-blink": {
 "h": 640,
-"src": "art/pup-f2-34.webp?v=026dc4c3",
+"src": "art/pup-f2-34.webp?v=79c97f59",
 "sx": 243,
 "w": 243
 },
 "pup-f2-34-happy": {
 "h": 640,
-"src": "art/pup-f2-34.webp?v=026dc4c3",
+"src": "art/pup-f2-34.webp?v=79c97f59",
 "sx": 486,
+"w": 243
+},
+"pup-f2-34-talk": {
+"h": 640,
+"src": "art/pup-f2-34.webp?v=79c97f59",
+"sx": 972,
 "w": 243
 },
 "pup-f2-34-tired": {
 "h": 640,
-"src": "art/pup-f2-34.webp?v=026dc4c3",
+"src": "art/pup-f2-34.webp?v=79c97f59",
 "sx": 729,
 "w": 243
 },
 "pup-f2-38": {
 "h": 640,
-"src": "art/pup-f2-38.webp?v=293bdf73",
+"src": "art/pup-f2-38.webp?v=5fd4fb85",
 "sx": 0,
 "w": 243
 },
 "pup-f2-38-blink": {
 "h": 640,
-"src": "art/pup-f2-38.webp?v=293bdf73",
+"src": "art/pup-f2-38.webp?v=5fd4fb85",
 "sx": 243,
 "w": 243
 },
 "pup-f2-38-happy": {
 "h": 640,
-"src": "art/pup-f2-38.webp?v=293bdf73",
+"src": "art/pup-f2-38.webp?v=5fd4fb85",
 "sx": 486,
+"w": 243
+},
+"pup-f2-38-talk": {
+"h": 640,
+"src": "art/pup-f2-38.webp?v=5fd4fb85",
+"sx": 972,
 "w": 243
 },
 "pup-f2-38-tired": {
 "h": 640,
-"src": "art/pup-f2-38.webp?v=293bdf73",
+"src": "art/pup-f2-38.webp?v=5fd4fb85",
 "sx": 729,
 "w": 243
 },
 "pup-f2-blink": {
 "h": 640,
-"src": "art/pup-f2.webp?v=1a83b11c",
+"src": "art/pup-f2.webp?v=72b6f93b",
 "sx": 235,
 "w": 235
 },
 "pup-f2-happy": {
 "h": 640,
-"src": "art/pup-f2.webp?v=1a83b11c",
+"src": "art/pup-f2.webp?v=72b6f93b",
 "sx": 470,
+"w": 235
+},
+"pup-f2-talk": {
+"h": 640,
+"src": "art/pup-f2.webp?v=72b6f93b",
+"sx": 940,
 "w": 235
 },
 "pup-f2-tired": {
 "h": 640,
-"src": "art/pup-f2.webp?v=1a83b11c",
+"src": "art/pup-f2.webp?v=72b6f93b",
 "sx": 705,
 "w": 235
 },
 "pup-f3": {
 "h": 640,
-"src": "art/pup-f3.webp?v=39772f8f",
+"src": "art/pup-f3.webp?v=c5a124e6",
 "sx": 0,
 "w": 215
 },
 "pup-f3-26": {
 "h": 640,
-"src": "art/pup-f3-26.webp?v=5fce35f7",
+"src": "art/pup-f3-26.webp?v=de7ce2e1",
 "sx": 0,
 "w": 217
 },
 "pup-f3-26-blink": {
 "h": 640,
-"src": "art/pup-f3-26.webp?v=5fce35f7",
+"src": "art/pup-f3-26.webp?v=de7ce2e1",
 "sx": 217,
 "w": 217
 },
 "pup-f3-26-happy": {
 "h": 640,
-"src": "art/pup-f3-26.webp?v=5fce35f7",
+"src": "art/pup-f3-26.webp?v=de7ce2e1",
 "sx": 434,
+"w": 217
+},
+"pup-f3-26-talk": {
+"h": 640,
+"src": "art/pup-f3-26.webp?v=de7ce2e1",
+"sx": 868,
 "w": 217
 },
 "pup-f3-26-tired": {
 "h": 640,
-"src": "art/pup-f3-26.webp?v=5fce35f7",
+"src": "art/pup-f3-26.webp?v=de7ce2e1",
 "sx": 651,
 "w": 217
 },
 "pup-f3-30": {
 "h": 640,
-"src": "art/pup-f3-30.webp?v=9dd00cd5",
+"src": "art/pup-f3-30.webp?v=382ad32e",
 "sx": 0,
 "w": 216
 },
 "pup-f3-30-blink": {
 "h": 640,
-"src": "art/pup-f3-30.webp?v=9dd00cd5",
+"src": "art/pup-f3-30.webp?v=382ad32e",
 "sx": 216,
 "w": 216
 },
 "pup-f3-30-happy": {
 "h": 640,
-"src": "art/pup-f3-30.webp?v=9dd00cd5",
+"src": "art/pup-f3-30.webp?v=382ad32e",
 "sx": 432,
+"w": 216
+},
+"pup-f3-30-talk": {
+"h": 640,
+"src": "art/pup-f3-30.webp?v=382ad32e",
+"sx": 864,
 "w": 216
 },
 "pup-f3-30-tired": {
 "h": 640,
-"src": "art/pup-f3-30.webp?v=9dd00cd5",
+"src": "art/pup-f3-30.webp?v=382ad32e",
 "sx": 648,
 "w": 216
 },
 "pup-f3-34": {
 "h": 640,
-"src": "art/pup-f3-34.webp?v=81385dd3",
+"src": "art/pup-f3-34.webp?v=a558bd11",
 "sx": 0,
 "w": 217
 },
 "pup-f3-34-blink": {
 "h": 640,
-"src": "art/pup-f3-34.webp?v=81385dd3",
+"src": "art/pup-f3-34.webp?v=a558bd11",
 "sx": 217,
 "w": 217
 },
 "pup-f3-34-happy": {
 "h": 640,
-"src": "art/pup-f3-34.webp?v=81385dd3",
+"src": "art/pup-f3-34.webp?v=a558bd11",
 "sx": 434,
+"w": 217
+},
+"pup-f3-34-talk": {
+"h": 640,
+"src": "art/pup-f3-34.webp?v=a558bd11",
+"sx": 868,
 "w": 217
 },
 "pup-f3-34-tired": {
 "h": 640,
-"src": "art/pup-f3-34.webp?v=81385dd3",
+"src": "art/pup-f3-34.webp?v=a558bd11",
 "sx": 651,
 "w": 217
 },
 "pup-f3-38": {
 "h": 640,
-"src": "art/pup-f3-38.webp?v=d47379f4",
+"src": "art/pup-f3-38.webp?v=17dd9a0b",
 "sx": 0,
 "w": 221
 },
 "pup-f3-38-blink": {
 "h": 640,
-"src": "art/pup-f3-38.webp?v=d47379f4",
+"src": "art/pup-f3-38.webp?v=17dd9a0b",
 "sx": 221,
 "w": 221
 },
 "pup-f3-38-happy": {
 "h": 640,
-"src": "art/pup-f3-38.webp?v=d47379f4",
+"src": "art/pup-f3-38.webp?v=17dd9a0b",
 "sx": 442,
+"w": 221
+},
+"pup-f3-38-talk": {
+"h": 640,
+"src": "art/pup-f3-38.webp?v=17dd9a0b",
+"sx": 884,
 "w": 221
 },
 "pup-f3-38-tired": {
 "h": 640,
-"src": "art/pup-f3-38.webp?v=d47379f4",
+"src": "art/pup-f3-38.webp?v=17dd9a0b",
 "sx": 663,
 "w": 221
 },
 "pup-f3-blink": {
 "h": 640,
-"src": "art/pup-f3.webp?v=39772f8f",
+"src": "art/pup-f3.webp?v=c5a124e6",
 "sx": 215,
 "w": 215
 },
 "pup-f3-happy": {
 "h": 640,
-"src": "art/pup-f3.webp?v=39772f8f",
+"src": "art/pup-f3.webp?v=c5a124e6",
 "sx": 430,
+"w": 215
+},
+"pup-f3-talk": {
+"h": 640,
+"src": "art/pup-f3.webp?v=c5a124e6",
+"sx": 860,
 "w": 215
 },
 "pup-f3-tired": {
 "h": 640,
-"src": "art/pup-f3.webp?v=39772f8f",
+"src": "art/pup-f3.webp?v=c5a124e6",
 "sx": 645,
 "w": 215
 },
 "pup-f4": {
 "h": 640,
-"src": "art/pup-f4.webp?v=20fca161",
+"src": "art/pup-f4.webp?v=8e29c63a",
 "sx": 0,
 "w": 227
 },
 "pup-f4-26": {
 "h": 640,
-"src": "art/pup-f4-26.webp?v=3869b711",
+"src": "art/pup-f4-26.webp?v=cb74b2a3",
 "sx": 0,
 "w": 229
 },
 "pup-f4-26-blink": {
 "h": 640,
-"src": "art/pup-f4-26.webp?v=3869b711",
+"src": "art/pup-f4-26.webp?v=cb74b2a3",
 "sx": 229,
 "w": 229
 },
 "pup-f4-26-happy": {
 "h": 640,
-"src": "art/pup-f4-26.webp?v=3869b711",
+"src": "art/pup-f4-26.webp?v=cb74b2a3",
 "sx": 458,
+"w": 229
+},
+"pup-f4-26-talk": {
+"h": 640,
+"src": "art/pup-f4-26.webp?v=cb74b2a3",
+"sx": 916,
 "w": 229
 },
 "pup-f4-26-tired": {
 "h": 640,
-"src": "art/pup-f4-26.webp?v=3869b711",
+"src": "art/pup-f4-26.webp?v=cb74b2a3",
 "sx": 687,
 "w": 229
 },
 "pup-f4-30": {
 "h": 640,
-"src": "art/pup-f4-30.webp?v=60d166ba",
+"src": "art/pup-f4-30.webp?v=446fae61",
 "sx": 0,
 "w": 228
 },
 "pup-f4-30-blink": {
 "h": 640,
-"src": "art/pup-f4-30.webp?v=60d166ba",
+"src": "art/pup-f4-30.webp?v=446fae61",
 "sx": 228,
 "w": 228
 },
 "pup-f4-30-happy": {
 "h": 640,
-"src": "art/pup-f4-30.webp?v=60d166ba",
+"src": "art/pup-f4-30.webp?v=446fae61",
 "sx": 456,
+"w": 228
+},
+"pup-f4-30-talk": {
+"h": 640,
+"src": "art/pup-f4-30.webp?v=446fae61",
+"sx": 912,
 "w": 228
 },
 "pup-f4-30-tired": {
 "h": 640,
-"src": "art/pup-f4-30.webp?v=60d166ba",
+"src": "art/pup-f4-30.webp?v=446fae61",
 "sx": 684,
 "w": 228
 },
 "pup-f4-34": {
 "h": 640,
-"src": "art/pup-f4-34.webp?v=d2474ba4",
+"src": "art/pup-f4-34.webp?v=2a2a9c44",
 "sx": 0,
 "w": 228
 },
 "pup-f4-34-blink": {
 "h": 640,
-"src": "art/pup-f4-34.webp?v=d2474ba4",
+"src": "art/pup-f4-34.webp?v=2a2a9c44",
 "sx": 228,
 "w": 228
 },
 "pup-f4-34-happy": {
 "h": 640,
-"src": "art/pup-f4-34.webp?v=d2474ba4",
+"src": "art/pup-f4-34.webp?v=2a2a9c44",
 "sx": 456,
+"w": 228
+},
+"pup-f4-34-talk": {
+"h": 640,
+"src": "art/pup-f4-34.webp?v=2a2a9c44",
+"sx": 912,
 "w": 228
 },
 "pup-f4-34-tired": {
 "h": 640,
-"src": "art/pup-f4-34.webp?v=d2474ba4",
+"src": "art/pup-f4-34.webp?v=2a2a9c44",
 "sx": 684,
 "w": 228
 },
 "pup-f4-38": {
 "h": 640,
-"src": "art/pup-f4-38.webp?v=38118aae",
+"src": "art/pup-f4-38.webp?v=15a0f5dc",
 "sx": 0,
 "w": 248
 },
 "pup-f4-38-blink": {
 "h": 640,
-"src": "art/pup-f4-38.webp?v=38118aae",
+"src": "art/pup-f4-38.webp?v=15a0f5dc",
 "sx": 248,
 "w": 248
 },
 "pup-f4-38-happy": {
 "h": 640,
-"src": "art/pup-f4-38.webp?v=38118aae",
+"src": "art/pup-f4-38.webp?v=15a0f5dc",
 "sx": 496,
+"w": 248
+},
+"pup-f4-38-talk": {
+"h": 640,
+"src": "art/pup-f4-38.webp?v=15a0f5dc",
+"sx": 992,
 "w": 248
 },
 "pup-f4-38-tired": {
 "h": 640,
-"src": "art/pup-f4-38.webp?v=38118aae",
+"src": "art/pup-f4-38.webp?v=15a0f5dc",
 "sx": 744,
 "w": 248
 },
 "pup-f4-blink": {
 "h": 640,
-"src": "art/pup-f4.webp?v=20fca161",
+"src": "art/pup-f4.webp?v=8e29c63a",
 "sx": 227,
 "w": 227
 },
 "pup-f4-happy": {
 "h": 640,
-"src": "art/pup-f4.webp?v=20fca161",
+"src": "art/pup-f4.webp?v=8e29c63a",
 "sx": 454,
+"w": 227
+},
+"pup-f4-talk": {
+"h": 640,
+"src": "art/pup-f4.webp?v=8e29c63a",
+"sx": 908,
 "w": 227
 },
 "pup-f4-tired": {
 "h": 640,
-"src": "art/pup-f4.webp?v=20fca161",
+"src": "art/pup-f4.webp?v=8e29c63a",
 "sx": 681,
 "w": 227
 },
 "pup-founder": {
 "h": 640,
-"src": "art/pup-founder.webp?v=bcd02965",
+"src": "art/pup-founder.webp?v=c1b15236",
 "sx": 0,
 "w": 222
 },
 "pup-founder-blink": {
 "h": 640,
-"src": "art/pup-founder.webp?v=bcd02965",
+"src": "art/pup-founder.webp?v=c1b15236",
 "sx": 222,
+"w": 222
+},
+"pup-founder-talk": {
+"h": 640,
+"src": "art/pup-founder.webp?v=c1b15236",
+"sx": 444,
 "w": 222
 },
 "pup-gary": {
 "h": 640,
-"src": "art/pup-gary.webp?v=b6ead3ef",
+"src": "art/pup-gary.webp?v=eb8d0aa0",
 "sx": 0,
 "w": 325
 },
 "pup-gary-blink": {
 "h": 640,
-"src": "art/pup-gary.webp?v=b6ead3ef",
+"src": "art/pup-gary.webp?v=eb8d0aa0",
 "sx": 325,
+"w": 325
+},
+"pup-gary-talk": {
+"h": 640,
+"src": "art/pup-gary.webp?v=eb8d0aa0",
+"sx": 650,
 "w": 325
 },
 "pup-k1": {
 "h": 640,
-"src": "art/pup-k1.webp?v=f92c37dc",
+"src": "art/pup-k1.webp?v=569503f1",
 "sx": 0,
 "w": 272
 },
@@ -1449,25 +1670,37 @@ MT.ART = {
 },
 "pup-k1-blink": {
 "h": 640,
-"src": "art/pup-k1.webp?v=f92c37dc",
+"src": "art/pup-k1.webp?v=569503f1",
 "sx": 272,
+"w": 272
+},
+"pup-k1-talk": {
+"h": 640,
+"src": "art/pup-k1.webp?v=569503f1",
+"sx": 544,
 "w": 272
 },
 "pup-k1-toddler": {
 "h": 640,
-"src": "art/pup-k1-toddler.webp?v=ea83e401",
+"src": "art/pup-k1-toddler.webp?v=5231bdf4",
 "sx": 0,
 "w": 288
 },
 "pup-k1-toddler-blink": {
 "h": 640,
-"src": "art/pup-k1-toddler.webp?v=ea83e401",
+"src": "art/pup-k1-toddler.webp?v=5231bdf4",
 "sx": 288,
+"w": 288
+},
+"pup-k1-toddler-talk": {
+"h": 640,
+"src": "art/pup-k1-toddler.webp?v=5231bdf4",
+"sx": 576,
 "w": 288
 },
 "pup-k2": {
 "h": 640,
-"src": "art/pup-k2.webp?v=494aeb0b",
+"src": "art/pup-k2.webp?v=d4ee4c18",
 "sx": 0,
 "w": 276
 },
@@ -1485,1219 +1718,1609 @@ MT.ART = {
 },
 "pup-k2-blink": {
 "h": 640,
-"src": "art/pup-k2.webp?v=494aeb0b",
+"src": "art/pup-k2.webp?v=d4ee4c18",
 "sx": 276,
+"w": 276
+},
+"pup-k2-talk": {
+"h": 640,
+"src": "art/pup-k2.webp?v=d4ee4c18",
+"sx": 552,
 "w": 276
 },
 "pup-k2-toddler": {
 "h": 640,
-"src": "art/pup-k2-toddler.webp?v=628c70ec",
+"src": "art/pup-k2-toddler.webp?v=e4632934",
 "sx": 0,
 "w": 325
 },
 "pup-k2-toddler-blink": {
 "h": 640,
-"src": "art/pup-k2-toddler.webp?v=628c70ec",
+"src": "art/pup-k2-toddler.webp?v=e4632934",
 "sx": 325,
+"w": 325
+},
+"pup-k2-toddler-talk": {
+"h": 640,
+"src": "art/pup-k2-toddler.webp?v=e4632934",
+"sx": 650,
 "w": 325
 },
 "pup-landlord": {
 "h": 640,
-"src": "art/pup-landlord.webp?v=106d4b4c",
+"src": "art/pup-landlord.webp?v=5afc2421",
 "sx": 0,
+"w": 266
+},
+"pup-landlord-talk": {
+"h": 640,
+"src": "art/pup-landlord.webp?v=5afc2421",
+"sx": 266,
 "w": 266
 },
 "pup-mom": {
 "h": 640,
-"src": "art/pup-mom.webp?v=a12d0eeb",
+"src": "art/pup-mom.webp?v=4e48ecfb",
 "sx": 0,
 "w": 247
 },
 "pup-mom-blink": {
 "h": 640,
-"src": "art/pup-mom.webp?v=a12d0eeb",
+"src": "art/pup-mom.webp?v=4e48ecfb",
 "sx": 247,
+"w": 247
+},
+"pup-mom-talk": {
+"h": 640,
+"src": "art/pup-mom.webp?v=4e48ecfb",
+"sx": 494,
 "w": 247
 },
 "pup-mystic": {
 "h": 640,
-"src": "art/pup-mystic.webp?v=8c7ee0d0",
+"src": "art/pup-mystic.webp?v=fa922f76",
 "sx": 0,
 "w": 291
 },
 "pup-mystic-blink": {
 "h": 640,
-"src": "art/pup-mystic.webp?v=8c7ee0d0",
+"src": "art/pup-mystic.webp?v=fa922f76",
 "sx": 291,
+"w": 291
+},
+"pup-mystic-talk": {
+"h": 640,
+"src": "art/pup-mystic.webp?v=fa922f76",
+"sx": 582,
 "w": 291
 },
 "pup-p1": {
 "h": 640,
-"src": "art/pup-p1.webp?v=05d2e9d7",
+"src": "art/pup-p1.webp?v=ebcb99c2",
 "sx": 0,
 "w": 257
 },
 "pup-p1-26": {
 "h": 640,
-"src": "art/pup-p1-26.webp?v=b5526b76",
+"src": "art/pup-p1-26.webp?v=b2738c06",
 "sx": 0,
 "w": 257
 },
 "pup-p1-26-blink": {
 "h": 640,
-"src": "art/pup-p1-26.webp?v=b5526b76",
+"src": "art/pup-p1-26.webp?v=b2738c06",
 "sx": 257,
 "w": 257
 },
 "pup-p1-26-happy": {
 "h": 640,
-"src": "art/pup-p1-26.webp?v=b5526b76",
+"src": "art/pup-p1-26.webp?v=b2738c06",
 "sx": 514,
+"w": 257
+},
+"pup-p1-26-talk": {
+"h": 640,
+"src": "art/pup-p1-26.webp?v=b2738c06",
+"sx": 1028,
 "w": 257
 },
 "pup-p1-26-tired": {
 "h": 640,
-"src": "art/pup-p1-26.webp?v=b5526b76",
+"src": "art/pup-p1-26.webp?v=b2738c06",
 "sx": 771,
 "w": 257
 },
 "pup-p1-30": {
 "h": 640,
-"src": "art/pup-p1-30.webp?v=0674d3eb",
+"src": "art/pup-p1-30.webp?v=03a8fdb0",
 "sx": 0,
 "w": 255
 },
 "pup-p1-30-blink": {
 "h": 640,
-"src": "art/pup-p1-30.webp?v=0674d3eb",
+"src": "art/pup-p1-30.webp?v=03a8fdb0",
 "sx": 255,
 "w": 255
 },
 "pup-p1-30-happy": {
 "h": 640,
-"src": "art/pup-p1-30.webp?v=0674d3eb",
+"src": "art/pup-p1-30.webp?v=03a8fdb0",
 "sx": 510,
+"w": 255
+},
+"pup-p1-30-talk": {
+"h": 640,
+"src": "art/pup-p1-30.webp?v=03a8fdb0",
+"sx": 1020,
 "w": 255
 },
 "pup-p1-30-tired": {
 "h": 640,
-"src": "art/pup-p1-30.webp?v=0674d3eb",
+"src": "art/pup-p1-30.webp?v=03a8fdb0",
 "sx": 765,
 "w": 255
 },
 "pup-p1-34": {
 "h": 640,
-"src": "art/pup-p1-34.webp?v=9306676e",
+"src": "art/pup-p1-34.webp?v=d3f512ee",
 "sx": 0,
 "w": 257
 },
 "pup-p1-34-blink": {
 "h": 640,
-"src": "art/pup-p1-34.webp?v=9306676e",
+"src": "art/pup-p1-34.webp?v=d3f512ee",
 "sx": 257,
 "w": 257
 },
 "pup-p1-34-happy": {
 "h": 640,
-"src": "art/pup-p1-34.webp?v=9306676e",
+"src": "art/pup-p1-34.webp?v=d3f512ee",
 "sx": 514,
+"w": 257
+},
+"pup-p1-34-talk": {
+"h": 640,
+"src": "art/pup-p1-34.webp?v=d3f512ee",
+"sx": 1028,
 "w": 257
 },
 "pup-p1-34-tired": {
 "h": 640,
-"src": "art/pup-p1-34.webp?v=9306676e",
+"src": "art/pup-p1-34.webp?v=d3f512ee",
 "sx": 771,
 "w": 257
 },
 "pup-p1-38": {
 "h": 640,
-"src": "art/pup-p1-38.webp?v=714682b7",
+"src": "art/pup-p1-38.webp?v=ac5578cc",
 "sx": 0,
 "w": 254
 },
 "pup-p1-38-blink": {
 "h": 640,
-"src": "art/pup-p1-38.webp?v=714682b7",
+"src": "art/pup-p1-38.webp?v=ac5578cc",
 "sx": 254,
 "w": 254
 },
 "pup-p1-38-happy": {
 "h": 640,
-"src": "art/pup-p1-38.webp?v=714682b7",
+"src": "art/pup-p1-38.webp?v=ac5578cc",
 "sx": 508,
+"w": 254
+},
+"pup-p1-38-talk": {
+"h": 640,
+"src": "art/pup-p1-38.webp?v=ac5578cc",
+"sx": 1016,
 "w": 254
 },
 "pup-p1-38-tired": {
 "h": 640,
-"src": "art/pup-p1-38.webp?v=714682b7",
+"src": "art/pup-p1-38.webp?v=ac5578cc",
 "sx": 762,
 "w": 254
 },
 "pup-p1-blink": {
 "h": 640,
-"src": "art/pup-p1.webp?v=05d2e9d7",
+"src": "art/pup-p1.webp?v=ebcb99c2",
 "sx": 257,
 "w": 257
 },
 "pup-p1-happy": {
 "h": 640,
-"src": "art/pup-p1.webp?v=05d2e9d7",
+"src": "art/pup-p1.webp?v=ebcb99c2",
 "sx": 514,
+"w": 257
+},
+"pup-p1-talk": {
+"h": 640,
+"src": "art/pup-p1.webp?v=ebcb99c2",
+"sx": 1028,
 "w": 257
 },
 "pup-p1-tired": {
 "h": 640,
-"src": "art/pup-p1.webp?v=05d2e9d7",
+"src": "art/pup-p1.webp?v=ebcb99c2",
 "sx": 771,
 "w": 257
 },
 "pup-p10": {
 "h": 640,
-"src": "art/pup-p10.webp?v=210b904f",
+"src": "art/pup-p10.webp?v=fbbdacd9",
 "sx": 0,
 "w": 225
 },
 "pup-p10-30": {
 "h": 640,
-"src": "art/pup-p10-30.webp?v=c4bd2934",
+"src": "art/pup-p10-30.webp?v=f9afe2f7",
 "sx": 0,
 "w": 224
 },
 "pup-p10-30-blink": {
 "h": 640,
-"src": "art/pup-p10-30.webp?v=c4bd2934",
+"src": "art/pup-p10-30.webp?v=f9afe2f7",
 "sx": 224,
 "w": 224
 },
 "pup-p10-30-happy": {
 "h": 640,
-"src": "art/pup-p10-30.webp?v=c4bd2934",
+"src": "art/pup-p10-30.webp?v=f9afe2f7",
 "sx": 448,
+"w": 224
+},
+"pup-p10-30-talk": {
+"h": 640,
+"src": "art/pup-p10-30.webp?v=f9afe2f7",
+"sx": 672,
 "w": 224
 },
 "pup-p10-38": {
 "h": 640,
-"src": "art/pup-p10-38.webp?v=f46ab0f9",
+"src": "art/pup-p10-38.webp?v=af07f356",
 "sx": 0,
 "w": 227
 },
 "pup-p10-38-blink": {
 "h": 640,
-"src": "art/pup-p10-38.webp?v=f46ab0f9",
+"src": "art/pup-p10-38.webp?v=af07f356",
 "sx": 227,
 "w": 227
 },
 "pup-p10-38-happy": {
 "h": 640,
-"src": "art/pup-p10-38.webp?v=f46ab0f9",
+"src": "art/pup-p10-38.webp?v=af07f356",
 "sx": 454,
+"w": 227
+},
+"pup-p10-38-talk": {
+"h": 640,
+"src": "art/pup-p10-38.webp?v=af07f356",
+"sx": 681,
 "w": 227
 },
 "pup-p10-blink": {
 "h": 640,
-"src": "art/pup-p10.webp?v=210b904f",
+"src": "art/pup-p10.webp?v=fbbdacd9",
 "sx": 225,
 "w": 225
 },
 "pup-p10-happy": {
 "h": 640,
-"src": "art/pup-p10.webp?v=210b904f",
+"src": "art/pup-p10.webp?v=fbbdacd9",
 "sx": 450,
+"w": 225
+},
+"pup-p10-talk": {
+"h": 640,
+"src": "art/pup-p10.webp?v=fbbdacd9",
+"sx": 675,
 "w": 225
 },
 "pup-p11": {
 "h": 640,
-"src": "art/pup-p11.webp?v=b2a1e0a7",
+"src": "art/pup-p11.webp?v=7829ac0d",
 "sx": 0,
 "w": 243
 },
 "pup-p11-30": {
 "h": 640,
-"src": "art/pup-p11-30.webp?v=dbdc7c74",
+"src": "art/pup-p11-30.webp?v=ae974f43",
 "sx": 0,
 "w": 245
 },
 "pup-p11-30-blink": {
 "h": 640,
-"src": "art/pup-p11-30.webp?v=dbdc7c74",
+"src": "art/pup-p11-30.webp?v=ae974f43",
 "sx": 245,
 "w": 245
 },
 "pup-p11-30-happy": {
 "h": 640,
-"src": "art/pup-p11-30.webp?v=dbdc7c74",
+"src": "art/pup-p11-30.webp?v=ae974f43",
 "sx": 490,
+"w": 245
+},
+"pup-p11-30-talk": {
+"h": 640,
+"src": "art/pup-p11-30.webp?v=ae974f43",
+"sx": 735,
 "w": 245
 },
 "pup-p11-38": {
 "h": 640,
-"src": "art/pup-p11-38.webp?v=5f80ccaf",
+"src": "art/pup-p11-38.webp?v=b3e4e449",
 "sx": 0,
 "w": 248
 },
 "pup-p11-38-blink": {
 "h": 640,
-"src": "art/pup-p11-38.webp?v=5f80ccaf",
+"src": "art/pup-p11-38.webp?v=b3e4e449",
 "sx": 248,
 "w": 248
 },
 "pup-p11-38-happy": {
 "h": 640,
-"src": "art/pup-p11-38.webp?v=5f80ccaf",
+"src": "art/pup-p11-38.webp?v=b3e4e449",
 "sx": 496,
+"w": 248
+},
+"pup-p11-38-talk": {
+"h": 640,
+"src": "art/pup-p11-38.webp?v=b3e4e449",
+"sx": 744,
 "w": 248
 },
 "pup-p11-blink": {
 "h": 640,
-"src": "art/pup-p11.webp?v=b2a1e0a7",
+"src": "art/pup-p11.webp?v=7829ac0d",
 "sx": 243,
 "w": 243
 },
 "pup-p11-happy": {
 "h": 640,
-"src": "art/pup-p11.webp?v=b2a1e0a7",
+"src": "art/pup-p11.webp?v=7829ac0d",
 "sx": 486,
+"w": 243
+},
+"pup-p11-talk": {
+"h": 640,
+"src": "art/pup-p11.webp?v=7829ac0d",
+"sx": 729,
 "w": 243
 },
 "pup-p12": {
 "h": 640,
-"src": "art/pup-p12.webp?v=04bc8d95",
+"src": "art/pup-p12.webp?v=f8ee19f1",
 "sx": 0,
 "w": 268
 },
 "pup-p12-30": {
 "h": 640,
-"src": "art/pup-p12-30.webp?v=231d263e",
+"src": "art/pup-p12-30.webp?v=70fc2458",
 "sx": 0,
 "w": 274
 },
 "pup-p12-30-blink": {
 "h": 640,
-"src": "art/pup-p12-30.webp?v=231d263e",
+"src": "art/pup-p12-30.webp?v=70fc2458",
 "sx": 274,
 "w": 274
 },
 "pup-p12-30-happy": {
 "h": 640,
-"src": "art/pup-p12-30.webp?v=231d263e",
+"src": "art/pup-p12-30.webp?v=70fc2458",
 "sx": 548,
+"w": 274
+},
+"pup-p12-30-talk": {
+"h": 640,
+"src": "art/pup-p12-30.webp?v=70fc2458",
+"sx": 822,
 "w": 274
 },
 "pup-p12-38": {
 "h": 640,
-"src": "art/pup-p12-38.webp?v=2feaad20",
+"src": "art/pup-p12-38.webp?v=e78b86b8",
 "sx": 0,
 "w": 264
 },
 "pup-p12-38-blink": {
 "h": 640,
-"src": "art/pup-p12-38.webp?v=2feaad20",
+"src": "art/pup-p12-38.webp?v=e78b86b8",
 "sx": 264,
 "w": 264
 },
 "pup-p12-38-happy": {
 "h": 640,
-"src": "art/pup-p12-38.webp?v=2feaad20",
+"src": "art/pup-p12-38.webp?v=e78b86b8",
 "sx": 528,
+"w": 264
+},
+"pup-p12-38-talk": {
+"h": 640,
+"src": "art/pup-p12-38.webp?v=e78b86b8",
+"sx": 792,
 "w": 264
 },
 "pup-p12-blink": {
 "h": 640,
-"src": "art/pup-p12.webp?v=04bc8d95",
+"src": "art/pup-p12.webp?v=f8ee19f1",
 "sx": 268,
 "w": 268
 },
 "pup-p12-happy": {
 "h": 640,
-"src": "art/pup-p12.webp?v=04bc8d95",
+"src": "art/pup-p12.webp?v=f8ee19f1",
 "sx": 536,
+"w": 268
+},
+"pup-p12-talk": {
+"h": 640,
+"src": "art/pup-p12.webp?v=f8ee19f1",
+"sx": 804,
 "w": 268
 },
 "pup-p13": {
 "h": 640,
-"src": "art/pup-p13.webp?v=834e0727",
+"src": "art/pup-p13.webp?v=0be3fc53",
 "sx": 0,
 "w": 241
 },
 "pup-p13-30": {
 "h": 640,
-"src": "art/pup-p13-30.webp?v=2c216e3e",
+"src": "art/pup-p13-30.webp?v=6f45c844",
 "sx": 0,
 "w": 241
 },
 "pup-p13-30-blink": {
 "h": 640,
-"src": "art/pup-p13-30.webp?v=2c216e3e",
+"src": "art/pup-p13-30.webp?v=6f45c844",
 "sx": 241,
 "w": 241
 },
 "pup-p13-30-happy": {
 "h": 640,
-"src": "art/pup-p13-30.webp?v=2c216e3e",
+"src": "art/pup-p13-30.webp?v=6f45c844",
 "sx": 482,
+"w": 241
+},
+"pup-p13-30-talk": {
+"h": 640,
+"src": "art/pup-p13-30.webp?v=6f45c844",
+"sx": 723,
 "w": 241
 },
 "pup-p13-38": {
 "h": 640,
-"src": "art/pup-p13-38.webp?v=dfa22621",
+"src": "art/pup-p13-38.webp?v=66862d11",
 "sx": 0,
 "w": 243
 },
 "pup-p13-38-blink": {
 "h": 640,
-"src": "art/pup-p13-38.webp?v=dfa22621",
+"src": "art/pup-p13-38.webp?v=66862d11",
 "sx": 243,
 "w": 243
 },
 "pup-p13-38-happy": {
 "h": 640,
-"src": "art/pup-p13-38.webp?v=dfa22621",
+"src": "art/pup-p13-38.webp?v=66862d11",
 "sx": 486,
+"w": 243
+},
+"pup-p13-38-talk": {
+"h": 640,
+"src": "art/pup-p13-38.webp?v=66862d11",
+"sx": 729,
 "w": 243
 },
 "pup-p13-blink": {
 "h": 640,
-"src": "art/pup-p13.webp?v=834e0727",
+"src": "art/pup-p13.webp?v=0be3fc53",
 "sx": 241,
 "w": 241
 },
 "pup-p13-happy": {
 "h": 640,
-"src": "art/pup-p13.webp?v=834e0727",
+"src": "art/pup-p13.webp?v=0be3fc53",
 "sx": 482,
+"w": 241
+},
+"pup-p13-talk": {
+"h": 640,
+"src": "art/pup-p13.webp?v=0be3fc53",
+"sx": 723,
 "w": 241
 },
 "pup-p14": {
 "h": 640,
-"src": "art/pup-p14.webp?v=49fe9711",
+"src": "art/pup-p14.webp?v=cef0ad8f",
 "sx": 0,
 "w": 283
 },
 "pup-p14-30": {
 "h": 640,
-"src": "art/pup-p14-30.webp?v=74ed156f",
+"src": "art/pup-p14-30.webp?v=91e244a2",
 "sx": 0,
 "w": 289
 },
 "pup-p14-30-blink": {
 "h": 640,
-"src": "art/pup-p14-30.webp?v=74ed156f",
+"src": "art/pup-p14-30.webp?v=91e244a2",
 "sx": 289,
 "w": 289
 },
 "pup-p14-30-happy": {
 "h": 640,
-"src": "art/pup-p14-30.webp?v=74ed156f",
+"src": "art/pup-p14-30.webp?v=91e244a2",
 "sx": 578,
+"w": 289
+},
+"pup-p14-30-talk": {
+"h": 640,
+"src": "art/pup-p14-30.webp?v=91e244a2",
+"sx": 867,
 "w": 289
 },
 "pup-p14-38": {
 "h": 640,
-"src": "art/pup-p14-38.webp?v=f55a59e1",
+"src": "art/pup-p14-38.webp?v=ff207203",
 "sx": 0,
 "w": 289
 },
 "pup-p14-38-blink": {
 "h": 640,
-"src": "art/pup-p14-38.webp?v=f55a59e1",
+"src": "art/pup-p14-38.webp?v=ff207203",
 "sx": 289,
 "w": 289
 },
 "pup-p14-38-happy": {
 "h": 640,
-"src": "art/pup-p14-38.webp?v=f55a59e1",
+"src": "art/pup-p14-38.webp?v=ff207203",
 "sx": 578,
+"w": 289
+},
+"pup-p14-38-talk": {
+"h": 640,
+"src": "art/pup-p14-38.webp?v=ff207203",
+"sx": 867,
 "w": 289
 },
 "pup-p14-blink": {
 "h": 640,
-"src": "art/pup-p14.webp?v=49fe9711",
+"src": "art/pup-p14.webp?v=cef0ad8f",
 "sx": 283,
 "w": 283
 },
 "pup-p14-happy": {
 "h": 640,
-"src": "art/pup-p14.webp?v=49fe9711",
+"src": "art/pup-p14.webp?v=cef0ad8f",
 "sx": 566,
+"w": 283
+},
+"pup-p14-talk": {
+"h": 640,
+"src": "art/pup-p14.webp?v=cef0ad8f",
+"sx": 849,
 "w": 283
 },
 "pup-p2": {
 "h": 640,
-"src": "art/pup-p2.webp?v=76a216c3",
+"src": "art/pup-p2.webp?v=19507121",
 "sx": 0,
 "w": 245
 },
 "pup-p2-26": {
 "h": 640,
-"src": "art/pup-p2-26.webp?v=76cde9e6",
+"src": "art/pup-p2-26.webp?v=e1059ff5",
 "sx": 0,
 "w": 245
 },
 "pup-p2-26-blink": {
 "h": 640,
-"src": "art/pup-p2-26.webp?v=76cde9e6",
+"src": "art/pup-p2-26.webp?v=e1059ff5",
 "sx": 245,
 "w": 245
 },
 "pup-p2-26-happy": {
 "h": 640,
-"src": "art/pup-p2-26.webp?v=76cde9e6",
+"src": "art/pup-p2-26.webp?v=e1059ff5",
 "sx": 490,
+"w": 245
+},
+"pup-p2-26-talk": {
+"h": 640,
+"src": "art/pup-p2-26.webp?v=e1059ff5",
+"sx": 980,
 "w": 245
 },
 "pup-p2-26-tired": {
 "h": 640,
-"src": "art/pup-p2-26.webp?v=76cde9e6",
+"src": "art/pup-p2-26.webp?v=e1059ff5",
 "sx": 735,
 "w": 245
 },
 "pup-p2-30": {
 "h": 640,
-"src": "art/pup-p2-30.webp?v=e9805d05",
+"src": "art/pup-p2-30.webp?v=0c4beb27",
 "sx": 0,
 "w": 244
 },
 "pup-p2-30-blink": {
 "h": 640,
-"src": "art/pup-p2-30.webp?v=e9805d05",
+"src": "art/pup-p2-30.webp?v=0c4beb27",
 "sx": 244,
 "w": 244
 },
 "pup-p2-30-happy": {
 "h": 640,
-"src": "art/pup-p2-30.webp?v=e9805d05",
+"src": "art/pup-p2-30.webp?v=0c4beb27",
 "sx": 488,
+"w": 244
+},
+"pup-p2-30-talk": {
+"h": 640,
+"src": "art/pup-p2-30.webp?v=0c4beb27",
+"sx": 976,
 "w": 244
 },
 "pup-p2-30-tired": {
 "h": 640,
-"src": "art/pup-p2-30.webp?v=e9805d05",
+"src": "art/pup-p2-30.webp?v=0c4beb27",
 "sx": 732,
 "w": 244
 },
 "pup-p2-34": {
 "h": 640,
-"src": "art/pup-p2-34.webp?v=a9f416c3",
+"src": "art/pup-p2-34.webp?v=19a4f352",
 "sx": 0,
 "w": 244
 },
 "pup-p2-34-blink": {
 "h": 640,
-"src": "art/pup-p2-34.webp?v=a9f416c3",
+"src": "art/pup-p2-34.webp?v=19a4f352",
 "sx": 244,
 "w": 244
 },
 "pup-p2-34-happy": {
 "h": 640,
-"src": "art/pup-p2-34.webp?v=a9f416c3",
+"src": "art/pup-p2-34.webp?v=19a4f352",
 "sx": 488,
+"w": 244
+},
+"pup-p2-34-talk": {
+"h": 640,
+"src": "art/pup-p2-34.webp?v=19a4f352",
+"sx": 976,
 "w": 244
 },
 "pup-p2-34-tired": {
 "h": 640,
-"src": "art/pup-p2-34.webp?v=a9f416c3",
+"src": "art/pup-p2-34.webp?v=19a4f352",
 "sx": 732,
 "w": 244
 },
 "pup-p2-38": {
 "h": 640,
-"src": "art/pup-p2-38.webp?v=8b1b5dd3",
+"src": "art/pup-p2-38.webp?v=e2bc8578",
 "sx": 0,
 "w": 244
 },
 "pup-p2-38-blink": {
 "h": 640,
-"src": "art/pup-p2-38.webp?v=8b1b5dd3",
+"src": "art/pup-p2-38.webp?v=e2bc8578",
 "sx": 244,
 "w": 244
 },
 "pup-p2-38-happy": {
 "h": 640,
-"src": "art/pup-p2-38.webp?v=8b1b5dd3",
+"src": "art/pup-p2-38.webp?v=e2bc8578",
 "sx": 488,
+"w": 244
+},
+"pup-p2-38-talk": {
+"h": 640,
+"src": "art/pup-p2-38.webp?v=e2bc8578",
+"sx": 976,
 "w": 244
 },
 "pup-p2-38-tired": {
 "h": 640,
-"src": "art/pup-p2-38.webp?v=8b1b5dd3",
+"src": "art/pup-p2-38.webp?v=e2bc8578",
 "sx": 732,
 "w": 244
 },
 "pup-p2-blink": {
 "h": 640,
-"src": "art/pup-p2.webp?v=76a216c3",
+"src": "art/pup-p2.webp?v=19507121",
 "sx": 245,
 "w": 245
 },
 "pup-p2-happy": {
 "h": 640,
-"src": "art/pup-p2.webp?v=76a216c3",
+"src": "art/pup-p2.webp?v=19507121",
 "sx": 490,
+"w": 245
+},
+"pup-p2-talk": {
+"h": 640,
+"src": "art/pup-p2.webp?v=19507121",
+"sx": 980,
 "w": 245
 },
 "pup-p2-tired": {
 "h": 640,
-"src": "art/pup-p2.webp?v=76a216c3",
+"src": "art/pup-p2.webp?v=19507121",
 "sx": 735,
 "w": 245
 },
 "pup-p3": {
 "h": 640,
-"src": "art/pup-p3.webp?v=a23872d3",
+"src": "art/pup-p3.webp?v=da36fde5",
 "sx": 0,
 "w": 237
 },
 "pup-p3-30": {
 "h": 640,
-"src": "art/pup-p3-30.webp?v=cbdd0e10",
+"src": "art/pup-p3-30.webp?v=b79c2b93",
 "sx": 0,
 "w": 246
 },
 "pup-p3-30-blink": {
 "h": 640,
-"src": "art/pup-p3-30.webp?v=cbdd0e10",
+"src": "art/pup-p3-30.webp?v=b79c2b93",
 "sx": 246,
 "w": 246
 },
 "pup-p3-30-happy": {
 "h": 640,
-"src": "art/pup-p3-30.webp?v=cbdd0e10",
+"src": "art/pup-p3-30.webp?v=b79c2b93",
 "sx": 492,
+"w": 246
+},
+"pup-p3-30-talk": {
+"h": 640,
+"src": "art/pup-p3-30.webp?v=b79c2b93",
+"sx": 738,
 "w": 246
 },
 "pup-p3-38": {
 "h": 640,
-"src": "art/pup-p3-38.webp?v=ea605e8d",
+"src": "art/pup-p3-38.webp?v=6d380873",
 "sx": 0,
 "w": 237
 },
 "pup-p3-38-blink": {
 "h": 640,
-"src": "art/pup-p3-38.webp?v=ea605e8d",
+"src": "art/pup-p3-38.webp?v=6d380873",
 "sx": 237,
 "w": 237
 },
 "pup-p3-38-happy": {
 "h": 640,
-"src": "art/pup-p3-38.webp?v=ea605e8d",
+"src": "art/pup-p3-38.webp?v=6d380873",
 "sx": 474,
+"w": 237
+},
+"pup-p3-38-talk": {
+"h": 640,
+"src": "art/pup-p3-38.webp?v=6d380873",
+"sx": 711,
 "w": 237
 },
 "pup-p3-blink": {
 "h": 640,
-"src": "art/pup-p3.webp?v=a23872d3",
+"src": "art/pup-p3.webp?v=da36fde5",
 "sx": 237,
 "w": 237
 },
 "pup-p3-happy": {
 "h": 640,
-"src": "art/pup-p3.webp?v=a23872d3",
+"src": "art/pup-p3.webp?v=da36fde5",
 "sx": 474,
+"w": 237
+},
+"pup-p3-talk": {
+"h": 640,
+"src": "art/pup-p3.webp?v=da36fde5",
+"sx": 711,
 "w": 237
 },
 "pup-p4": {
 "h": 640,
-"src": "art/pup-p4.webp?v=a6faf321",
+"src": "art/pup-p4.webp?v=c719305d",
 "sx": 0,
 "w": 242
 },
 "pup-p4-30": {
 "h": 640,
-"src": "art/pup-p4-30.webp?v=b98b0bd5",
+"src": "art/pup-p4-30.webp?v=0920cdd8",
 "sx": 0,
 "w": 238
 },
 "pup-p4-30-blink": {
 "h": 640,
-"src": "art/pup-p4-30.webp?v=b98b0bd5",
+"src": "art/pup-p4-30.webp?v=0920cdd8",
 "sx": 238,
 "w": 238
 },
 "pup-p4-30-happy": {
 "h": 640,
-"src": "art/pup-p4-30.webp?v=b98b0bd5",
+"src": "art/pup-p4-30.webp?v=0920cdd8",
 "sx": 476,
+"w": 238
+},
+"pup-p4-30-talk": {
+"h": 640,
+"src": "art/pup-p4-30.webp?v=0920cdd8",
+"sx": 714,
 "w": 238
 },
 "pup-p4-38": {
 "h": 640,
-"src": "art/pup-p4-38.webp?v=ef0f3915",
+"src": "art/pup-p4-38.webp?v=44eaeb6d",
 "sx": 0,
 "w": 245
 },
 "pup-p4-38-blink": {
 "h": 640,
-"src": "art/pup-p4-38.webp?v=ef0f3915",
+"src": "art/pup-p4-38.webp?v=44eaeb6d",
 "sx": 245,
 "w": 245
 },
 "pup-p4-38-happy": {
 "h": 640,
-"src": "art/pup-p4-38.webp?v=ef0f3915",
+"src": "art/pup-p4-38.webp?v=44eaeb6d",
 "sx": 490,
+"w": 245
+},
+"pup-p4-38-talk": {
+"h": 640,
+"src": "art/pup-p4-38.webp?v=44eaeb6d",
+"sx": 735,
 "w": 245
 },
 "pup-p4-blink": {
 "h": 640,
-"src": "art/pup-p4.webp?v=a6faf321",
+"src": "art/pup-p4.webp?v=c719305d",
 "sx": 242,
 "w": 242
 },
 "pup-p4-happy": {
 "h": 640,
-"src": "art/pup-p4.webp?v=a6faf321",
+"src": "art/pup-p4.webp?v=c719305d",
 "sx": 484,
+"w": 242
+},
+"pup-p4-talk": {
+"h": 640,
+"src": "art/pup-p4.webp?v=c719305d",
+"sx": 726,
 "w": 242
 },
 "pup-p5": {
 "h": 640,
-"src": "art/pup-p5.webp?v=7505c383",
+"src": "art/pup-p5.webp?v=809bfa49",
 "sx": 0,
 "w": 229
 },
 "pup-p5-30": {
 "h": 640,
-"src": "art/pup-p5-30.webp?v=21e8d009",
+"src": "art/pup-p5-30.webp?v=f5ed2e25",
 "sx": 0,
 "w": 230
 },
 "pup-p5-30-blink": {
 "h": 640,
-"src": "art/pup-p5-30.webp?v=21e8d009",
+"src": "art/pup-p5-30.webp?v=f5ed2e25",
 "sx": 230,
 "w": 230
 },
 "pup-p5-30-happy": {
 "h": 640,
-"src": "art/pup-p5-30.webp?v=21e8d009",
+"src": "art/pup-p5-30.webp?v=f5ed2e25",
 "sx": 460,
+"w": 230
+},
+"pup-p5-30-talk": {
+"h": 640,
+"src": "art/pup-p5-30.webp?v=f5ed2e25",
+"sx": 690,
 "w": 230
 },
 "pup-p5-38": {
 "h": 640,
-"src": "art/pup-p5-38.webp?v=76063ed1",
+"src": "art/pup-p5-38.webp?v=2b20b93f",
 "sx": 0,
 "w": 232
 },
 "pup-p5-38-blink": {
 "h": 640,
-"src": "art/pup-p5-38.webp?v=76063ed1",
+"src": "art/pup-p5-38.webp?v=2b20b93f",
 "sx": 232,
 "w": 232
 },
 "pup-p5-38-happy": {
 "h": 640,
-"src": "art/pup-p5-38.webp?v=76063ed1",
+"src": "art/pup-p5-38.webp?v=2b20b93f",
 "sx": 464,
+"w": 232
+},
+"pup-p5-38-talk": {
+"h": 640,
+"src": "art/pup-p5-38.webp?v=2b20b93f",
+"sx": 696,
 "w": 232
 },
 "pup-p5-blink": {
 "h": 640,
-"src": "art/pup-p5.webp?v=7505c383",
+"src": "art/pup-p5.webp?v=809bfa49",
 "sx": 229,
 "w": 229
 },
 "pup-p5-happy": {
 "h": 640,
-"src": "art/pup-p5.webp?v=7505c383",
+"src": "art/pup-p5.webp?v=809bfa49",
 "sx": 458,
+"w": 229
+},
+"pup-p5-talk": {
+"h": 640,
+"src": "art/pup-p5.webp?v=809bfa49",
+"sx": 687,
 "w": 229
 },
 "pup-p6": {
 "h": 640,
-"src": "art/pup-p6.webp?v=69124e15",
+"src": "art/pup-p6.webp?v=afdb9cc1",
 "sx": 0,
 "w": 216
 },
 "pup-p6-30": {
 "h": 640,
-"src": "art/pup-p6-30.webp?v=a82846eb",
+"src": "art/pup-p6-30.webp?v=05069d08",
 "sx": 0,
 "w": 216
 },
 "pup-p6-30-blink": {
 "h": 640,
-"src": "art/pup-p6-30.webp?v=a82846eb",
+"src": "art/pup-p6-30.webp?v=05069d08",
 "sx": 216,
 "w": 216
 },
 "pup-p6-30-happy": {
 "h": 640,
-"src": "art/pup-p6-30.webp?v=a82846eb",
+"src": "art/pup-p6-30.webp?v=05069d08",
 "sx": 432,
+"w": 216
+},
+"pup-p6-30-talk": {
+"h": 640,
+"src": "art/pup-p6-30.webp?v=05069d08",
+"sx": 648,
 "w": 216
 },
 "pup-p6-38": {
 "h": 640,
-"src": "art/pup-p6-38.webp?v=5cb0b736",
+"src": "art/pup-p6-38.webp?v=4a4f0bb2",
 "sx": 0,
 "w": 219
 },
 "pup-p6-38-blink": {
 "h": 640,
-"src": "art/pup-p6-38.webp?v=5cb0b736",
+"src": "art/pup-p6-38.webp?v=4a4f0bb2",
 "sx": 219,
 "w": 219
 },
 "pup-p6-38-happy": {
 "h": 640,
-"src": "art/pup-p6-38.webp?v=5cb0b736",
+"src": "art/pup-p6-38.webp?v=4a4f0bb2",
 "sx": 438,
+"w": 219
+},
+"pup-p6-38-talk": {
+"h": 640,
+"src": "art/pup-p6-38.webp?v=4a4f0bb2",
+"sx": 657,
 "w": 219
 },
 "pup-p6-blink": {
 "h": 640,
-"src": "art/pup-p6.webp?v=69124e15",
+"src": "art/pup-p6.webp?v=afdb9cc1",
 "sx": 216,
 "w": 216
 },
 "pup-p6-happy": {
 "h": 640,
-"src": "art/pup-p6.webp?v=69124e15",
+"src": "art/pup-p6.webp?v=afdb9cc1",
 "sx": 432,
+"w": 216
+},
+"pup-p6-talk": {
+"h": 640,
+"src": "art/pup-p6.webp?v=afdb9cc1",
+"sx": 648,
 "w": 216
 },
 "pup-p7": {
 "h": 640,
-"src": "art/pup-p7.webp?v=ddfdc3e3",
+"src": "art/pup-p7.webp?v=5f24eeef",
 "sx": 0,
 "w": 211
 },
 "pup-p7-30": {
 "h": 640,
-"src": "art/pup-p7-30.webp?v=9d142e76",
+"src": "art/pup-p7-30.webp?v=2a3a68dc",
 "sx": 0,
 "w": 213
 },
 "pup-p7-30-happy": {
 "h": 640,
-"src": "art/pup-p7-30.webp?v=9d142e76",
+"src": "art/pup-p7-30.webp?v=2a3a68dc",
 "sx": 213,
+"w": 213
+},
+"pup-p7-30-talk": {
+"h": 640,
+"src": "art/pup-p7-30.webp?v=2a3a68dc",
+"sx": 426,
 "w": 213
 },
 "pup-p7-38": {
 "h": 640,
-"src": "art/pup-p7-38.webp?v=af3b8c63",
+"src": "art/pup-p7-38.webp?v=a8d6f694",
 "sx": 0,
 "w": 211
 },
 "pup-p7-38-blink": {
 "h": 640,
-"src": "art/pup-p7-38.webp?v=af3b8c63",
+"src": "art/pup-p7-38.webp?v=a8d6f694",
 "sx": 211,
 "w": 211
 },
 "pup-p7-38-happy": {
 "h": 640,
-"src": "art/pup-p7-38.webp?v=af3b8c63",
+"src": "art/pup-p7-38.webp?v=a8d6f694",
 "sx": 422,
+"w": 211
+},
+"pup-p7-38-talk": {
+"h": 640,
+"src": "art/pup-p7-38.webp?v=a8d6f694",
+"sx": 633,
 "w": 211
 },
 "pup-p7-blink": {
 "h": 640,
-"src": "art/pup-p7.webp?v=ddfdc3e3",
+"src": "art/pup-p7.webp?v=5f24eeef",
 "sx": 211,
 "w": 211
 },
 "pup-p7-happy": {
 "h": 640,
-"src": "art/pup-p7.webp?v=ddfdc3e3",
+"src": "art/pup-p7.webp?v=5f24eeef",
 "sx": 422,
+"w": 211
+},
+"pup-p7-talk": {
+"h": 640,
+"src": "art/pup-p7.webp?v=5f24eeef",
+"sx": 633,
 "w": 211
 },
 "pup-p8": {
 "h": 640,
-"src": "art/pup-p8.webp?v=8c37bb12",
+"src": "art/pup-p8.webp?v=562d52c6",
 "sx": 0,
 "w": 231
 },
 "pup-p8-30": {
 "h": 640,
-"src": "art/pup-p8-30.webp?v=aec3baa4",
+"src": "art/pup-p8-30.webp?v=50ee0e3d",
 "sx": 0,
 "w": 231
 },
 "pup-p8-30-blink": {
 "h": 640,
-"src": "art/pup-p8-30.webp?v=aec3baa4",
+"src": "art/pup-p8-30.webp?v=50ee0e3d",
 "sx": 231,
 "w": 231
 },
 "pup-p8-30-happy": {
 "h": 640,
-"src": "art/pup-p8-30.webp?v=aec3baa4",
+"src": "art/pup-p8-30.webp?v=50ee0e3d",
 "sx": 462,
+"w": 231
+},
+"pup-p8-30-talk": {
+"h": 640,
+"src": "art/pup-p8-30.webp?v=50ee0e3d",
+"sx": 693,
 "w": 231
 },
 "pup-p8-38": {
 "h": 640,
-"src": "art/pup-p8-38.webp?v=90c16bf4",
+"src": "art/pup-p8-38.webp?v=1c3b4c8d",
 "sx": 0,
 "w": 231
 },
 "pup-p8-38-blink": {
 "h": 640,
-"src": "art/pup-p8-38.webp?v=90c16bf4",
+"src": "art/pup-p8-38.webp?v=1c3b4c8d",
 "sx": 231,
 "w": 231
 },
 "pup-p8-38-happy": {
 "h": 640,
-"src": "art/pup-p8-38.webp?v=90c16bf4",
+"src": "art/pup-p8-38.webp?v=1c3b4c8d",
 "sx": 462,
+"w": 231
+},
+"pup-p8-38-talk": {
+"h": 640,
+"src": "art/pup-p8-38.webp?v=1c3b4c8d",
+"sx": 693,
 "w": 231
 },
 "pup-p8-blink": {
 "h": 640,
-"src": "art/pup-p8.webp?v=8c37bb12",
+"src": "art/pup-p8.webp?v=562d52c6",
 "sx": 231,
 "w": 231
 },
 "pup-p8-happy": {
 "h": 640,
-"src": "art/pup-p8.webp?v=8c37bb12",
+"src": "art/pup-p8.webp?v=562d52c6",
 "sx": 462,
+"w": 231
+},
+"pup-p8-talk": {
+"h": 640,
+"src": "art/pup-p8.webp?v=562d52c6",
+"sx": 693,
 "w": 231
 },
 "pup-p9": {
 "h": 640,
-"src": "art/pup-p9.webp?v=4165525a",
+"src": "art/pup-p9.webp?v=e604cfab",
 "sx": 0,
 "w": 235
 },
 "pup-p9-30": {
 "h": 640,
-"src": "art/pup-p9-30.webp?v=8c8a4eac",
+"src": "art/pup-p9-30.webp?v=e723f5cc",
 "sx": 0,
 "w": 226
 },
 "pup-p9-30-blink": {
 "h": 640,
-"src": "art/pup-p9-30.webp?v=8c8a4eac",
+"src": "art/pup-p9-30.webp?v=e723f5cc",
 "sx": 226,
 "w": 226
 },
 "pup-p9-30-happy": {
 "h": 640,
-"src": "art/pup-p9-30.webp?v=8c8a4eac",
+"src": "art/pup-p9-30.webp?v=e723f5cc",
 "sx": 452,
+"w": 226
+},
+"pup-p9-30-talk": {
+"h": 640,
+"src": "art/pup-p9-30.webp?v=e723f5cc",
+"sx": 678,
 "w": 226
 },
 "pup-p9-38": {
 "h": 640,
-"src": "art/pup-p9-38.webp?v=8a891b47",
+"src": "art/pup-p9-38.webp?v=d9d8c9ac",
 "sx": 0,
 "w": 234
 },
 "pup-p9-38-blink": {
 "h": 640,
-"src": "art/pup-p9-38.webp?v=8a891b47",
+"src": "art/pup-p9-38.webp?v=d9d8c9ac",
 "sx": 234,
 "w": 234
 },
 "pup-p9-38-happy": {
 "h": 640,
-"src": "art/pup-p9-38.webp?v=8a891b47",
+"src": "art/pup-p9-38.webp?v=d9d8c9ac",
 "sx": 468,
+"w": 234
+},
+"pup-p9-38-talk": {
+"h": 640,
+"src": "art/pup-p9-38.webp?v=d9d8c9ac",
+"sx": 702,
 "w": 234
 },
 "pup-p9-blink": {
 "h": 640,
-"src": "art/pup-p9.webp?v=4165525a",
+"src": "art/pup-p9.webp?v=e604cfab",
 "sx": 235,
 "w": 235
 },
 "pup-p9-happy": {
 "h": 640,
-"src": "art/pup-p9.webp?v=4165525a",
+"src": "art/pup-p9.webp?v=e604cfab",
 "sx": 470,
+"w": 235
+},
+"pup-p9-talk": {
+"h": 640,
+"src": "art/pup-p9.webp?v=e604cfab",
+"sx": 705,
 "w": 235
 },
 "pup-plunger": {
 "h": 640,
-"src": "art/pup-plunger.webp?v=ce4b9b49",
+"src": "art/pup-plunger.webp?v=0e8086b6",
 "sx": 0,
 "w": 268
 },
 "pup-plunger-blink": {
 "h": 640,
-"src": "art/pup-plunger.webp?v=ce4b9b49",
+"src": "art/pup-plunger.webp?v=0e8086b6",
 "sx": 268,
+"w": 268
+},
+"pup-plunger-talk": {
+"h": 640,
+"src": "art/pup-plunger.webp?v=0e8086b6",
+"sx": 536,
 "w": 268
 },
 "pup-stranger": {
 "h": 640,
-"src": "art/pup-stranger.webp?v=a3a0ef18",
+"src": "art/pup-stranger.webp?v=03c9ff8a",
 "sx": 0,
 "w": 301
 },
 "pup-stranger-blink": {
 "h": 640,
-"src": "art/pup-stranger.webp?v=a3a0ef18",
+"src": "art/pup-stranger.webp?v=03c9ff8a",
 "sx": 301,
+"w": 301
+},
+"pup-stranger-talk": {
+"h": 640,
+"src": "art/pup-stranger.webp?v=03c9ff8a",
+"sx": 602,
 "w": 301
 },
 "pup-trucker": {
 "h": 640,
-"src": "art/pup-trucker.webp?v=f418726a",
+"src": "art/pup-trucker.webp?v=6dae57bc",
 "sx": 0,
 "w": 299
 },
 "pup-trucker-blink": {
 "h": 640,
-"src": "art/pup-trucker.webp?v=f418726a",
+"src": "art/pup-trucker.webp?v=6dae57bc",
 "sx": 299,
+"w": 299
+},
+"pup-trucker-talk": {
+"h": 640,
+"src": "art/pup-trucker.webp?v=6dae57bc",
+"sx": 598,
 "w": 299
 },
 "pup-waitress": {
 "h": 640,
-"src": "art/pup-waitress.webp?v=ae14cd59",
+"src": "art/pup-waitress.webp?v=26559e9c",
 "sx": 0,
 "w": 278
 },
 "pup-waitress-blink": {
 "h": 640,
-"src": "art/pup-waitress.webp?v=ae14cd59",
+"src": "art/pup-waitress.webp?v=26559e9c",
 "sx": 278,
+"w": 278
+},
+"pup-waitress-talk": {
+"h": 640,
+"src": "art/pup-waitress.webp?v=26559e9c",
+"sx": 556,
 "w": 278
 },
 "pup-you1": {
 "h": 640,
-"src": "art/pup-you1.webp?v=1120f36e",
+"src": "art/pup-you1.webp?v=4e987fc9",
 "sx": 0,
 "w": 292
 },
 "pup-you1-26": {
 "h": 640,
-"src": "art/pup-you1-26.webp?v=f5574ce4",
+"src": "art/pup-you1-26.webp?v=a0316b86",
 "sx": 0,
 "w": 292
 },
 "pup-you1-26-blink": {
 "h": 640,
-"src": "art/pup-you1-26.webp?v=f5574ce4",
+"src": "art/pup-you1-26.webp?v=a0316b86",
 "sx": 292,
 "w": 292
 },
 "pup-you1-26-happy": {
 "h": 640,
-"src": "art/pup-you1-26.webp?v=f5574ce4",
+"src": "art/pup-you1-26.webp?v=a0316b86",
 "sx": 584,
+"w": 292
+},
+"pup-you1-26-talk": {
+"h": 640,
+"src": "art/pup-you1-26.webp?v=a0316b86",
+"sx": 1168,
 "w": 292
 },
 "pup-you1-26-tired": {
 "h": 640,
-"src": "art/pup-you1-26.webp?v=f5574ce4",
+"src": "art/pup-you1-26.webp?v=a0316b86",
 "sx": 876,
 "w": 292
 },
 "pup-you1-30": {
 "h": 640,
-"src": "art/pup-you1-30.webp?v=0c08d00b",
+"src": "art/pup-you1-30.webp?v=15e25bb7",
 "sx": 0,
 "w": 289
 },
 "pup-you1-30-blink": {
 "h": 640,
-"src": "art/pup-you1-30.webp?v=0c08d00b",
+"src": "art/pup-you1-30.webp?v=15e25bb7",
 "sx": 289,
 "w": 289
 },
 "pup-you1-30-happy": {
 "h": 640,
-"src": "art/pup-you1-30.webp?v=0c08d00b",
+"src": "art/pup-you1-30.webp?v=15e25bb7",
 "sx": 578,
+"w": 289
+},
+"pup-you1-30-talk": {
+"h": 640,
+"src": "art/pup-you1-30.webp?v=15e25bb7",
+"sx": 1156,
 "w": 289
 },
 "pup-you1-30-tired": {
 "h": 640,
-"src": "art/pup-you1-30.webp?v=0c08d00b",
+"src": "art/pup-you1-30.webp?v=15e25bb7",
 "sx": 867,
 "w": 289
 },
 "pup-you1-34": {
 "h": 640,
-"src": "art/pup-you1-34.webp?v=e9b5acd5",
+"src": "art/pup-you1-34.webp?v=b6b03a29",
 "sx": 0,
 "w": 287
 },
 "pup-you1-34-blink": {
 "h": 640,
-"src": "art/pup-you1-34.webp?v=e9b5acd5",
+"src": "art/pup-you1-34.webp?v=b6b03a29",
 "sx": 287,
 "w": 287
 },
 "pup-you1-34-happy": {
 "h": 640,
-"src": "art/pup-you1-34.webp?v=e9b5acd5",
+"src": "art/pup-you1-34.webp?v=b6b03a29",
 "sx": 574,
+"w": 287
+},
+"pup-you1-34-talk": {
+"h": 640,
+"src": "art/pup-you1-34.webp?v=b6b03a29",
+"sx": 1148,
 "w": 287
 },
 "pup-you1-34-tired": {
 "h": 640,
-"src": "art/pup-you1-34.webp?v=e9b5acd5",
+"src": "art/pup-you1-34.webp?v=b6b03a29",
 "sx": 861,
 "w": 287
 },
 "pup-you1-38": {
 "h": 640,
-"src": "art/pup-you1-38.webp?v=abc3b470",
+"src": "art/pup-you1-38.webp?v=bac26ce0",
 "sx": 0,
 "w": 287
 },
 "pup-you1-38-blink": {
 "h": 640,
-"src": "art/pup-you1-38.webp?v=abc3b470",
+"src": "art/pup-you1-38.webp?v=bac26ce0",
 "sx": 287,
 "w": 287
 },
 "pup-you1-38-happy": {
 "h": 640,
-"src": "art/pup-you1-38.webp?v=abc3b470",
+"src": "art/pup-you1-38.webp?v=bac26ce0",
 "sx": 574,
+"w": 287
+},
+"pup-you1-38-talk": {
+"h": 640,
+"src": "art/pup-you1-38.webp?v=bac26ce0",
+"sx": 1148,
 "w": 287
 },
 "pup-you1-38-tired": {
 "h": 640,
-"src": "art/pup-you1-38.webp?v=abc3b470",
+"src": "art/pup-you1-38.webp?v=bac26ce0",
 "sx": 861,
 "w": 287
 },
 "pup-you1-blink": {
 "h": 640,
-"src": "art/pup-you1.webp?v=1120f36e",
+"src": "art/pup-you1.webp?v=4e987fc9",
 "sx": 292,
 "w": 292
 },
 "pup-you1-happy": {
 "h": 640,
-"src": "art/pup-you1.webp?v=1120f36e",
+"src": "art/pup-you1.webp?v=4e987fc9",
 "sx": 584,
+"w": 292
+},
+"pup-you1-talk": {
+"h": 640,
+"src": "art/pup-you1.webp?v=4e987fc9",
+"sx": 1168,
 "w": 292
 },
 "pup-you1-tired": {
 "h": 640,
-"src": "art/pup-you1.webp?v=1120f36e",
+"src": "art/pup-you1.webp?v=4e987fc9",
 "sx": 876,
 "w": 292
 },
 "pup-you2": {
 "h": 640,
-"src": "art/pup-you2.webp?v=72dc31b0",
+"src": "art/pup-you2.webp?v=a438feb0",
 "sx": 0,
 "w": 258
 },
 "pup-you2-26": {
 "h": 640,
-"src": "art/pup-you2-26.webp?v=4158ab85",
+"src": "art/pup-you2-26.webp?v=84582152",
 "sx": 0,
 "w": 258
 },
 "pup-you2-26-blink": {
 "h": 640,
-"src": "art/pup-you2-26.webp?v=4158ab85",
+"src": "art/pup-you2-26.webp?v=84582152",
 "sx": 258,
 "w": 258
 },
 "pup-you2-26-happy": {
 "h": 640,
-"src": "art/pup-you2-26.webp?v=4158ab85",
+"src": "art/pup-you2-26.webp?v=84582152",
 "sx": 516,
+"w": 258
+},
+"pup-you2-26-talk": {
+"h": 640,
+"src": "art/pup-you2-26.webp?v=84582152",
+"sx": 1032,
 "w": 258
 },
 "pup-you2-26-tired": {
 "h": 640,
-"src": "art/pup-you2-26.webp?v=4158ab85",
+"src": "art/pup-you2-26.webp?v=84582152",
 "sx": 774,
 "w": 258
 },
 "pup-you2-30": {
 "h": 640,
-"src": "art/pup-you2-30.webp?v=5c79dcd2",
+"src": "art/pup-you2-30.webp?v=48ad7e75",
 "sx": 0,
 "w": 258
 },
 "pup-you2-30-blink": {
 "h": 640,
-"src": "art/pup-you2-30.webp?v=5c79dcd2",
+"src": "art/pup-you2-30.webp?v=48ad7e75",
 "sx": 258,
 "w": 258
 },
 "pup-you2-30-happy": {
 "h": 640,
-"src": "art/pup-you2-30.webp?v=5c79dcd2",
+"src": "art/pup-you2-30.webp?v=48ad7e75",
 "sx": 516,
+"w": 258
+},
+"pup-you2-30-talk": {
+"h": 640,
+"src": "art/pup-you2-30.webp?v=48ad7e75",
+"sx": 1032,
 "w": 258
 },
 "pup-you2-30-tired": {
 "h": 640,
-"src": "art/pup-you2-30.webp?v=5c79dcd2",
+"src": "art/pup-you2-30.webp?v=48ad7e75",
 "sx": 774,
 "w": 258
 },
 "pup-you2-34": {
 "h": 640,
-"src": "art/pup-you2-34.webp?v=cd66039c",
+"src": "art/pup-you2-34.webp?v=ddba8563",
 "sx": 0,
 "w": 257
 },
 "pup-you2-34-blink": {
 "h": 640,
-"src": "art/pup-you2-34.webp?v=cd66039c",
+"src": "art/pup-you2-34.webp?v=ddba8563",
 "sx": 257,
 "w": 257
 },
 "pup-you2-34-happy": {
 "h": 640,
-"src": "art/pup-you2-34.webp?v=cd66039c",
+"src": "art/pup-you2-34.webp?v=ddba8563",
 "sx": 514,
+"w": 257
+},
+"pup-you2-34-talk": {
+"h": 640,
+"src": "art/pup-you2-34.webp?v=ddba8563",
+"sx": 1028,
 "w": 257
 },
 "pup-you2-34-tired": {
 "h": 640,
-"src": "art/pup-you2-34.webp?v=cd66039c",
+"src": "art/pup-you2-34.webp?v=ddba8563",
 "sx": 771,
 "w": 257
 },
 "pup-you2-38": {
 "h": 640,
-"src": "art/pup-you2-38.webp?v=870624b1",
+"src": "art/pup-you2-38.webp?v=b25ee593",
 "sx": 0,
 "w": 257
 },
 "pup-you2-38-blink": {
 "h": 640,
-"src": "art/pup-you2-38.webp?v=870624b1",
+"src": "art/pup-you2-38.webp?v=b25ee593",
 "sx": 257,
 "w": 257
 },
 "pup-you2-38-happy": {
 "h": 640,
-"src": "art/pup-you2-38.webp?v=870624b1",
+"src": "art/pup-you2-38.webp?v=b25ee593",
 "sx": 514,
+"w": 257
+},
+"pup-you2-38-talk": {
+"h": 640,
+"src": "art/pup-you2-38.webp?v=b25ee593",
+"sx": 1028,
 "w": 257
 },
 "pup-you2-38-tired": {
 "h": 640,
-"src": "art/pup-you2-38.webp?v=870624b1",
+"src": "art/pup-you2-38.webp?v=b25ee593",
 "sx": 771,
 "w": 257
 },
 "pup-you2-blink": {
 "h": 640,
-"src": "art/pup-you2.webp?v=72dc31b0",
+"src": "art/pup-you2.webp?v=a438feb0",
 "sx": 258,
 "w": 258
 },
 "pup-you2-happy": {
 "h": 640,
-"src": "art/pup-you2.webp?v=72dc31b0",
+"src": "art/pup-you2.webp?v=a438feb0",
 "sx": 516,
+"w": 258
+},
+"pup-you2-talk": {
+"h": 640,
+"src": "art/pup-you2.webp?v=a438feb0",
+"sx": 1032,
 "w": 258
 },
 "pup-you2-tired": {
 "h": 640,
-"src": "art/pup-you2.webp?v=72dc31b0",
+"src": "art/pup-you2.webp?v=a438feb0",
 "sx": 774,
 "w": 258
 },
@@ -3433,6 +4056,16 @@ MT.ART = {
 "src": "art/sprite-cyclist.webp?v=9f32985a",
 "w": 404
 },
+"sprite-cyclist-b": {
+"h": 420,
+"src": "art/sprite-cyclist-b.webp?v=d07c0d99",
+"w": 404
+},
+"sprite-cyclist-c": {
+"h": 420,
+"src": "art/sprite-cyclist-c.webp?v=6276d159",
+"w": 404
+},
 "sprite-dab": {
 "h": 420,
 "src": "art/sprite-dab.webp?v=ba60628d",
@@ -3747,6 +4380,16 @@ MT.ART = {
 "h": 420,
 "src": "art/sprite-walker.webp?v=0488971d",
 "w": 346
+},
+"sprite-walker-b": {
+"h": 420,
+"src": "art/sprite-walker-b.webp?v=bfb2b62c",
+"w": 344
+},
+"sprite-walker-c": {
+"h": 420,
+"src": "art/sprite-walker-c.webp?v=991a495c",
+"w": 344
 },
 "sprite-walleye": {
 "h": 272,

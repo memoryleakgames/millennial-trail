@@ -104,26 +104,29 @@ def table_span(im):
     xs = np.where((a[int(H * 0.94):] > 128).any(0))[0]
     return [round(xs.min() / a.shape[1], 4), round((xs.max() + 1) / a.shape[1], 4)]
 
-def face_blend(base, var):
+def face_blend(base, var, head=True):
     """A face frame (blink, happy, tired) is the base puppet with only the changed head pasted in, feathered,
     so swapping frames never makes the body shimmer."""
     from PIL import ImageFilter
     b = np.array(base).astype(int); v = np.array(var.resize(base.size, Image.LANCZOS)).astype(int)
     d = np.abs(b[..., :3] - v[..., :3]).sum(2) > 45
     ys = np.where((b[..., 3] > 128).any(1))[0]; top, bot = ys.min(), ys.max()
-    d[int(top + (bot - top) * 0.3):] = False          # the head only
+    if head: d[int(top + (bot - top) * 0.3):] = False          # the head only (a pet's frame may change anywhere)
     m = Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(6))
     out = base.copy(); out.paste(var.resize(base.size, Image.LANCZOS), (0, 0), m)
     out.putalpha(base.split()[-1])
     return out
 
-FACE = re.compile(r"^pup-(.+?)-(blink|happy|tired)$")
+FACE = re.compile(r"^pup-(.+?)-(blink|happy|tired|talk)$")
+# Frames for pets at home and the goldfish: the same picture with one small change, kept in one sheet like a puppet's faces.
+PETF = re.compile(r"^(petbed-dog|petbed-cat|potted-fish)-([bc])$")
+PETBASE = {"petbed-dog", "petbed-cat", "potted-fish"}
 for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
     n = name_of(f)
     if n.startswith(("x_", "b1", "b2", "old")): continue
     if UNUSED.match(n): continue
-    fm0 = FACE.match(n)
-    grp = "pup-" + fm0.group(1) if fm0 else n
+    fm0 = FACE.match(n) or PETF.match(n)
+    grp = ("pup-" + fm0.group(1) if n.startswith("pup-") else fm0.group(1)) if fm0 else n
     if ONLY and n not in ONLY and not (n.startswith("pup-") and any(o == grp or o.startswith(grp + "-") and FACE.match(o) and "pup-" + FACE.match(o).group(1) == grp for o in ONLY)): continue
     if n.startswith(("street-", "stop-", "end-", "mini-")) or n in ("map", "map-table", "title"):
         scene(f, n)
@@ -149,10 +152,13 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
         save(strip, n, 80, **extra)
     elif n.startswith(("pup-", "pet-", "plant-", "item-", "home-", "car-", "mark-", "topcar-", "toplong-", "food-", "prop-", "petbed-", "potted-", "topme-", "ride-", "sign-", "sprite-")) or n in ("toptruck", "stereo", "stereo-mini", "topcouch"):
         src = Image.open(f).convert("RGBA")
-        fm = FACE.match(n)
+        fm = FACE.match(n); pf = PETF.match(n)
         if fm:
             bf = os.path.join(RAW, "pup-" + fm.group(1) + ".png")
             if os.path.exists(bf): src = face_blend(Image.open(bf).convert("RGBA"), src)
+        if pf:
+            bf = os.path.join(RAW, pf.group(1) + ".png")
+            if os.path.exists(bf): src = face_blend(Image.open(bf).convert("RGBA"), src, head=False)
         im = crop_alpha(src)
         kind = n.split("-")[0]
         if kind in SPRITE_H: h = SPRITE_H[kind]; w = round(im.width * h / im.height)
@@ -169,16 +175,17 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.*"))):
         im = im.resize((w, h), Image.LANCZOS); extra = {}
         if kind == "car": extra["wheels"] = find_wheels(im)
         if kind == "potted": extra["legs"] = table_span(im)
-        if kind == "pup": SHEETS.setdefault(grp, {})[fm0.group(2) if fm0 else ""] = im; continue
+        if kind == "pup" or grp in PETBASE: SHEETS.setdefault(grp, {})[fm0.group(2) if fm0 else ""] = (im, extra); continue
         save(im, n, 82, **extra)
 
 for base, fr in SHEETS.items():
-    w, h = fr[""].size; order = [k for k in ("", "blink", "happy", "tired") if k in fr]
+    if "" not in fr: continue
+    w, h = fr[""][0].size; order = [k for k in ("", "blink", "happy", "tired", "talk", "b", "c") if k in fr]
     sheet = Image.new("RGBA", (w * len(order), h))
-    for i, k in enumerate(order): sheet.paste(fr[k].resize((w, h)), (w * i, 0))
+    for i, k in enumerate(order): sheet.paste(fr[k][0].resize((w, h)), (w * i, 0))
     save(sheet, base, 82)
     for i, k in enumerate(order):
-        meta[base + ("-" + k if k else "")] = dict(src=os.path.join(OUT, base + ".webp").replace("\\", "/"), w=w, h=h, sx=w * i)
+        meta[base + ("-" + k if k else "")] = dict(src=os.path.join(OUT, base + ".webp").replace("\\", "/"), w=w, h=h, sx=w * i, **fr[""][1])
 
 # Each picture's address carries a fingerprint of its bytes, so the offline cache (sw.js) fetches a changed
 # picture again and keeps unchanged ones.

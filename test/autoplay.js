@@ -59,7 +59,7 @@
       var ti = document.getElementById("ptitle").textContent, st = MT.stage.scene.type;
       var txt = ti + "|" + document.getElementById("ptext").textContent.slice(0, 60);
       if (log[log.length - 1] !== txt) { log.push(txt); if (o.check) { await sleep(120); layoutIssues().forEach(function (i) { issues[i + " @ " + ti.slice(0, 24)] = 1; }); } }
-      var key = /^Leg/.test(ti) ? "drive" : /Signs ahead/.test(ti) ? "signs" : /^Where next/.test(ti) ? "map" : /pick a route/.test(ti) ? "route" :
+      var key = /^Leg/.test(ti) ? "drive" : /^(Signs|A sign) ahead/.test(ti) ? "signs" : /^Where next/.test(ti) ? "map" : /pick a route/.test(ti) ? "route" :
         /^Pack the/.test(ti) ? "pack" : /^Welcome/.test(ti) ? "arrive" : st === "street" ? "street" : st === "stop" ? "stop" : st === "mini" ? "mini" :
         (st === "room" && !ti) ? "event" : st === "end" ? "end" : null;
       if (o.shots && key && !shots[key]) { shots[key] = 1; await sleep(key === "drive" ? 500 : 250); await snap(o.shots + key); }

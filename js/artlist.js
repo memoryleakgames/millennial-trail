@@ -3498,9 +3498,29 @@ MT.ART = {
 "src": "art/sprite-pass-bracelets.webp?v=27949f21",
 "w": 186
 },
+"sprite-pass-bracelets-b": {
+"h": 420,
+"src": "art/sprite-pass-bracelets-b.webp?v=7f407ecc",
+"w": 130
+},
+"sprite-pass-bracelets-c": {
+"h": 420,
+"src": "art/sprite-pass-bracelets-c.webp?v=9b26b54e",
+"w": 221
+},
 "sprite-pass-bucket": {
 "h": 420,
 "src": "art/sprite-pass-bucket.webp?v=315d6c10",
+"w": 203
+},
+"sprite-pass-bucket-b": {
+"h": 420,
+"src": "art/sprite-pass-bucket-b.webp?v=e00f74f2",
+"w": 174
+},
+"sprite-pass-bucket-c": {
+"h": 420,
+"src": "art/sprite-pass-bucket-c.webp?v=687ce670",
 "w": 203
 },
 "sprite-pass-cd": {
@@ -3508,25 +3528,75 @@ MT.ART = {
 "src": "art/sprite-pass-cd.webp?v=2d4cb158",
 "w": 208
 },
+"sprite-pass-cd-b": {
+"h": 420,
+"src": "art/sprite-pass-cd-b.webp?v=a292ad6a",
+"w": 191
+},
+"sprite-pass-cd-c": {
+"h": 420,
+"src": "art/sprite-pass-cd-c.webp?v=bf91f8a4",
+"w": 227
+},
 "sprite-pass-clips": {
 "h": 420,
 "src": "art/sprite-pass-clips.webp?v=f63096e0",
 "w": 195
+},
+"sprite-pass-clips-b": {
+"h": 420,
+"src": "art/sprite-pass-clips-b.webp?v=ddb3f93c",
+"w": 170
+},
+"sprite-pass-clips-c": {
+"h": 420,
+"src": "art/sprite-pass-clips-c.webp?v=e8505be3",
+"w": 199
 },
 "sprite-pass-frosted": {
 "h": 420,
 "src": "art/sprite-pass-frosted.webp?v=493b03f1",
 "w": 190
 },
+"sprite-pass-frosted-b": {
+"h": 420,
+"src": "art/sprite-pass-frosted-b.webp?v=98c5f9c9",
+"w": 141
+},
+"sprite-pass-frosted-c": {
+"h": 420,
+"src": "art/sprite-pass-frosted-c.webp?v=73d397c6",
+"w": 229
+},
 "sprite-pass-holster": {
 "h": 420,
 "src": "art/sprite-pass-holster.webp?v=2064d0dd",
 "w": 190
 },
+"sprite-pass-holster-b": {
+"h": 420,
+"src": "art/sprite-pass-holster-b.webp?v=b77c5752",
+"w": 182
+},
+"sprite-pass-holster-c": {
+"h": 420,
+"src": "art/sprite-pass-holster-c.webp?v=dfa51290",
+"w": 228
+},
 "sprite-pass-jogger": {
 "h": 420,
 "src": "art/sprite-pass-jogger.webp?v=ddea0fad",
 "w": 235
+},
+"sprite-pass-jogger-b": {
+"h": 420,
+"src": "art/sprite-pass-jogger-b.webp?v=fa15ec7e",
+"w": 188
+},
+"sprite-pass-jogger-c": {
+"h": 420,
+"src": "art/sprite-pass-jogger-c.webp?v=5a867d9a",
+"w": 270
 },
 "sprite-pass-plank": {
 "h": 357,
@@ -3538,14 +3608,44 @@ MT.ART = {
 "src": "art/sprite-pass-snake.webp?v=4209315c",
 "w": 229
 },
+"sprite-pass-snake-b": {
+"h": 420,
+"src": "art/sprite-pass-snake-b.webp?v=e5131ecb",
+"w": 198
+},
+"sprite-pass-snake-c": {
+"h": 420,
+"src": "art/sprite-pass-snake-c.webp?v=a4701b55",
+"w": 254
+},
 "sprite-pass-tee": {
 "h": 420,
 "src": "art/sprite-pass-tee.webp?v=4f900b77",
 "w": 189
 },
+"sprite-pass-tee-b": {
+"h": 420,
+"src": "art/sprite-pass-tee-b.webp?v=e6465f45",
+"w": 148
+},
+"sprite-pass-tee-c": {
+"h": 420,
+"src": "art/sprite-pass-tee-c.webp?v=da508c78",
+"w": 189
+},
 "sprite-pass-wizard": {
 "h": 420,
 "src": "art/sprite-pass-wizard.webp?v=f28944cb",
+"w": 297
+},
+"sprite-pass-wizard-b": {
+"h": 420,
+"src": "art/sprite-pass-wizard-b.webp?v=8212d8ca",
+"w": 293
+},
+"sprite-pass-wizard-c": {
+"h": 420,
+"src": "art/sprite-pass-wizard-c.webp?v=9163ff1f",
 "w": 297
 },
 "sprite-passcar1": {

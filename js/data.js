@@ -164,8 +164,8 @@
   // Routes: what you pick after the city. legs = drive legs; gas = per leg at normal pace.
   MT.ROUTES = {
     fast: { name: "Fast", line: "Interstate. Gas station sushi.", legs: 3, gas: 90, sanity: -6, stops: 1 },
-    cheap: { name: "Cheap", line: "Back roads. Free couches.", legs: 4, gas: 55, sanity: -8, stops: 2 },
-    scenic: { name: "Scenic", line: "Slow, pretty, many photos.", legs: 4, gas: 70, sanity: 2, stops: 2 }
+    cheap: { name: "Cheap", line: "Back roads. Free couches.", legs: 4, gas: 55, sanity: -8, stops: 1 },
+    scenic: { name: "Scenic", line: "Slow, pretty, many photos.", legs: 4, gas: 70, sanity: 2, stops: 1 }
   };
 
   MT.PACE = {

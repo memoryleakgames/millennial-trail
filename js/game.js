@@ -1297,13 +1297,16 @@
       if (!lg.stops.length) { panel({ text: notes.join(" · "), actions: [{ label: "Keep driving", go: true, def: true, onClick: drive }] }); return; }
       signsUp(notes.join(" · "));
     }
+    // One sign, one choice: pull in at the place on the sign, or don't. (A leg planned with two stops,
+    // in a save from before Dec 11, 2026, offers just the one on its sign.)
     function signsUp(text) {
       if (!sc.sign) signFor(lg);
-      panel({ title: "Signs ahead", text: text,
-        items: lg.stops.map(function (s) {
-          return { label: MT.STOPS[s].name, sub: MT.STOPS[s].sign, onPick: function () { stop(s); } };
-        }).concat([{ label: "Keep driving", sub: "Make good time.", onPick: function () { delete t.at; driving = null; drive(); } }]) });
+      var s = signStop(lg);
+      panel({ title: "A sign ahead", text: text,
+        items: [{ label: "Stop at " + MT.STOPS[s].name, sub: MT.STOPS[s].sign, onPick: function () { stop(s); } },
+          { label: "Keep driving", sub: "Make good time.", onPick: function () { delete t.at; driving = null; drive(); } }] });
     }
+    function signStop(l) { return l.stops.indexOf("couch") >= 0 ? "couch" : l.stops[0]; }
     // An old friend's town gets a welcome sign and a thought out loud; other stops put up their own sign.
     function signFor(l) {
       if (l.stops.indexOf("couch") >= 0) { var tb = MT.TOWNS[l.biome] ? l.biome : "plains"; sc.sign = { key: "sign-town-" + tb, town: MT.TOWNS[tb].town, pop: MT.TOWNS[tb].pop }; sc.say = "Hey, doesn't Dev from college live here?"; }
@@ -1452,7 +1455,7 @@
     if (MT.stage.scene.radio && MT.radio && MT.radio.pointer("down", MT.stage.toScene(e.clientX, e.clientY))) return;
     if (arranging && MT.stage.scene.arrange) { arranging("down", MT.stage.toScene(e.clientX, e.clientY)); return; }
     var id = MT.stage.hit(e.clientX, e.clientY);
-    if (id == null) { var z = run() && $("title").hidden && MT.stage.touchAt(e.clientX, e.clientY); if (z) touched(z); return; }
+    if (id == null) { var z = run() && $("title").hidden && MT.stage.touchAt(e.clientX, e.clientY); if (z) touched(z); else MT.stage.hush(); return; }
     var s = MT.stage.scene.type;
     if (s === "street" && clickDoor) clickDoor(id);
     if (s === "map" && clickCity) clickCity(id);

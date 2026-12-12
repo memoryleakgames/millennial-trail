@@ -322,6 +322,9 @@
     var p = document.getElementById("panel");
     if (!talk || !talk.says || !spot || p.hidden) return;
     var r = p.getBoundingClientRect(), side = r.left > spot.x + 30, a, b, c;
+    // From the side, only when the speaker stands close and level with the words: otherwise the tail just
+    // floats beside the buttons, pointing at nobody (the name tag over them already says who's talking).
+    if (side && (r.left - spot.x > 140 || spot.y + 30 < r.top + 20 || spot.y + 30 > r.bottom - 90)) return;
     if (side) { var y = Math.max(r.top + 34, Math.min(r.bottom - 34, spot.y + 30)); a = [r.left + 3, y - 14]; b = [r.left - 24, y - 4]; c = [r.left + 3, y + 14]; }
     else { var x = Math.max(r.left + 34, Math.min(r.right - 34, spot.x)); a = [x - 15, r.top + 3]; b = [x, r.top - 22]; c = [x + 15, r.top + 3]; }
     cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#FAF7F0"; cx.strokeStyle = "#000"; cx.lineWidth = 3; cx.lineJoin = "round";
@@ -503,7 +506,14 @@
     // Someone from another decade (js/data.js MT.PASSERS): walks the other way, or stays put if they're busy planking.
     if (era) {
       if (MT.PASSERS[era][2] === "still") passer(era, W * 0.8, ln[0] + 4, eh, 1);
-      else passer(era, crossing(era === "sprite-pass-jogger" ? 34 : 58, 13, s + 0.62), ln[0] + 4, eh, -1, Math.abs(Math.sin(t * (era === "sprite-pass-jogger" ? 2.4 : 5))) * 4);
+      else {
+        // A walk cycle from three pictures: stride, feet passing, the other stride, feet passing (a little higher
+        // on the passing steps). Without the extra pictures, the one picture bobs along as before.
+        var jog = era === "sprite-pass-jogger", f = Math.floor(t * (jog ? 3.2 : 6.5)) % 4, A = MT.ART || {};
+        var key = f === 0 ? era : f === 2 ? era + "-c" : era + "-b";
+        var ok = A[key] && img(key), bob = ok ? (f % 2 ? 4 : 0) : Math.abs(Math.sin(t * (jog ? 2.4 : 5))) * 4;
+        passer(ok ? key : era, crossing(jog ? 34 : 58, 13, s + 0.62), ln[0] + 4, eh, -1, bob);
+      }
     }
     datePerson();   // on the sidewalk too, so the traffic passes in front
     passer("sprite-passcar1", crossing(430, 15, s + 0.55), ln[1], 150, -1, Math.sin(t * 20) * 1.2);
@@ -1490,7 +1500,7 @@
         cv2.getContext("2d").drawImage(i, (w - q) / 2, 0, q, q, 0, 0, cv2.width, cv2.height);
       })();
     },
-    touchAt: touchAt, touch: touch,
+    touchAt: touchAt, touch: touch, hush: function () { said = null; },   // a tap on empty floor clears what a thing just said
     light: function (id, how) { if (lit[id]) delete lit[id]; else lit[id] = how; return !!lit[id]; },
     react: function (k) { react = { k: k, t: 0 }; },
     set: function (s) { if (s !== scene) { snapshot(); age = shown = 0; react = null; } scene = s; hots = []; computeView(); return s; },

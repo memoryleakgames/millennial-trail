@@ -28,12 +28,12 @@
       var key = was.pend || was.at || r.phase; res.back[key] = (res.back[key] || 0) + 1;
       if (r.seen.length < was.seen) res.bad.push("forgot an event");
       if (was.pend && !/!/.test(was.pend) && was.pend.split("!")[0] !== "road" && r.seen.length !== was.seen) res.bad.push("skipped a scene: " + JSON.stringify(was) + " -> " + look());
-      if (was.at && !was.pend && !/Signs ahead/.test(look())) res.bad.push("lost the signs: " + JSON.stringify(was) + " -> " + look());
+      if (was.at && !was.pend && !/(Signs|A sign) ahead/.test(look())) res.bad.push("lost the signs: " + JSON.stringify(was) + " -> " + look());
       if (was.at && !/!/.test(was.pend) && r.money !== was.money) res.bad.push("paid twice at the signs");
       continue;
     }
     if (r && r.you && !$("hud").hidden && Math.random() < 0.08) {   // open and close the menu
-      var m0 = [r.money, r.trip && r.trip.leg, look()]; var wasSigns = /Signs ahead/.test(m0[2]);
+      var m0 = [r.money, r.trip && r.trip.leg, look()]; var wasSigns = /(Signs|A sign) ahead/.test(m0[2]);
       $("menub").click(); await sleep(80); $("mresume").click(); await sleep(150); res.menus++;
       if (wasSigns && (r.money !== m0[0] || r.trip.leg !== m0[1])) res.bad.push("the menu changed the trip");
       continue;

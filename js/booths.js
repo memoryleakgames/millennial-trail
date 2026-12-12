@@ -66,12 +66,14 @@
         if (c.y <= this.TOP) { c.y = this.TOP; c.phase = c.hold ? "carry" : "back"; }
       } else if (c.phase === "carry") {
         c.x += sp; if (c.hold && rnd() < c.hold.slip * dt * 0.6) this.lose();
-        if (c.x >= this.CHUTE) { c.x = this.CHUTE; if (c.hold) { c.hold.won = true; c.got.push(c.hold.kind); c.say = { text: "Got " + PRIZES[c.hold.kind].name + "!", t: 2 }; sfx("good"); c.hold = null; } c.phase = "back"; }
+        if (c.x >= this.CHUTE) { c.x = this.CHUTE; if (c.hold) { c.hold.won = true; c.hold.fall = 0; c.got.push(c.hold.kind); c.say = { text: "Got " + PRIZES[c.hold.kind].name + "!", t: 2 }; sfx("good"); c.hold = null; } c.phase = "back"; }
       } else if (c.phase === "back") {
         c.x -= sp * 0.8; if (c.x <= 900 || !c.got.length) { c.x = Math.min(c.x, 900); c.phase = "aim"; if (!c.tries) return this.finish(); this.panel(); }
       }
       if (c.hold) { c.hold.x = c.x; c.hold.y = c.y + 120; }
       c.prizes.forEach(function (p) { if (!p.held && !p.won && p.y < self.FLOOR) p.y = Math.min(self.FLOOR, p.y + 900 * dt); });
+      // A won prize lets go over the chute and drops down it.
+      c.prizes.forEach(function (p) { if (p.won && p.fall != null && p.fall < 1) { p.fall = p.y > 1060 ? 1 : p.fall + dt * 0.5; p.vy = (p.vy || 0) + 2600 * dt; p.y += p.vy * dt; } });
       if (c.say) c.say.t -= dt;
     },
     grab: function () {
@@ -94,7 +96,10 @@
     draw: function (cx, W, Hh) {
       var c = cur();
       cover(cx, "mini-claw", W, Hh);
-      c.prizes.forEach(function (p) { if (!p.won) sprite(cx, "sprite-" + p.kind, p.x, p.y - 70, 170, 170); });
+      c.prizes.forEach(function (p) {
+        if (!p.won) return sprite(cx, "sprite-" + p.kind, p.x, p.y - 70, 170, 170);
+        if (p.fall != null && p.fall < 1) { cx.save(); cx.globalAlpha = Math.max(0, Math.min(1, (1060 - p.y) / 120)); var k = 1 - Math.max(0, p.y - 900) / 600; sprite(cx, "sprite-" + p.kind, p.x, p.y - 70, 170 * k, 170 * k); cx.restore(); }
+      });
       cx.strokeStyle = "#555"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(c.x, 130); cx.lineTo(c.x, c.y - 150); cx.stroke();
       sprite(cx, "sprite-claw", c.x, c.y, 320, 320);
       if (c.phase === "aim") { cx.setLineDash([14, 14]); cx.strokeStyle = "rgba(255,200,69,.8)"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(c.x, c.y + 100); cx.lineTo(c.x, this.FLOOR - 60); cx.stroke(); cx.setLineDash([]); }

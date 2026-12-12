@@ -203,7 +203,7 @@
     { id: "pp_lift", at: "work", city: "pinepeak", who: "boss",
       say: "Lift operator shift: you push a button and say 'Bar down, please' 900 times.",
       c: [["Do the shift", { money: 140, sanity: 4 }, "You saw the sunrise from the top. You also froze solid. Worth it."],
-          ["Teach a ski lesson too", { money: 240, burnout: 5 }, "Six kids, one of them faster than you. Humbling."]] },
+          ["Teach a ski lesson too", { money: 240, burnout: 5 }, "You teach a class of six kids to ski. One is already faster than you. Humbling."]] },
     { id: "pp_apres", at: "hang", city: "pinepeak", who: "f2",
       say: "Apres-ski at the lodge. You didn't ski today. Apres-nothing still counts.",
       c: [["Get the fondue", { money: -40, sanity: 6 }, "You dropped three bread cubes in the pot. Tradition says you buy the round."],

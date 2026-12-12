@@ -407,7 +407,7 @@
     pp_gondola: ["trucker", "The gondola operator"], dz_umbrella: ["landlord", "The curator"], sb_robots: ["founder", "A bystander"], nj_ghost: ["buyer1", "A local"],
     st_avocado2: ["buyer3", "The tour guide"], st_diner: ["waitress", "The waitress"], st_diner2: ["waitress", "The waitress"],
     st_truckstop: ["trucker", "A trucker"], st_truckstop2: ["trucker", "A trucker"], st_couch: ["dev", "Dev"],
-    st_yardsale: ["buyer2", "The seller"], st_yardsale2: ["buyer2", "The seller"], st_lookout2: ["gary", "A dad with a camera"],
+    st_yardsale: ["buyer2", "The seller"], st_yardsale2: ["buyer2", "The seller"], st_lookout2: ["tourist", "A dad with a camera"],
     st_outlet2: ["clerk", "The cashier"], st_cornmaze2: ["buyer3", "The scarecrow"], st_barn: ["bride", "The bride"], st_barn2: ["bride", "The bride"],
     cr_mural: ["gary", "Your neighbor"], kd_bake: ["buyer2", "The school"], m_manage: ["clerk", "Your employee"], cr_pottery: ["mystic", "The pottery teacher"],
     sx_flip: ["founder", "A guy from the gym"], sx_course2: ["buyer1", "A customer"],

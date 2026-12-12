@@ -2988,6 +2988,24 @@ MT.ART = {
 "sx": 602,
 "w": 301
 },
+"pup-tourist": {
+"h": 640,
+"src": "art/pup-tourist.webp?v=317eff2f",
+"sx": 0,
+"w": 239
+},
+"pup-tourist-blink": {
+"h": 640,
+"src": "art/pup-tourist.webp?v=317eff2f",
+"sx": 239,
+"w": 239
+},
+"pup-tourist-talk": {
+"h": 640,
+"src": "art/pup-tourist.webp?v=317eff2f",
+"sx": 478,
+"w": 239
+},
 "pup-trucker": {
 "h": 640,
 "src": "art/pup-trucker.webp?v=6dae57bc",

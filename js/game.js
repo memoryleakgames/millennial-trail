@@ -114,6 +114,7 @@
         (it.chips && it.chips.length ? "<span class='chips'>" + it.chips.map(function (c) { return "<span class='chip " + (c[1] || "") + "'>" + esc(c[0]) + "</span>"; }).join("") + "</span>" : "");
       b.addEventListener("click", function () { MT.sfx.pick(); if (MT.mini.active()) MT.mini.fold(true); it.onPick(i); });
       b.addEventListener("focus", function () { if (panelFocus) panelFocus(i); });
+      if (o.doors) b.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") lightDoor(i); });
       if (it.def) b.setAttribute("data-ml-default", "");
       items.appendChild(b);
     });
@@ -985,7 +986,7 @@
       if (burnedOut()) return ending("burned");
       // The season's sums over your street as it turns into the next season (winter stays winter: the lease is up).
       clickDoor = null;
-      MT.stage.set({ type: "street", city: r.city, season: SEASONS[Math.min(r.season, 2)].toLowerCase(), sel: 0, focus: 0.5, done: [] });
+      MT.stage.set({ type: "street", city: r.city, season: SEASONS[Math.min(r.season, 2)].toLowerCase(), sel: null, focus: 0.5, done: [] });
       MT.stage.setHots([]);
       panel({ title: SEASONS[r.season - 1] + " is over",
         extra: seasonCard(b, s0, u0),
@@ -1504,6 +1505,25 @@
       actions: [{ label: "Your scrapbook", onClick: function () { MT.album.scrapbook(life); } }, { label: "New life", go: true, def: true, onClick: function () { setup(); } }, { label: "Title", onClick: showTitle }] });
   }
 
+  // ---------- The street's yellow box: it follows the mouse, the arrow keys (and A and D) and the controller ----------
+  function doorButtons() { return clickDoor && MT.stage.scene.type === "street" && !$("panel").hidden ? $("pitems").querySelectorAll(".opt") : []; }
+  function lightDoor(i) {
+    var sc = MT.stage.scene, a = document.activeElement;
+    if (i == null || sc.sel === i || !doorButtons()[i]) return;
+    sc.sel = i;
+    // The mouse took over: let go of the old door, so Enter can't open one that isn't lit.
+    if (a && a.closest && a.closest("#panel")) a.blur();
+  }
+  // Before the menus see a key: start from the lit door, so the first press already moves (or opens it).
+  addEventListener("keydown", function (e) {
+    if (openSheets() || !$("title").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    var b = doorButtons(), side = { KeyA: -1, KeyD: 1 }[e.code], a = document.activeElement;
+    if (!b.length || !(side || /^(Arrow.*|Enter|NumpadEnter|Space)$/.test(e.code))) return;
+    if (!a || a === document.body) { a = b[MT.stage.scene.sel || 0]; a.focus({ preventScroll: true }); }
+    var at = Array.prototype.indexOf.call(b, a);
+    if (side && at >= 0 && b[at + side]) b[at + side].focus({ preventScroll: true });
+  }, true);
+
   // ---------- Pointer: doors and cities on the diorama ----------
   $("c").addEventListener("pointerdown", function (e) {
     MT.sfx.unlock();
@@ -1518,6 +1538,11 @@
     if (s === "street" && clickDoor) clickDoor(id);
     if (s === "map" && clickCity) clickCity(id);
     if (s === "room" && pickActor) pickActor(id);
+  });
+  $("c").addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var door = doorButtons().length ? MT.stage.hit(e.clientX, e.clientY) : null;
+    lightDoor(door); $("c").style.cursor = door == null ? "" : "pointer";
   });
   $("c").addEventListener("pointermove", function (e) { if (!e.isPrimary) return; if (MT.mini.active()) MT.mini.pointer("move", e); else if (arranging) arranging("move", MT.stage.toScene(e.clientX, e.clientY)); else if (MT.radio) MT.radio.pointer("move", MT.stage.toScene(e.clientX, e.clientY)); });
   ["pointerup", "pointercancel"].forEach(function (up) { addEventListener(up, function (e) { if (!e.isPrimary) return; if (MT.mini.active()) MT.mini.pointer("up", e); else if (arranging) arranging("up", MT.stage.toScene(e.clientX, e.clientY)); else if (MT.radio) MT.radio.pointer("up", MT.stage.toScene(e.clientX, e.clientY)); }); });

@@ -1250,7 +1250,7 @@
       riders: riding(r), 
       trip: { from: MT.CITIES[r.city].name, to: MT.CITIES[t.to].name, legs: t.legs.length, leg: n, frac: signs ? 1 : 0, stops: stopLegs } });
     MT.stage.preload([sky ? "road-" + sky + "-sky" : "wheel", "road-" + lg.biome + "-sky", "road-" + lg.biome + "-far", "road-" + lg.biome + "-mid", "road-" + lg.biome + "-ground"]);
-    driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: pendEv ? 0 : rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: t.evLeg === n && !pendEv, paused: signs, done: signs, sc: sc, clock: 0, chatAt: 2.5 };
+    driving = { t: 0, secs: MT.PACE[t.pace].secs, eventAt: pendEv ? 0 : rnd() < 0.6 ? 0.35 + rnd() * 0.3 : 2, evDone: t.evLeg === n && !pendEv, paused: signs, done: signs, sc: sc, clock: 0, chatAt: 0.8 };
     // A short stand-in for a line, so the save stays small.
     function lineId(s) { for (var h = 7, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 46655; return h.toString(36); }
     // Somebody in the car always has something to say, every few seconds, and the group chat checks in.
@@ -1263,7 +1263,6 @@
           if (said.indexOf(s) < 0) for (var k = 0; k < weight; k++) pool.push([s, speaker, extra]);
         });
       }
-      if (sc.sign && lg.stops.length && lg.stops[0] !== "couch") add(C.stop[lg.stops[0]], who, 8);
       add(C.biome[lg.biome], who, 2);
       var on = MT.radio && MT.radio.playing && MT.radio.playing();
       if (on) add(C.radio[on], who, 3);
@@ -1304,8 +1303,11 @@
       sc.speed = p.speed; sc.dist += dt * 520 * p.speed;
       driving.clock += dt;
       if (sc.chat && driving.clock > sc.chat.until) sc.chat = null;
-      if (!sc.chat && driving.clock > driving.chatAt) { chatter(); driving.chatAt = driving.clock + 7 + rnd() * 4; }
-      if (!driving.evDone && driving.t >= driving.eventAt) {
+      // One line after another, with a breath between. A leg is only 5 to 11 seconds, so the gap has to be short.
+      if (!sc.chat && driving.clock > driving.chatAt && !(sc.sign && sc.say)) { chatter(); if (sc.chat) driving.chatAt = sc.chat.until + 1.2; }
+      // A road event waits for whoever is talking to finish (the trip holds still, the scenery keeps rolling).
+      if (!driving.evDone && driving.t >= driving.eventAt && sc.chat && sc.chat.who !== "phone" && driving.clock < sc.chat.until) { driving.t = driving.eventAt; sc.trip.frac = driving.t; }
+      else if (!driving.evDone && driving.t >= driving.eventAt) {
         driving.evDone = true; driving.paused = true; sc.chat = null; t.evLeg = n;
         var ev = pendEv || findEvent("road"), seenIt = !!pendEv; pendEv = null;
         if (ev) { MT.sfx.honk(); playEvent(ev, function () { MT.stage.set(sc); driving.paused = false; paceUI(); }, { keepScene: true, tag: "road", again: seenIt }); }
@@ -1351,7 +1353,16 @@
     // An old friend's town gets a welcome sign and a thought out loud; other stops put up their own sign.
     function signFor(l) {
       if (l.stops.indexOf("couch") >= 0) { var tb = MT.TOWNS[l.biome] ? l.biome : "plains"; sc.sign = { key: "sign-town-" + tb, town: MT.TOWNS[tb].town, pop: MT.TOWNS[tb].pop }; sc.say = "Hey, doesn't Dev from college live here?"; }
-      else sc.sign = { key: "sign-" + l.stops[0], text: MT.STOPS[l.stops[0]].sign };
+      else { sc.sign = { key: "sign-" + l.stops[0], text: MT.STOPS[l.stops[0]].sign }; signLine(l.stops[0]); }
+    }
+    // Whoever's riding shotgun reads the sign out loud (a line from MT.CHAT.stop), one they haven't said lately.
+    function signLine(id) {
+      var lines = ((MT.CHAT.stop || {})[id] || []).map(function (x) { return Array.isArray(x) ? x[0] : x; });
+      if (!lines.length) return;
+      var heard = r.heard || (r.heard = []), fresh = lines.filter(function (x) { return heard.indexOf(lineId(x)) < 0; }), pick1 = (fresh.length ? fresh : lines)[Math.floor(rnd() * (fresh.length || lines.length))];
+      heard.push(lineId(pick1)); if (heard.length > 120) heard.shift();
+      var seats = crewIn(r);
+      sc.say = pick1; sc.sayName = seats.length ? pick(seats).name : null;
     }
     if (signs && pendEv) stop(pend.x, pendEv);
     else if (signs) { signFor(lg); sc.signX = 0; sc.speed = 0; signsUp(""); }

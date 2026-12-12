@@ -1068,7 +1068,7 @@
     var carX = sg ? sg.carX : W * 0.42;
     if (sg) roadsideSign(scene.sign, sg.x, verge - 46);   // its feet in the grass, clear of the road
     var me = car(carX, road, 470, scene.carKind);
-    if (scene.say && me && sg && sg.k > 0.97) bubble(scene.say, me.x + me.len * 0.3, me.top - 30, sg.x - SIGN_HALF - 20);
+    if (scene.say && me && sg && sg.k > 0.97) bubble(scene.say, me.x + me.len * 0.3, me.top - 30, sg.x - SIGN_HALF - 20, scene.sayName);
     // Chatter: someone in the car says something, or the group chat buzzes.
     else if (scene.chat && me && scene.chat.who !== "phone") {
       var sp = (me.spots && me.spots[scene.chat.who]) || [me.x, me.top];

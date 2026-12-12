@@ -95,7 +95,12 @@ def find_wheels(im):
     out = []
     for x0, x1 in runs:
         r = (x1 - x0) / 2; ys = np.where(dark[:, x0:x1].any(1))[0]
-        out.append([round((x0 + x1) / 2 / W, 4), round(float(ys.max() - r) / H, 4), round(2 * r / W, 4)])
+        cx, cy = (x0 + x1) / 2, float(ys.max() - r)
+        # Spin around the hubcap (the light grey middle), not the guess: a few pixels off and the wheel wobbles.
+        yy, xx = np.mgrid[0:H, 0:W]; rgb = a[..., :3]
+        hub = ((xx - cx) ** 2 + (yy - cy) ** 2 < (r * 0.75) ** 2) & (rgb.mean(2) > 120) & (rgb.max(2) - rgb.min(2) < 40) & (a[..., 3] > 200)
+        if hub.sum() > r * r * 0.3: cx, cy = float(xx[hub].mean()), float(yy[hub].mean())
+        out.append([round(cx / W, 4), round(cy / H, 4), round(2 * r / W, 4)])
     return out
 
 def table_span(im):

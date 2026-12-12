@@ -970,11 +970,12 @@
       cx.drawImage(i, x - len / 2, top + bounce, len, hgt);   // the body rides its springs a little
       var spots = {};
       if (scene.type === "road") riders(kind || "hatch", x - len / 2, top + bounce, len, hgt, spots);
-      // The wheels stay on the road and turn: each is cut out of the same picture and spun in place.
+      // The wheels stay on the road and turn: each hubcap and the tire around it is cut out of the same picture and
+      // spun in place. Only the inner part: the top of a tire tucks under the wheel arch, which must not turn with it.
       var sc2 = i.naturalWidth / a.w;
       if (moving && !reduced()) wh.forEach(function (w) {
-        var wx = x - len / 2 + w[0] * len, wy = top + w[1] * hgt, r = w[2] * len / 2 * 0.97;
-        var ix = w[0] * a.w * sc2, iy = w[1] * a.h * sc2, ir = w[2] * a.w / 2 * 0.97 * sc2;
+        var wx = x - len / 2 + w[0] * len, wy = top + w[1] * hgt, r = w[2] * len / 2 * 0.8;
+        var ix = w[0] * a.w * sc2, iy = w[1] * a.h * sc2, ir = w[2] * a.w / 2 * 0.8 * sc2;
         cx.save(); cx.beginPath(); cx.arc(wx, wy, r, 0, 7); cx.clip();
         cx.translate(wx, wy); cx.rotate((scene.dist || 0) / (r * 0.6));
         cx.drawImage(i, ix - ir, iy - ir, ir * 2, ir * 2, -r, -r, r * 2, r * 2);

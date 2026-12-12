@@ -3596,6 +3596,36 @@ MT.ART = {
 "src": "art/road-storm-sky.webp?v=6706cfd2",
 "w": 1920
 },
+"room-date-capitolflats": {
+"h": 1080,
+"src": "art/room-date-capitolflats.webp?v=b54f8cff",
+"w": 1920
+},
+"room-date-collegeville": {
+"h": 1080,
+"src": "art/room-date-collegeville.webp?v=4284f749",
+"w": 1920
+},
+"room-date-lakeshore": {
+"h": 1080,
+"src": "art/room-date-lakeshore.webp?v=dec44b60",
+"w": 1920
+},
+"room-date-rustwater": {
+"h": 1080,
+"src": "art/room-date-rustwater.webp?v=c31f23f8",
+"w": 1920
+},
+"room-date-startupbay": {
+"h": 1080,
+"src": "art/room-date-startupbay.webp?v=729f477c",
+"w": 1920
+},
+"room-date-twangville": {
+"h": 1080,
+"src": "art/room-date-twangville.webp?v=f41c491b",
+"w": 1920
+},
 "room-hang-brickport": {
 "h": 1080,
 "src": "art/room-hang-brickport.webp?v=723b4c8b",
@@ -3804,6 +3834,26 @@ MT.ART = {
 "room-odd-twangville": {
 "h": 1080,
 "src": "art/room-odd-twangville.webp?v=cdf27dbb",
+"w": 1920
+},
+"room-place-ballroom": {
+"h": 1080,
+"src": "art/room-place-ballroom.webp?v=df6ad6da",
+"w": 1920
+},
+"room-place-gym": {
+"h": 1080,
+"src": "art/room-place-gym.webp?v=78223578",
+"w": 1920
+},
+"room-place-hospital": {
+"h": 1080,
+"src": "art/room-place-hospital.webp?v=97dd3eb8",
+"w": 1920
+},
+"room-place-laundromat": {
+"h": 1080,
+"src": "art/room-place-laundromat.webp?v=95e3ecce",
 "w": 1920
 },
 "room-work-brickport": {
@@ -4426,14 +4476,59 @@ MT.ART = {
 "src": "art/stop-couch.webp?v=bfdc2633",
 "w": 1920
 },
+"stop-curb": {
+"h": 1080,
+"src": "art/stop-curb.webp?v=9391dcc4",
+"w": 1920
+},
+"stop-date-brickport": {
+"h": 1080,
+"src": "art/stop-date-brickport.webp?v=02893823",
+"w": 1920
+},
+"stop-date-nowherejunction": {
+"h": 1080,
+"src": "art/stop-date-nowherejunction.webp?v=b704c692",
+"w": 1920
+},
+"stop-date-pinepeak": {
+"h": 1080,
+"src": "art/stop-date-pinepeak.webp?v=27d11b52",
+"w": 1920
+},
+"stop-date-saltair": {
+"h": 1080,
+"src": "art/stop-date-saltair.webp?v=ef8f93bb",
+"w": 1920
+},
+"stop-date-sunsprawl": {
+"h": 1080,
+"src": "art/stop-date-sunsprawl.webp?v=f4408792",
+"w": 1920
+},
 "stop-diner": {
 "h": 1080,
 "src": "art/stop-diner.webp?v=f5563ed5",
 "w": 1920
 },
+"stop-gas": {
+"h": 1080,
+"src": "art/stop-gas.webp?v=da6ec25d",
+"w": 1920
+},
+"stop-getaway": {
+"h": 1080,
+"src": "art/stop-getaway.webp?v=bf23bbf4",
+"w": 1920
+},
 "stop-lookout": {
 "h": 1080,
 "src": "art/stop-lookout.webp?v=c968b151",
+"w": 1920
+},
+"stop-mesa": {
+"h": 1080,
+"src": "art/stop-mesa.webp?v=84457ac3",
 "w": 1920
 },
 "stop-motel": {
@@ -4444,6 +4539,36 @@ MT.ART = {
 "stop-outlet": {
 "h": 1080,
 "src": "art/stop-outlet.webp?v=ac14d5e1",
+"w": 1920
+},
+"stop-overpass": {
+"h": 1080,
+"src": "art/stop-overpass.webp?v=f4d70e08",
+"w": 1920
+},
+"stop-restarea": {
+"h": 1080,
+"src": "art/stop-restarea.webp?v=4be73b13",
+"w": 1920
+},
+"stop-shoulder": {
+"h": 1080,
+"src": "art/stop-shoulder.webp?v=0b716770",
+"w": 1920
+},
+"stop-sold": {
+"h": 1080,
+"src": "art/stop-sold.webp?v=5dd8305f",
+"w": 1920
+},
+"stop-tacos": {
+"h": 1080,
+"src": "art/stop-tacos.webp?v=bfa9047a",
+"w": 1920
+},
+"stop-toll": {
+"h": 1080,
+"src": "art/stop-toll.webp?v=420e0e25",
 "w": 1920
 },
 "stop-truckstop": {

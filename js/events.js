@@ -855,4 +855,38 @@
     wk_replyall: [null, "career"], hg_break: ["people"], hg_karaoke: ["creative"]
   };
   MT.EVENTS.forEach(function (e) { (LEANS[e.id] || []).forEach(function (l, i) { if (l && e.c[i] && !e.c[i][1].lean) e.c[i][1].lean = l; }); });
+
+  // Where things happen, when it isn't where you're standing (testers, Dec 11, 2026: too much happened in words between
+  // scenes). "id" sets the scene for the whole event; "id/n" cuts to a new scene for the result of choice n.
+  //   at: work | hang | odd (this town's own)   mom: Mom's place   room: a room picture   stop: an outdoor picture
+  //   car: your car parks there too (a pull-over on a drive)   cast: friends | partner | family (who else is there)
+  MT.PLACES = {
+    // Life arriving at home that doesn't happen at home.
+    lf_layoff: { at: "work", title: "At work" }, m_number: { at: "work", title: "At work" }, sx_expense2: { at: "work", title: "At work" },
+    h_mom: { mom: true, title: "Mom's place" }, h_mom2: { mom: true, title: "Mom's place" },
+    lf_printer: { mom: true, title: "The holidays at Mom's" }, lf_beanies: { mom: true, title: "Mom's place" },
+    "ht_reunion/0": { room: "place-gym", cast: "friends", title: "The reunion" }, "fr_reunion/0": { room: "place-gym", cast: "friends", title: "The reunion" },
+    "lf_wedding/0": { stop: "barnwedding", cast: "friends", title: "The wedding" }, "fr_wedding2/0": { stop: "barnwedding", cast: "friends", title: "The wedding" },
+    "fr_move/0": { at: "hang", cast: "friends", title: "The goodbye party" },
+    "burn_checkin/0": { stop: "getaway", cast: "partner", title: "A week off" }, "lf_burnout/0": { stop: "getaway", cast: "partner", title: "A real vacation" },
+    "kd_nokids/0": { stop: "getaway", cast: "partner", title: "A nice trip" }, "vn_van/1": { stop: "getaway", cast: "partner", title: "A weekend in the van" },
+    "h_buy/0": { stop: "sold", cast: "family", title: "Your place" },
+    wk_conf: { room: "place-ballroom", title: "The conference" },
+    "dw_stars/0": { stop: "mesa", cast: "friends", title: "Out on the mesa" },
+    "cr_bass/0": { room: "place-laundromat", cast: "friends", title: "The first show" }, "cr_band2/0": { room: "place-laundromat", cast: "friends", title: "The first show" },
+    // Pulled over on a drive: the car stops while it happens.
+    rd_flat: { stop: "shoulder", car: true }, "rd_dog/0": { stop: "shoulder", car: true }, rd_cat: { stop: "restarea", car: true },
+    rd_back: { stop: "restarea", car: true }, rd_snacks: { stop: "gas", car: true }, rd_grocery: { stop: "gas", car: true },
+    "kd_road/0": { stop: "gas", car: true }, "rd_rattle/1": { stop: "gas", car: true }, "rd_screen/0": { stop: "gas", car: true },
+    rd_toll: { stop: "toll", car: true }, rd_captcha: { stop: "toll", car: true }, rd_flood: { stop: "overpass", car: true },
+    "rd_rain/0": { stop: "overpass", car: true }, "fr_visit/0": { stop: "tacos", car: true, title: "Dinner" }
+  };
+  // Date night in each town (js/dates.js "date"): somewhere of its own, not where you first met.
+  MT.DATE_PLACES = {
+    hometown: { room: "odd-hometown" }, collegeville: { room: "date-collegeville" }, brickport: { stop: "date-brickport" },
+    rustwater: { room: "date-rustwater" }, twangville: { room: "date-twangville" }, sunsprawl: { stop: "date-sunsprawl" },
+    drywells: { stop: "mesa" }, capitolflats: { room: "date-capitolflats" }, saltair: { stop: "date-saltair" },
+    lakeshore: { room: "date-lakeshore" }, pinepeak: { stop: "date-pinepeak" }, drizzleton: { room: "odd-drizzleton" },
+    startupbay: { room: "date-startupbay" }, nowherejunction: { stop: "date-nowherejunction" }
+  };
 })();

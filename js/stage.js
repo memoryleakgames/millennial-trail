@@ -869,9 +869,11 @@
       hillsBand(b.far, 640, 70, 0.7, 1);
       cx.fillStyle = b.ground; cx.fillRect(0, 760, W, 320);
       cardboard(980, 430, 560, 360, CARD_L); cx.strokeStyle = "#000"; cx.lineWidth = 4; cx.strokeRect(980, 430, 560, 360);
-      tag(MT.STOPS[scene.id].name, 1260, 380, 42, "#FFC845");
+      tag(MT.STOPS[scene.id] ? MT.STOPS[scene.id].name : "", 1260, 380, 42, "#FFC845");
       cx.fillStyle = "#6A6A6A"; cx.fillRect(0, 860, W, 120);
     });
+    // Things left on the curb (js/game.js pack): in a row along the front, about true to size.
+    if (scene.items && scene.items.length) curb(scene.items);
     // Pulled over on the near shoulder: your car parked, you standing beside it.
     var spd = scene.speed; scene.speed = 0;
     if (scene.carKind) car(W * 0.7, 1012, 460, scene.carKind);
@@ -880,6 +882,24 @@
     if (talk && talk.look && scene.actors) scene.actors.forEach(function (a, n) { if (a.look === talk.look) marker(W * (scene.carKind ? 0.36 - n * 0.09 : a.x), 1018 - 374); });
   };
 
+  // The things you're leaving behind, lined up on the curb from the right, big ones at the back.
+  function curb(list) {
+    var A = MT.ART || {}, k = 360 / 170, x = W * 0.94, row = [];
+    list.forEach(function (id) {
+      var key = (LIVES[id] && typeof LIVES[id][3] === "string") ? LIVES[id][3] : "item-" + id, a = A[key];
+      if (!a) return;
+      var p = LIVES[id] || ["floor", "h", 60], hcm = p[1] === "h" ? p[2] : p[2] * a.h / a.w;
+      hcm = Math.min(hcm, 120); row.push({ key: key, h: hcm * k, w: hcm * k * a.w / a.h });
+    });
+    row.sort(function (a, b) { return b.h - a.h; });
+    row.forEach(function (z, n) {
+      var i = img(z.key); if (!i) return;
+      var y = 1000 - (n % 2) * 26;
+      if (x - z.w < W * 0.5) return;
+      ground(x - z.w / 2, y, z.w * 0.5, 0.8); cx.drawImage(i, x - z.w, y - z.h, z.w, z.h);
+      x -= z.w * 0.86;
+    });
+  }
   // Road: parallax layers that tile, the car in the middle, an optional sign rolling in.
   function hillsBand(color, y, amp, freq, seed) {
     cx.fillStyle = color; cx.beginPath(); cx.moveTo(0, H);

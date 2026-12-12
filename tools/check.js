@@ -124,6 +124,20 @@ Object.keys(MT.CITIES).forEach(function (c) {
 });
 Object.keys(MT.STOPS).forEach(function (s) { if (!MT.EVENTS.some(function (e) { return e.at === "stop:" + s; })) err("stop " + s, "has no event"); if (s !== "couch" && !MT.ART["sign-" + s]) err("stop " + s, "has no sign picture"); });
 Object.keys(MT.TOWNS).forEach(function (b) { if (!MT.ART["sign-town-" + b]) err("town " + b, "has no sign picture"); });
+// Where events happen (js/events.js MT.PLACES, MT.DATE_PLACES): a real event, a real choice, a picture that exists.
+function placeOK(w, p) {
+  if (p.room && !MT.ART["room-" + p.room]) err(w, "no picture room-" + p.room);
+  if (p.stop && !MT.ART["stop-" + p.stop]) err(w, "no picture stop-" + p.stop);
+  if (!p.room && !p.stop && !p.at && !p.mom) err(w, "says nowhere");
+}
+Object.keys(MT.PLACES || {}).forEach(function (k) {
+  var m = /^([a-z0-9_]+)(?:\/(\d+))?$/.exec(k), ev = m && MT.EVENTS.filter(function (e) { return e.id === m[1]; })[0], w = "place " + k;
+  if (!ev) return err(w, "no such event");
+  if (m[2] != null && !ev.c[+m[2]]) err(w, "no such choice");
+  if (MT.PLACES[k].car && ev.at !== "road") err(w, "car is for road events");
+  placeOK(w, MT.PLACES[k]);
+});
+Object.keys(MT.CITIES).forEach(function (c) { var p = (MT.DATE_PLACES || {})[c]; if (MT.DATES[c] && !p) warn("city " + c, "no date-night place"); if (p) placeOK("date place " + c, p); });
 
 // ---------- Endings, souvenirs, booths, drive lines ----------
 Object.keys(MT.ENDINGS).forEach(function (id) {

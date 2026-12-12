@@ -437,6 +437,34 @@
       plant: key.indexOf("home") === 0 || who === "plant" ? r.plants[0] : null });
   }
 
+  // Somewhere other than where you're standing (MT.PLACES in js/events.js): a room, Mom's place or an outdoor
+  // picture, with whoever else belongs there. false when that picture isn't in the game, so the caller can fall back.
+  function placeScene(p, who, title) {
+    var r = run(), A = MT.ART || {}, cast = [r.you.look], key = null;
+    function add(l) { if (l && cast.indexOf(l) < 0 && cast.length < 4) cast.push(l); }
+    add(whoLook(who));
+    if (p.mom) add("mom");
+    if (p.cast === "friends") r.friends.forEach(function (f) { add(f.look); });
+    if (p.cast === "partner" || p.cast === "family" || p.cast === "friends") add(r.partner && r.partner.look);
+    if (p.cast === "family") (r.kids || []).forEach(function (k) { add(RU.kidLook(r, k)); });
+    if (p.at) key = roomFor(p.at);
+    else if (p.mom) key = "home-hometown";
+    else if (p.room) key = p.room;
+    if (key) {
+      if (!A["room-" + key]) return false;
+      MT.sfx.door();
+      // Mom's place is your old room, still furnished the way you left it.
+      MT.stage.set({ type: "room", key: key, title: p.title || title, focus: 0.5, enter: true, actors: cast.map(function (l) { return { look: l }; }),
+        low: p.mom || null, items: p.mom ? MT.START_STUFF : null, decor: p.mom ? ["d-boyband", "d-caps"] : null });
+      return true;
+    }
+    if (!p.stop || !A["stop-" + p.stop]) return false;
+    var xs = [[0.5], [0.42, 0.58], [0.36, 0.5, 0.64], [0.3, 0.43, 0.57, 0.7]][cast.length - 1], was = MT.stage.scene || {};
+    MT.stage.set({ type: "stop", id: p.stop, biome: was.biome || "plains", focus: 0.5, carKind: p.car ? r.vehicle || "hatch" : p.carKind || null,
+      items: p.items || null, actors: cast.map(function (l, n) { return { look: l, x: xs[n] }; }) });
+    return true;
+  }
+
   // Plays one event: words, choices with their likely cost, then what happened.
   function playEvent(ev, done, opts) {
     opts = opts || {};
@@ -455,7 +483,9 @@
       var gone = crew.filter(function (f) { return r.friends.indexOf(f) < 0; })[0];
       if (gone) goodbye(gone, homeWas, done); else done();
     }
-    if (!opts.keepScene) roomScene(opts.room || "home-" + r.city, speaker(ev), opts.title);
+    var here = opts.place || (MT.PLACES || {})[ev.id];
+    if (!opts.keepScene) { if (!(here && placeScene(here, speaker(ev), opts.title))) roomScene(opts.room || "home-" + r.city, speaker(ev), opts.title); }
+    else if (here && here.car) placeScene(here, speaker(ev), opts.title);   // pulled over on a drive
     var sp = speaker(ev), says = MT.SPOKEN.indexOf(ev.id) >= 0, look = whoLook(sp);
     var about = sp === "you" || !whoName(sp) || (folk(sp) && !look) ? null : { look: look, name: whoName(sp), pet: sp === "pet", plant: sp === "plant", partner: sp === "partner", says: says };
     panel({
@@ -487,6 +517,8 @@
     }
     function after(ch, news) {
       var notes = apply(ch[1]); over();
+      var then = (MT.PLACES || {})[ev.id + "/" + ev.c.indexOf(ch)];   // the result happens somewhere else
+      if (then && ch[2]) placeScene(then, speaker(ev), opts.title);
       if (news) notes = (notes || []).concat(news);
       MT.album.note(run(), ev, ch[1], fill(ch[2] || ""));
       if (!ch[2]) return finish();
@@ -951,6 +983,10 @@
       if (b.zeroed) zeroed();
       hud(); save();
       if (burnedOut()) return ending("burned");
+      // The season's sums over your street as it turns into the next season (winter stays winter: the lease is up).
+      clickDoor = null;
+      MT.stage.set({ type: "street", city: r.city, season: SEASONS[Math.min(r.season, 2)].toLowerCase(), sel: 0, focus: 0.5, done: [] });
+      MT.stage.setHots([]);
       panel({ title: SEASONS[r.season - 1] + " is over",
         extra: seasonCard(b, s0, u0),
         actions: [{ label: r.season < 3 ? "Next season" : "Next", go: true, def: true, onClick: r.season === 2 ? souvenir : live }] });
@@ -1001,7 +1037,8 @@
     var r = run(), part = RU.datePart(r), ats = ["home", "work", "hang", "odd"];
     clickDoor = null;
     r.flags["date" + r.chapter + "_" + r.season] = true;
-    playEvent(MT.dateEvent(r.city, part), next, { room: roomFor(ats[i]), title: MT.doorNames(r.city)[i], tag: "date", x: i,
+    playEvent(MT.dateEvent(r.city, part), next, { room: roomFor(ats[i]), title: part === "date" ? "Date night" : MT.doorNames(r.city)[i], tag: "date", x: i,
+      place: part === "date" ? (MT.DATE_PLACES || {})[r.city] : null,
       leave: function () { delete r.flags["date" + r.chapter + "_" + r.season]; save(); next(); } });
   }
 
@@ -1168,6 +1205,7 @@
         r.phase = "drive"; save(); hud(); drive();
       }
       if (!left.length) return go(0);
+      placeScene({ stop: "curb", items: left }, "you", "The curb");
       panel({ title: "What about the rest?", text: left.map(function (id) { return MT.STUFF[id].name; }).join(", ") + ".",
         items: [{ label: "Yard sale", sub: "Strangers haggle over your past. Worth about " + money(sell) + " if you hold firm.", chips: [["haggle", "good"]], onPick: function () {
                   var c = mctx(); c.opts = { left: left };
@@ -1288,7 +1326,10 @@
       if (o.zeroed) zeroed();
       hud(); save();
       if (burnedOut()) { driving = null; return ending("burned"); }
-      if (o.towed) notes.push("The car gave up. A tow and a new belt: −$300.");
+      if (o.towed) {
+        notes.push("The car gave up. A tow and a new belt: −$300.");
+        if (!lg.stops.length && t.leg < t.legs.length) placeScene({ stop: "shoulder", car: true, title: "Broken down" }, "you");
+      }
       if (t.leg >= t.legs.length) {
         driving = null;
         panel({ title: "You made it", text: notes.join(" · "), actions: [{ label: "Pull up to the new place", go: true, def: true, onClick: arrive }] });
@@ -1350,6 +1391,10 @@
   // A friend has just moved away for good: say what that changes.
   function goodbye(f, was, next) {
     var r = run(), at = RU.home(r), left = friendNames();
+    // Out front: their car packed to the roof, and everyone who's still here, waving.
+    // (Beside a parked car, the first one stands nearest it: that's the one leaving.)
+    var cast = [f.look, r.you.look].concat(r.friends.map(function (x) { return x.look; })).slice(0, 4);
+    if ((MT.ART || {})["stop-curb"]) MT.stage.set({ type: "stop", id: "curb", focus: 0.5, carKind: "hatch", actors: cast.map(function (l) { return { look: l }; }) });
     MT.sfx.box();
     panel({ title: f.name + " won't be coming along anymore",
       text: (left ? left + " is still with you." : "That's the last of the old crew.") +
@@ -1387,6 +1432,8 @@
     function newKid() {
       var kd = (r.kids || []).filter(function (x) { return x.look === t.baby; })[0], K = MT.KIDS.filter(function (x) { return x.id === t.baby; })[0];
       if (!kd || !K) { t.named = true; return minis(); }
+      if ((MT.ART || {})["room-place-hospital"]) MT.stage.set({ type: "room", key: "place-hospital", title: "Somebody new", focus: 0.5, enter: true,
+        actors: [{ look: r.you.look }].concat(r.partner ? [{ look: r.partner.look }] : [], [{ look: RU.kidLook(r, kd) }]) });
       MT.sfx.good();
       panel({ title: "Somebody new", text: (r.partner ? r.partner.name + " and you" : "You") + " had a baby somewhere between the last place and this one. The plant has been demoted to second-youngest.",
         actions: [{ label: "Name the baby", go: true, def: true, onClick: function () {
@@ -1506,7 +1553,9 @@
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/^(file|blob|data):/.test(location.href))
       navigator.serviceWorker.register("sw.js").catch(function () {});
   } catch (e) {}
-  MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); }, pack: function () { pack(); }, arrive: function () { arrive(); }, load99: function () { var r = run(); delete r.flags.load99; load99(r, function () { toast("Loaded."); }); }, event: function (id) { var e = RU.eventById(id); if (e) playEvent(e, live, { room: "home-" + run().city }); } };
+  MT.debug = { step: step, mctx: mctx, live: function () { live(); }, data: function () { return data; }, run: run, save: save, ending: ending, set: function (k, v) { run()[k] = v; hud(); }, pack: function () { pack(); }, arrive: function () { arrive(); }, load99: function () { var r = run(); delete r.flags.load99; load99(r, function () { toast("Loaded."); }); }, event: function (id) { var e = RU.eventById(id); if (e) playEvent(e, live, { room: "home-" + run().city }); },
+    place: function (p) { return placeScene(p, "you", "Test"); }, goodbye: function () { var r = run(); if (r.friends[0]) goodbye(r.friends[0], RU.home(r), live); },
+    date: function () { var r = run(); RU.dateStep(r, 1); seeDate(1, live); } };
   var direct = (location.search + location.hash).match(/[?&#]mini=(\w+)/);
   var directP = direct && MT.practiceOn && PRACTICE.filter(function (p) { return p[0] === direct[1] || p[4] === direct[1]; })[0];
   if (directP) practicePlay(directP); else showTitle();

@@ -483,7 +483,7 @@
     },
     ask: function () {
       var c = cur, b = c.buyer, nm = MT.STUFF[b.id].name;
-      ctx.panel({ who: "A bargain hunter", title: nm, text: "“I'll give you $" + b.offer + " for the " + nm.toLowerCase().replace(/^the /, "") + ". " + b.line + "” (It's worth about $" + MT.STUFF[b.id].value + " to you.)",
+      ctx.panel({ who: "A bargain hunter", title: nm, text: "“I'll give you $" + b.offer + " for it. " + b.line + "” " + (MT.STUFF[b.id].value ? "(It's worth about $" + MT.STUFF[b.id].value + " to you.)" : "(It's worth nothing to anyone else. To you, a lot.)"),
         actions: [{ label: "Deal: $" + b.offer, go: true, onClick: function () { YARD.sell(b.offer); } },
           { label: "Counter: $" + b.ask, onClick: function () { YARD.counter(); } },
           { label: "Curb it", onClick: function () { YARD.curb("You wave them off. It goes to the curb. Someone will want it."); } },

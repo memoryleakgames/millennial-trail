@@ -180,10 +180,15 @@
       return;
     }
     // Upright phones: the scene is nearly half the screen tall, cropped at the sides (never past what the scene needs).
-    var can = portrait && !/^(mini|map|street|title)$/.test(scene.type), crop = scene.type === "road" ? 0.56 : 0.47;
-    var s = can ? Math.max(Math.min(aw / W, ah / H), Math.min(aw / (W * crop), Math.min(ah, vh * (scene.low ? 0.36 : under ? 0.53 : 0.45)) / H)) : Math.min(aw / W, ah / H);
+    // The map zooms in on the city you're looking at and slides over as you flip through them.
+    var can = portrait && !/^(mini|street|title)$/.test(scene.type), crop = scene.type === "road" ? 0.56 : scene.type === "map" ? 0.6 : 0.47;
+    var s = can ? Math.max(Math.min(aw / W, ah / H), Math.min(aw / (W * crop), Math.min(ah, vh * (scene.low ? 0.36 : scene.type === "map" ? 0.38 : under ? 0.53 : 0.45)) / H)) : Math.min(aw / W, ah / H);
     if (scene.cover) s = Math.max(aw / W, ah / H);
     var fx = scene.type === "room" ? 0.5 : scene.focus == null ? 0.5 : scene.focus;
+    if (scene.type === "map") {
+      var want = (120 + fx * (W - 240)) / W;   // mapXY
+      slide = slideOf !== scene || reduced() ? want : slide + (want - slide) * 0.16; slideOf = scene; fx = slide;
+    }
     var sw = W * s, sh = H * s;
     var x = left + aw / 2 - sw * fx;
     x = Math.min(left, Math.max(x, right - sw));
@@ -193,7 +198,7 @@
     if (portrait) dock(y + sh, vh);
   }
   // Upright screens: the panel is a sheet that starts where the picture ends, so it never jumps about and nothing shows between.
-  var docked = -1;
+  var docked = -1, slide = 0.5, slideOf = null;
   function dock(y, vh) {
     y = Math.round(Math.min(y, vh - Math.min(260, vh * 0.45)));
     if (y !== docked) { docked = y; document.documentElement.style.setProperty("--dock", y + "px"); }
@@ -276,6 +281,7 @@
   // (happy after good news, tired when sanity runs low) and everybody blinks now and then. Every frame is
   // the same pose and outline, so swapping them never jumps. Missing frames fall back to the plain puppet.
   var cast = { chapter: 1, you: null, mood: null, until: 0 };
+  var WAIT_LINES = ["Rewinding the tape...", "Untangling the aux cord...", "Looking for parking...", "Buffering. Like the old days.", "Unfolding the map..."], waitLine = "", waitOn = false;
   function frameOf(look, ph, mood) {
     var A = MT.ART || {}, base = "pup-" + look, ag = cast.chapter >= 6 ? "-38" : cast.chapter === 5 ? "-34" : cast.chapter >= 3 ? "-30" : cast.chapter === 2 ? "-26" : "";
     if (/^k\d/.test(look)) ag = "";   // kids have their own looks for each age
@@ -566,20 +572,22 @@
     streetLife();
     hots = [];
     var names = MT.doorNames ? MT.doorNames(scene.city) : ["Home", "Work", "Hangout", c.oddity];
+    // Upright phones show the whole street very small: its name tags grow so they can still be read.
+    var tk = !sideLayout() ? Math.max(1, 10 / (34 * view.s)) : 1;
     for (var d = 0; d < 4; d++) {
       var r = { x: 40 + d * 470, y: 260, w: 420, h: 660, id: d };
       hots.push(r);
       if (scene.sel === d) selBox(r);
-      if (!scene.bare) tag(names[d], r.x + r.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0), names[d].length > 26 ? 26 : 34, scene.sel === d ? "#FFC845" : "#FAF7F0");
+      if (!scene.bare) tag(names[d], r.x + r.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0), (names[d].length > 26 - (tk > 1 ? 8 : 0) ? 26 : 34) * tk, scene.sel === d ? "#FFC845" : "#FAF7F0");
     }
     if (scene.done) scene.done.forEach(function (d) { if (hots[d]) tag("✓", hots[d].x + hots[d].w - 30, hots[d].y + 40, 30, "#CFF1D5"); });
     // The town's bonus game, on the building it's in, until it's been played this season.
-    if (scene.bonus) { var hb = hots[scene.bonusAt]; tag("+ " + scene.bonus, hb.x + hb.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + 58, 26, "#CFF1D5"); }
+    if (scene.bonus) { var hb = hots[scene.bonusAt]; tag("+ " + scene.bonus, hb.x + hb.w / 2, Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + 58 * tk, 26 * tk, "#CFF1D5"); }
     // The person you could be dating, standing outside wherever they always are.
     if (scene.date) {
       var dr = hots[scene.date.at], dx2 = dr.x + dr.w * 0.72, df = (LANES[scene.city] || LANES._)[0] + 6;
-      var dty = Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + (scene.bonus && scene.bonusAt === scene.date.at ? 112 : 58);
-      tag("♥ " + scene.date.name, dr.x + dr.w / 2, dty, 26, "#FFD3DC");
+      var dty = Math.max(210, innerHeight <= 520 ? (84 - view.y) / view.s : 0) + (scene.bonus && scene.bonusAt === scene.date.at ? 112 : 58) * tk;
+      tag("♥ " + scene.date.name, dr.x + dr.w / 2, dty, 26 * tk, "#FFD3DC");
     }
     // No snowfall in the two warm cities: their winter art is frost and string lights.
     if (scene.season === "spring" || scene.season === "fall" || (scene.season === "winter" && !/^(drywells|sunsprawl|saltair|drizzleton|startupbay)$/.test(scene.city))) drift(scene.season);
@@ -1496,6 +1504,7 @@
     age += dt;
     if (waiting > 0 && age < 4) { if (fade <= 0 || age >= 0.8) { curtain = 1; fade = 0; } }
     else curtain = Math.max(0, curtain - dt * (reduced() ? 10 : 3.2));
+    if (curtain <= 0) waitOn = false;
     if (curtain > 0) {
       cx.save(); cx.globalAlpha = curtain;
       cx.fillStyle = "#2B2420"; cx.fillRect(view.ax, view.ay, view.aw, view.ah);
@@ -1505,6 +1514,13 @@
       if (wi) cx.drawImage(wi, -r, -r, r * 2, r * 2);
       else { cx.strokeStyle = "#EFE7D3"; cx.lineWidth = 4; cx.beginPath(); cx.arc(0, 0, r, 0, 4.7); cx.stroke(); }
       cx.restore();
+      // A line under the wheel, so a slow connection reads as the game doing something.
+      if (!waitOn) { waitOn = true; waitLine = WAIT_LINES[Math.floor(t * 7) % WAIT_LINES.length]; }
+      if (age > 0.9 && view.ah > 150) {
+        cx.save(); cx.globalAlpha = curtain * Math.min(1, (age - 0.9) * 3); cx.fillStyle = "#EFE7D3"; cx.textAlign = "center"; cx.textBaseline = "top";
+        cx.font = "700 " + Math.round(Math.max(13, Math.min(22, view.ah * 0.045))) + "px Rubik, sans-serif";
+        cx.fillText(waitLine, lx, ly + r + 12, view.aw - 24); cx.restore();
+      }
     }
   }
   // Fetch pictures in the background, a few at a time, so the next scenes are usually ready on arrival.

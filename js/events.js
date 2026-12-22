@@ -615,7 +615,7 @@
           ["Let the bartender name the stars", { sanity: 3, lean: "people" }, "Half the constellations are named after his exes. He knows a lot of stars."]] },
     // ---------- Ages 31 to 40 (Dec 10): chapters 4 to 6 ----------
     // Kids: a choice, never a push. "No" is just as good, with its own jokes.
-    { id: "kids_q", at: "life", need: "partner", age: [30, 38], first: true, who: "partner",
+    { id: "kids_q", at: "life", need: "partner", age: [28, 38], first: true, who: "partner",
       say: "{partner} holds up a tiny sock from a yard sale. 'Should we?'",
       c: [["Yes. Let's.", { flag: "expecting", sanity: 4, lean: "people" }, "You're expecting. The plant is told first. It takes it well."],
           ["Maybe. Someday. Soon?", { flag: "kids_maybe" }, "You put the sock in a drawer. The drawer knows."],

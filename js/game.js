@@ -4,7 +4,7 @@
   "use strict";
   var MT = (window.MT = window.MT || {});
   var $ = function (id) { return document.getElementById(id); };
-  var BUILD = "v1-dev-2026-12-10";
+  var BUILD = "v1.1-2026-12-21";
   var RU = MT.rules;
 
   // ---------- Saves ----------
@@ -27,6 +27,7 @@
     } catch (e) {}
     saveNote = loaded.data ? "Your last save wouldn't open, so this picks up from the one just before it." : "Your last save wouldn't open. A copy is kept on this device.";
   }
+  if (loaded.status === "recovered") saveNote = "Your last save wouldn't open, so this picks up from the one just before it.";
   if (loaded.status === "newer") saveNote = "Your save is from a newer version of the game. Reload the page to get it. Until then, nothing here is saved.";
   data = RU.mendSave(loaded.data);
   var practice = null;   // while practicing mini-games: the real life, kept aside so saving never touches it
@@ -66,7 +67,7 @@
     // Holding Enter down doesn't race through a whole conversation.
     if (e.repeat && e.key === "Enter" && e.target && e.target.tagName === "BUTTON") e.preventDefault();
     var n = +e.key;
-    if (n >= 1 && n <= 9 && !$("panel").hidden && openSheets() === 0 && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) {
+    if (n >= 1 && n <= 9 && !veil && !$("panel").hidden && openSheets() === 0 && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) {
       var opts = $("pitems").querySelectorAll(".opt:not([disabled])");
       if (opts[n - 1]) { opts[n - 1].focus(); opts[n - 1].click(); }
     }
@@ -80,9 +81,9 @@
   $("c").addEventListener("touchstart", function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });   // iPhone's magnifier
 
   // New buttons ignore taps for a moment, so a double-tap can't pick something you haven't read yet.
-  var calmUntil = 0, lastTitle = null;
+  var calmUntil = 0, lastTitle = null, veil = 0;   // veil: a full-screen joke (the cartridge, the 99% bar) is up, so nothing under it can be picked
   $("panel").addEventListener("click", function (e) {
-    if (performance.now() < calmUntil && !(e.target.closest && e.target.closest("#pmore"))) { e.stopPropagation(); e.preventDefault(); }
+    if (veil || (performance.now() < calmUntil && !(e.target.closest && e.target.closest("#pmore")))) { e.stopPropagation(); e.preventDefault(); }
   }, true);
 
   // ---------- The panel ----------
@@ -102,7 +103,7 @@
     $("ptitle").textContent = o.title || "";
     $("ptext").innerHTML = o.html || esc(o.text || "");
     var items = $("pitems");
-    items.className = "items" + (o.choices ? " choices" : "") + (o.row ? " row" : "") + (o.doors ? " doors" : "") + (o.duo ? " duo" : "");
+    items.className = "items" + (o.choices ? " choices" : "") + (o.row ? " row" : "") + (o.doors ? " doors" : "") + (o.duo ? " duo" : "") + (o.tight ? " tight" : "");
     items.innerHTML = "";
     panelFocus = o.onFocus || null;
     (o.items || []).forEach(function (it, i) {
@@ -659,6 +660,13 @@
   $("idleyes").addEventListener("click", function () { toast("Great. Your life missed you."); });
   $("idlemore").addEventListener("click", function () { toast("Five more minutes. Sure. That's what we all say."); });
 
+  // While one of these is up, any key or controller button skips it (a tap already does), and nothing reaches the card underneath.
+  function veilUp(stop) {
+    veil++;
+    var t0 = performance.now(), key = function (e) { if (performance.now() - t0 > 300) { e.preventDefault(); e.stopPropagation(); stop(); } };
+    addEventListener("keydown", key, true);
+    return function () { veil = Math.max(0, veil - 1); removeEventListener("keydown", key, true); };
+  }
   // Once a life, the next town takes a moment to load: the bar races to 99%, sticks there, then jumps. A tap skips it.
   function load99(r, done) {
     if (r.flags.load99 || r.lived.length < 2 || practice) return done();
@@ -666,8 +674,9 @@
     var box = $("load99"), bar = box.querySelector("i"), pct = box.querySelector("span"), t0 = performance.now(), over = false;
     box.querySelector("p").textContent = "Loading " + MT.CITIES[(r.trip && r.trip.to) || r.city].name + "...";
     box.hidden = false;
-    function stop() { if (over) return; over = true; box.hidden = true; box.removeEventListener("click", stop); done(); }
+    function stop() { if (over) return; over = true; box.hidden = true; box.removeEventListener("click", stop); down(); done(); }
     box.addEventListener("click", stop);
+    var down = veilUp(stop);
     (function tick() {
       if (over) return;
       var k = (performance.now() - t0) / 1000, p = k < 0.9 ? Math.round(99 * (1 - Math.pow(1 - k / 0.9, 2))) : k < 2.4 ? 99 : 100;
@@ -685,8 +694,9 @@
     },
     play: function (done) {
       var box = $("cart"), p = box.querySelector("p"), over = false, timers = [];
-      function stop() { if (over) return; over = true; timers.forEach(clearTimeout); box.hidden = true; box.classList.remove("blow"); box.removeEventListener("click", stop); done(); }
+      function stop() { if (over) return; over = true; timers.forEach(clearTimeout); box.hidden = true; box.classList.remove("blow"); box.removeEventListener("click", stop); down(); done(); }
       p.textContent = "Blowing on the cartridge..."; box.hidden = false; box.addEventListener("click", stop);
+      var down = veilUp(stop);
       box.classList.remove("blow"); void box.offsetWidth; box.classList.add("blow"); MT.sfx.tick();
       timers.push(setTimeout(function () { p.textContent = "It works. It always works."; MT.sfx.star(); }, 900));
       timers.push(setTimeout(stop, 1800));
@@ -877,26 +887,40 @@
       add(/^pup-(you\d|f\d)$/);
     }
     if (!r) return MT.stage.want(keys);
-    // The people in this life, at every age, plus the extras (boss, mom, strangers).
+    // The people in this life at the age they are now and the age they'll be next (stage.js frameOf picks the
+    // look by chapter), plus the extras (boss, mom, strangers). Kids only once there are kids; the ending's
+    // own people come with the ending.
     var looks = [r.you.look].concat(r.friends.map(function (f) { return f.look; }), r.partner ? [r.partner.look] : []);
-    A.forEach(function (k) { var m = k.match(LOOKS); if (!m || looks.indexOf(m[1]) >= 0) { if (/^pup-/.test(k)) keys.push(k); } });
+    var AGES = ["", "-26", "-30", "-30", "-34", "-38", "-38"], ch = Math.max(1, Math.min(6, r.chapter || 1));
+    var now = [AGES[ch - 1], AGES[ch], "-30"].concat(ch <= 2 ? [""] : [], ch >= 5 ? ["-38"] : []);   // -30 and -38 stand in for people with fewer looks
+    var kids = (r.kids || []).length > 0;
+    A.forEach(function (k) {
+      if (!/^pup-/.test(k)) return;
+      var m = k.match(LOOKS);
+      if (!m) { if (kids || !/^pup-k\d/.test(k)) keys.push(k); return; }
+      if (looks.indexOf(m[1]) < 0) return;
+      var ag = (k.slice(4 + m[1].length).match(/^-\d+/) || [""])[0];
+      if (now.indexOf(ag) >= 0) keys.push(k);
+    });
     looks.forEach(function (k) { keys.push("ride-" + k); });
     if (!r.partner) { var near = MT.dateIn(what === "trip" && r.trip && r.trip.to || r.city).id; A.forEach(function (k) { if (k === "ride-" + near || k.indexOf("pup-" + near) === 0 && !/\d/.test(k.charAt(("pup-" + near).length))) keys.push(k); }); }
     add(/^sprite-trip/); add(/^(pet|plant)-|^potted-fish$/);
-    add(/^(car|top\w*|wheel|item|home|food|mark|map)(-|$)/);
+    add(/^(car|top\w*|wheel|item|home|food|map)(-|$)/); add(/^mark-(any|sign)-/);
     var city = what === "trip" && r.trip && r.trip.to ? r.trip.to : r.city;
     function cityArt(c) {
       add(new RegExp("^street-" + c + "(-|$)")); keys.push("room-home-" + c, "room-odd-" + c);
       var g = MT.CITY_GAMES[c]; if (g) keys.push.apply(keys, g.art || []);
     }
-    if (what === "city" && r.chapter >= RU.CHAPTERS) add(/^end-|^pup-mystic/);
+    // The last chapter: the ending this life is heading for (the other fourteen stay on the shelf).
+    if (what === "city" && r.chapter >= RU.CHAPTERS) { try { keys.push("end-" + RU.pickEnding(r)); } catch (e) {} }
     if (what === "city") { cityArt(r.city); keys.push("room-work-" + r.city, "room-hang-" + r.city); add(/^mini-(bill|table)$|^sprite-(coaster|walker|cyclist|bird|passcar|pass-)|^item-d-|^mark-any-/); }
     if (what === "trip" && r.trip) {
-      (r.trip.legs || []).forEach(function (l) { add(new RegExp("^road-" + l.biome + "-")); (l.stops || []).forEach(function (s) { keys.push("stop-" + s, s === "couch" ? "sign-town-" + l.biome : "sign-" + s); }); });
+      (r.trip.legs || []).forEach(function (l) { add(new RegExp("^(road|mark)-" + l.biome + "-")); (l.stops || []).forEach(function (s) { keys.push("stop-" + s, s === "couch" ? "sign-town-" + l.biome : "sign-" + s); }); });
       add(/^road-(night|storm|blue|pink)-sky$|^sprite-balloon$/); add(/^mini-pack/); add(/^mini-(truckbox|yard|lot|house)$/); add(/^prop-cap-|^mark-any-/);
       cityArt(city);
     }
     MT.stage.want(keys.concat(extra || []));
+    if (what === "city" && !wantArt.thumbs) { wantArt.thumbs = new Image(); wantArt.thumbs.src = "images/thumbs.webp"; }   // the map's postcards
   }
 
   // ---------- Live: three seasons on a city street ----------
@@ -1163,7 +1187,7 @@
         var legs = RU.planRoute(r, o, k, rnd);
         plans[k] = legs;
       });
-      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", text: innerHeight < 521 || innerWidth < innerHeight ? party(o.to) : party(o.to) + " Each route shows its roadside stops ahead of time.",
+      panel({ title: "To " + MT.CITIES[o.to].name + ": pick a route", tight: true, text: innerHeight < 521 || innerWidth < innerHeight ? party(o.to) : party(o.to) + " Each route shows its roadside stops ahead of time.",
         items: Object.keys(MT.ROUTES).map(function (k) {
           var R = MT.ROUTES[k], stops = [];
           plans[k].forEach(function (lg) { lg.stops.forEach(function (s) { if (stops.indexOf(s) < 0) stops.push(s); }); });
@@ -1335,7 +1359,7 @@
       }
       if (t.leg >= t.legs.length) {
         driving = null;
-        panel({ title: "You made it", text: notes.join(" · "), actions: [{ label: "Pull up to the new place", go: true, def: true, onClick: arrive }] });
+        panel({ title: "You made it", text: notes.join(" · "), actions: [{ label: "Pull up to the new place", go: true, def: true, onClick: function () { load99(r, arrive); } }] });
         return;
       }
       if (!lg.stops.length) { panel({ text: notes.join(" · "), actions: [{ label: "Keep driving", go: true, def: true, onClick: drive }] }); return; }

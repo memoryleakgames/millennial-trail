@@ -83,6 +83,14 @@
       var acts = Array.prototype.slice.call(document.querySelectorAll("#pacts .btn:not([disabled])"));
       var go = acts.filter(function (b) { return b.classList.contains("go"); })[0];
       var opt = Array.prototype.slice.call(document.querySelectorAll("#pitems .opt:not([disabled])"));
+      // The friends screen: tapping a friend renames them, which never ends. Take the button instead.
+      if (/friends let themselves in/.test(ti) && go) { go.click(); continue; }
+      // The map: flip to a random city first, so a run sees more than the nearest town.
+      if (/^Where next\?/.test(ti) && go) {
+        var nx = document.querySelectorAll(".postcard .dstep")[1], flips = Math.floor(Math.random() * 6);
+        while (nx && flips-- > 0) { nx.click(); await new Promise(function (r) { setTimeout(r, 30); }); nx = document.querySelectorAll(".postcard .dstep")[1]; }
+        go = document.querySelector("#pacts .btn.go:not([disabled])"); if (go) go.click(); continue;
+      }
       if (opt.length) { opt[Math.floor(Math.random() * opt.length)].click(); continue; }
       if (go) { go.click(); continue; }
     }

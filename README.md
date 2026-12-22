@@ -4,7 +4,7 @@ A life told in moves. Live in a city for three years, pick where to go next on a
 drive there with two friends, a pet and a houseplant, and unpack. Nobody dies; you might burn out.
 A MemoryLeak Games game, served at https://memoryleakgames.com/millennial-trail/.
 
-First version: 3 chapters (age 22 to 31), 7 cities, 4 road biomes, 10 roadside stops, 4 mini-games, 4 endings.
+Six chapters (age 22 to 40), 14 cities, 7 road biomes, 10 roadside stops, 22 mini-games and 15 endings.
 Design doc: https://claude.ai/artifact/3dXgcss1MCaDupwgbTwyUj
 
 ## Run locally
@@ -21,7 +21,7 @@ then open http://localhost:8000/. Opening `index.html` from disk also works.
 - `js/input.js`, `js/save.js`: copies of the studio helpers in `site/brand/`. Never load them from `/brand/`.
 - `js/data.js`: cities, roads, routes, stops, stuff, puppets, endings. `js/events.js`: all the event writing.
 - `js/stage.js`: draws the diorama on the canvas; anything without art gets a cardboard placeholder.
-- `js/artlist.js`: generated list of the art in `art/` (sizes, wheel positions). `js/mini.js`: the four mini-games.
+- `js/artlist.js`: generated list of the art in `art/` (sizes, wheel positions). `js/mini.js`, `js/booths.js`, `js/arcade.js`: the mini-games.
 - `js/game.js`: the life loop (live, choose, pack, drive, arrive), saving, menus.
 - `tools/`: scripts that turn raw Gemini images into game art. The API key is never in this repo.
 
